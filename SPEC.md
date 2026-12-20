@@ -324,3 +324,145 @@ The following items require future discussion and explicit approval:
 - Before completing a task, contributors must verify that relevant documentation is up to date.
 - Never mark an unimplemented feature as implemented.
 - Documentation updates must be included in the relevant Git commit.
+
+
+## 14. Application Experience and System Architecture
+
+This section records the approved high-level product experience, application organization, and platform architecture. These are approved design directions, not claims of completed implementation. Detailed specifications may evolve through documented decisions.
+
+### 14.1 Main Application Navigation
+
+The application is planned to include the following main sections:
+
+1. Dashboard.
+2. Essential Apps.
+3. Developer Environment.
+4. Gaming Environment.
+5. Advanced Tools.
+6. Software Catalogue.
+7. Installation Manager.
+8. Backup & Restore.
+9. Plugins.
+10. Settings.
+
+The navigation should provide a consistent experience and allow users to access the main capabilities without unnecessary complexity.
+
+### 14.2 Dashboard
+
+The Dashboard should provide an overview of the computer and the application's current state.
+
+Planned components:
+
+- **System Overview:** Operating system, CPU, RAM, GPU, and storage information.
+- **System Health:** Relevant system updates, missing supported components, last scan information, and useful alerts.
+- **Quick Actions:** Shortcuts for system scanning, setting up development or gaming environments, accessing essential applications, and restoring backups.
+- **Recent Activity:** Recent installations, updates, scans, and other relevant operations.
+- **Recommendations:** Context-aware recommendations based on detected hardware, operating system, installed software, and user preferences.
+
+Recommendations must remain transparent and must not trigger system modifications without user approval.
+
+### 14.3 First-Run Experience and User Journey
+
+The initial setup experience should follow these stages:
+
+1. **Welcome:** Introduce Bifrost and present the available language selection. English is the default language; Arabic is optional.
+2. **System Discovery:** Perform a read-only scan of relevant operating-system, hardware, installed-software, and package-manager information.
+3. **System Analysis:** Present detected applications, missing supported components, available updates, compatibility concerns, and recommendations.
+4. **Setup Preferences:** Let users select the application sections, software bundles, and individual applications they want.
+5. **Installation Plan:** Present the proposed operations, requirements, compatibility information, estimated storage requirements where available, and required permissions.
+6. **Execution:** Run only approved operations, display progress and logs, handle failures, and allow safe cancellation where possible.
+7. **Setup Report:** Summarize successful, failed, and skipped operations, including relevant explanations and manual next steps.
+
+The first-run experience should be optional after initial setup is completed. On subsequent launches, Bifrost should open the Dashboard directly while keeping setup and configuration features accessible.
+
+**Approval boundary:** System discovery and analysis are read-only. Bifrost must present its proposed changes and obtain explicit user approval before executing installations, updates, or other system modifications.
+
+### 14.4 Visual Identity and User Experience
+
+The approved visual direction is a premium, modern desktop experience.
+
+Design principles:
+
+- Provide complete Dark Mode and Light Mode experiences.
+- Use an elegant visual identity inspired by the Bifrost concept without excessive decorative effects.
+- Maintain consistent typography, spacing, icons, and component behavior.
+- Use subtle visual effects and animations where they improve clarity and feedback.
+- Keep animations smooth and lightweight, avoiding unnecessary performance overhead.
+- Support responsive layouts appropriate for desktop window sizes.
+- Follow accessibility principles, including readable contrast, keyboard navigation, and reduced-motion preferences.
+- Preserve correct right-to-left layout when Arabic is selected.
+
+Detailed UI layouts, colors, animation specifications, and accessibility behavior remain subject to further design work.
+
+### 14.5 Layered Modular Architecture
+
+Bifrost will follow a Layered Modular Architecture with clearly defined responsibilities and boundaries.
+
+The high-level architecture consists of:
+
+1. **User Interface Layer:** React and TypeScript application responsible for presentation, navigation, user interaction, and localization.
+2. **Application Core Layer:** Rust-based application logic responsible for coordinating operations, applying business rules, and managing workflows.
+3. **Platform Layer:** Operating-system-specific functionality and adapters for system discovery, permissions, native operations, and package-manager integration.
+4. **Software Catalogue Layer:** Structured software definitions, metadata, compatibility information, dependencies, sources, and installation methods.
+5. **Plugin System Layer:** Extensible integrations with defined validation, permissions, and security boundaries.
+6. **Data Layer:** Local persistence, SQLite database operations, configuration, and application state.
+
+The layers should communicate through explicit interfaces. Platform-specific implementation details should not unnecessarily leak into the user interface or general application logic.
+
+### 14.6 Rust Core Module Responsibilities
+
+The Rust Core is expected to be organized into modules with distinct responsibilities, including:
+
+- `system`: Operating-system information and system-level operations.
+- `hardware`: Hardware discovery and relevant device information.
+- `detection`: Detection of installed applications, tools, and components.
+- `platform`: Platform abstraction and operating-system adapters.
+- `package_manager`: Package-manager discovery and integration.
+- `installation`: Installation planning, execution coordination, and verification.
+- `updates`: Supported application and component update operations.
+- `catalogue`: Software catalogue access and metadata handling.
+- `backup`: Backup and restore operations.
+- `plugins`: Plugin discovery, lifecycle, and integration.
+- `security`: Validation, permission boundaries, and security controls.
+- `database`: SQLite access and data persistence.
+- `logging`: Application and operation logging.
+- `configuration`: Application configuration and preferences.
+- `compatibility`: Operating-system, architecture, and dependency compatibility checks.
+- `recommendations`: Context-aware recommendations.
+
+This is the approved initial logical organization. Exact module boundaries, interfaces, and crate separation may be refined during implementation when technically justified.
+
+### 14.7 Platform Layer and Package Manager Adapters
+
+The Platform Layer must isolate operating-system-specific behavior from the general application logic.
+
+**Windows support direction:**
+- Windows 10 and Windows 11.
+- Detect the operating-system version, build, and architecture, including x64 and ARM64 where supported.
+- Integrate with WinGet and appropriate native Windows mechanisms.
+
+**Linux support direction:**
+- Detect the distribution, version, architecture, and relevant desktop-environment information when needed.
+- Detect available package managers and their capabilities.
+- Initial package-manager targets include APT, DNF, Pacman, and Zypper.
+- Keep the design extensible to additional distributions and package managers.
+
+**Adapter responsibilities:**
+- The Core defines the intended operation without depending on a specific package manager.
+- Platform Adapters provide operating-system-specific functionality.
+- Package Manager Adapters implement interactions with supported package-management tools.
+- Compatibility and capability checks must happen before presenting an operation as available.
+- Unsupported or unverified platforms and package managers must be clearly identified.
+
+Listing a platform or package manager as a target does not mean that integration is already implemented or tested.
+
+### 14.8 Architecture and Implementation Status
+
+The decisions in this section establish the approved high-level direction for future development.
+
+Unless explicitly confirmed elsewhere in this document:
+- The navigation and Dashboard are design specifications, not implemented features.
+- The first-run journey is a planned workflow, not an implemented workflow.
+- The layered architecture and Rust module responsibilities are architectural decisions, not completed modules.
+- Platform and package-manager adapters are planned integrations, not verified support.
+- Detailed UI/UX specifications and individual module interfaces remain future implementation and design work.
