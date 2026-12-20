@@ -466,3 +466,229 @@ Unless explicitly confirmed elsewhere in this document:
 - The layered architecture and Rust module responsibilities are architectural decisions, not completed modules.
 - Platform and package-manager adapters are planned integrations, not verified support.
 - Detailed UI/UX specifications and individual module interfaces remain future implementation and design work.
+
+## 15. Software Catalogue Architecture
+
+### 15.1 Purpose and Design Principles
+
+The Software Catalogue is the central, extensible source of structured software definitions used throughout Bifrost.
+
+It must:
+- Maintain a consistent identity and metadata model for every supported software package.
+- Support multiple operating systems, distributions, architectures, versions, and installation methods.
+- Separate software definitions from installation logic.
+- Support individual software selection and reusable installation bundles.
+- Provide trustworthy source information and software provenance.
+- Evolve through versioned schemas without unnecessarily breaking existing definitions.
+- Allow catalogue expansion without requiring changes to the general installation engine for every new package.
+
+The catalogue is a data-driven component. It must not be treated as an arbitrary command execution system.
+
+### 15.2 Core Architectural Components
+
+The software management architecture consists of three distinct components.
+
+**A. Software Catalogue**
+- Stores structured software definitions, categories, metadata, compatibility information, and bundles.
+- Identifies each package using a stable, globally unique identifier.
+- Describes supported installation methods and their requirements.
+- Does not execute installation commands.
+
+**B. Software Resolver**
+- Evaluates the target operating system, distribution, architecture, and available capabilities.
+- Selects an appropriate supported installation method.
+- Resolves dependencies and identifies conflicts.
+- Evaluates package availability, version constraints, and required privileges.
+- Produces an installation plan for user review.
+- Must identify unresolved requirements rather than silently selecting an unsafe alternative.
+
+**C. Installation Engine**
+- Executes approved installation plans through known Rust Platform and Package Manager Adapters.
+- Tracks operation progress and produces structured logs.
+- Handles failures, cancellation, retries, and independent operations where safe.
+- Verifies installation results using defined verification procedures.
+- Reports accurate outcomes and does not assume that a successful process exit always means successful installation.
+
+These components must have clear responsibilities and interfaces. Catalogue definitions must remain independent of the internal implementation of the Installation Engine.
+
+### 15.3 Software Identity and Metadata
+
+Every software package must have a stable and unique identifier that does not depend on its display name.
+
+Example identifiers:
+- developer.microsoft.vscode
+- developer.git.git
+- developer.python.python
+- essential.7zip.7zip
+
+A software definition should support the following metadata groups:
+
+- Identity: unique ID, display name, publisher, and alternative names.
+- Description: summary, detailed description, official website, and icon reference.
+- Classification: category, subcategory, and searchable tags.
+- Licensing: license type and relevant license information.
+- Compatibility: supported operating systems, distributions, versions, and architectures.
+- Versions: available versions, release channels, and version constraints.
+- Installation Methods: supported package managers, package identifiers, and verified installation sources.
+- Dependencies: required packages, optional dependencies, and version constraints.
+- Detection: structured checks used to determine whether software is already installed.
+- Verification: structured checks used to verify installation results.
+- Security and Provenance: source identity, trust classification, and integrity-verification requirements.
+- Maintenance: definition version, last review date, and maintenance status.
+
+Not every metadata field must be mandatory for every package. The schema must distinguish required fields from optional and platform-specific fields.
+
+### 15.4 Installation Methods and Platform Compatibility
+
+A single software definition may provide multiple installation methods.
+
+The available methods may differ according to:
+- Operating system and version.
+- Linux distribution and release.
+- CPU architecture.
+- Available package managers.
+- Package-manager capabilities.
+- Software publisher support.
+- Required privileges and external prerequisites.
+
+Examples include:
+- Windows: WinGet and verified official installer packages.
+- Debian and Ubuntu: APT repositories and packages.
+- Fedora and compatible distributions: DNF repositories and packages.
+- Arch Linux: Pacman and separately classified community sources.
+- openSUSE: Zypper repositories and packages.
+- Other supported distribution-specific mechanisms as the architecture evolves.
+
+The Resolver must select only methods whose compatibility and prerequisites have been evaluated.
+
+A package available through a community-maintained repository must not be represented as an official publisher-provided package.
+
+Listing an installation method in a definition does not establish that it has been implemented or tested.
+
+### 15.5 Declarative Detection and Verification
+
+Detection and verification definitions must use structured, typed operations.
+
+Examples of supported check concepts include:
+- Package-manager installed-package queries.
+- Application registration and metadata checks.
+- Known executable or installation-path checks.
+- Application version checks.
+- Publisher and digital-signature checks.
+- File-integrity checks where applicable.
+
+These checks must be interpreted by trusted application code and supported adapters.
+
+Catalogue definitions must not contain arbitrary PowerShell, Bash, shell scripts, or unrestricted executable commands for detection, verification, or installation.
+
+Any future extension to the check model must preserve explicit validation, restricted capabilities, and safe execution boundaries.
+
+### 15.6 Dependencies, Conflicts, and Bundles
+
+The Resolver must support:
+- Required and optional dependencies.
+- Minimum and maximum version constraints where applicable.
+- Dependency relationships between packages.
+- Package conflicts and incompatible combinations.
+- Circular dependency detection.
+- Missing prerequisites and required manual actions.
+
+Bundles are reusable collections of software package identifiers and selection rules.
+
+Examples include:
+- Full Stack Developer.
+- Flutter Developer.
+- Python Developer.
+- AI Engineer.
+- Gaming Environment.
+- Essential Applications.
+
+Bundles must reference catalogue package IDs rather than duplicate complete package definitions.
+
+The Resolver must expand bundles into a validated installation plan and clearly identify unavailable or incompatible items.
+
+### 15.7 Trust, Security, and Software Sources
+
+Software sources must have explicit provenance and trust classifications.
+
+Potential source classes include:
+- Official publisher sources.
+- Official operating-system or distribution repositories.
+- Verified package-manager repositories.
+- Reviewed community-maintained sources.
+- Other sources requiring additional review.
+
+The system must not treat all sources as equally trustworthy.
+
+Security requirements:
+- Prefer official publisher sources and trusted operating-system repositories.
+- Validate source identity and package metadata.
+- Verify digital signatures where supported.
+- Verify cryptographic hashes for direct downloads when reliable expected hashes are available.
+- Never trust a download solely because its URL appears legitimate.
+- Do not silently downgrade to a less trustworthy source.
+- Clearly communicate elevated privileges and security-relevant operations.
+- Never execute arbitrary scripts or commands supplied by untrusted catalogue definitions.
+
+Source trust and verification capabilities must be evaluated before an installation method is offered as available.
+
+### 15.8 Catalogue Data Format and Schema Evolution
+
+Software definitions will initially use JSON.
+
+Each definition must include a schema version so that Bifrost can validate, migrate, and interpret catalogue data consistently.
+
+The schema must support:
+- Validation of required fields and data types.
+- Explicit operating-system and architecture constraints.
+- Structured installation-method definitions.
+- Typed detection and verification rules.
+- Dependency and conflict declarations.
+- Source provenance and trust information.
+- Backward-compatible evolution where practical.
+
+Invalid or unsupported definitions must be rejected or clearly marked unavailable. They must not be interpreted permissively in ways that bypass security checks.
+
+The exact JSON schema and its validation rules will be defined and tested during implementation.
+
+### 15.9 Proposed Catalogue Organization
+
+The initial logical organization is:
+
+    catalogue/
+    ├── categories/
+    │   ├── essential/
+    │   ├── developer/
+    │   ├── gaming/
+    │   └── advanced/
+    ├── packages/
+    │   ├── vscode/
+    │   │   └── package.json
+    │   ├── git/
+    │   │   └── package.json
+    │   ├── python/
+    │   │   └── package.json
+    │   └── 7zip/
+    │       └── package.json
+    ├── bundles/
+    │   ├── full-stack.json
+    │   ├── flutter-developer.json
+    │   └── gaming.json
+    └── catalogue-index.json
+
+This is a proposed logical organization. The final physical storage and distribution strategy may evolve as implementation requirements become clearer.
+
+The architecture should support catalogue updates independently from the core application where practical, with appropriate validation, integrity checks, and compatibility controls.
+
+### 15.10 Implementation Status
+
+The Catalogue, Resolver, and Installation Engine separation is an approved architectural direction.
+
+The metadata model, JSON schema, catalogue organization, source trust model, and package definitions described here establish design requirements.
+
+Unless explicitly confirmed elsewhere in this document:
+- The catalogue infrastructure is not yet implemented.
+- The Resolver is not yet implemented.
+- The complete Installation Engine is not yet implemented.
+- The listed package definitions and installation methods are examples or targets, not verified integrations.
+- Security checks and source verification must be implemented and tested before being considered operational.
