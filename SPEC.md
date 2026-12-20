@@ -244,17 +244,32 @@ GitHub is the intended shared remote, but a remote repository must not be assume
 
 ## 10. Current Project Status
 
-Status recorded in this specification:
-- Project name approved: **Bifrost Yggdrasil**.
-- Short product name approved: **Bifrost**.
+### Approved project identity
+- Project name: **Bifrost Yggdrasil**.
+- Short product name: **Bifrost**.
 - Developer identity: **Hugin**.
 - Tagline: **One System. Every Possibility.**
-- Core product vision and major feature categories documented.
-- GUI + CLI approach approved.
-- Rust + Tauri 2 + React + TypeScript + SQLite architecture approved conceptually.
-- No open-source licence has been selected yet.
-- No claim is made here that the application engine, GUI, CLI, catalogue, plugin system, installer, or backup/restore features have been implemented.
 
+### Project foundation
+- Initial Tauri 2 desktop application scaffold created under `app/bifrost`.
+- React + TypeScript frontend scaffold created.
+- Rust backend scaffold created.
+- Initial Tauri desktop development window launched successfully.
+- Frontend production build (`npm run build`) completed successfully.
+- Rust backend compilation check (`cargo check`) completed successfully.
+- Root `.gitignore` created.
+- GitHub repository configured with `main` connected to `origin/main`.
+
+### Implementation status
+- Current application is an initial development scaffold, not a completed product.
+- Core system detection and analysis are not implemented yet.
+- Software catalogue and installation engine are not implemented yet.
+- CLI is not implemented yet.
+- Plugin system is not implemented yet.
+- SQLite data layer is not implemented yet.
+- Backup and restore are not implemented yet.
+- Production release packaging has not been tested yet.
+- No open-source licence has been selected.
 ## 11. Decisions Still Open
 
 The following items require future discussion and explicit approval:
