@@ -225,7 +225,7 @@ This project may be developed with assistance from multiple AI tools, including 
 3. Preserve approved decisions unless the user explicitly approves a change.
 4. Do not assume another assistant's changes are visible.
 5. Do not overwrite or discard another contributor's changes without reviewing them.
-6. After an approved decision or meaningful implementation, update this document when relevant.
+6. Documentation is mandatory: update SPEC.md immediately after every approved decision, architecture change, scope change, or meaningful implementation. Do not consider the task complete until the relevant documentation is updated.
 7. Report which files were changed, what was implemented, what was tested, test results, and remaining issues.
 8. Never describe a feature as implemented unless the code exists.
 9. Never describe a feature as working unless it has been tested appropriately.
@@ -297,3 +297,30 @@ The following items require future discussion and explicit approval:
 ---
 
 **Maintenance note:** Keep this file accurate and concise. Record approved decisions and verified implementation status; do not turn assumptions or suggestions into approved requirements.
+
+## 13. Approved Architecture and Localization Decisions
+
+### Modular Architecture
+- Bifrost will use a Modular Architecture.
+- The application will be organized into clearly separated modules with defined responsibilities.
+- Modules will work together as one integrated application.
+- The initial Rust Core will use a modular structure.
+- Individual modules may be separated into independent Rust crates in the future when technically justified.
+- Avoid unnecessary fragmentation into many small projects.
+
+### Application Language and Localization
+- English is the default and primary application language.
+- Arabic is an optional language that users can select.
+- Arabic interface support must include right-to-left (RTL) layout.
+- All user-facing interface elements should support localization.
+- The localization architecture should allow additional languages in the future.
+
+### Documentation Synchronization
+- SPEC.md is the authoritative source of truth for approved project decisions.
+- Every approved decision must be documented before implementation begins.
+- Every meaningful implementation must update its implementation status.
+- Changed or superseded decisions must be documented accurately.
+- ChatGPT, Claude, and all other contributors must follow these rules.
+- Before completing a task, contributors must verify that relevant documentation is up to date.
+- Never mark an unimplemented feature as implemented.
+- Documentation updates must be included in the relevant Git commit.
