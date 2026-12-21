@@ -5,7 +5,7 @@ import "./App.css";
 
 type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installer" | "backup" | "plugins" | "settings";
 type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
-type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
+type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
 type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
 type StorageInfo = { name: string; totalBytes: number; freeBytes: number };
 type SystemInfo = {
@@ -366,6 +366,8 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
         <div className="catalogue-meta">{entry.platforms?.length ? entry.platforms.join(" / ") : "All supported platforms"} · {entry.architectures?.length ? entry.architectures.join(" / ") : "All supported architectures"}</div>
         <div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation source mapped yet"}</div>
         {!!entry.dependencies?.length && <div className="catalogue-meta">{entry.dependencies.length} declared dependencies</div>}
+        {entry.metadataReviewedAt && <div className="catalogue-meta">Metadata reviewed: {entry.metadataReviewedAt}</div>}
+        {entry.metadataSource && <div className="catalogue-meta">Publisher reference: <a className="catalogue-source-link" href={entry.metadataSource} target="_blank" rel="noreferrer">Open official reference ↗</a></div>}
       </details>
     </article>)}</div>}
     {plan && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">DEPENDENCY RESOLUTION</span><h2>Installation plan preview</h2></div><span className="muted-label">{plan.targetPlatform} · {plan.targetArchitecture}</span></div>
