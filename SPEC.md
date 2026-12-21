@@ -1196,3 +1196,12 @@ This section records design constraints only. It does not claim that any process
 - Corrected the test to call `std::env::temp_dir()` explicitly in commit `09585634a274df88cea00373409cecc9a4faaf58`.
 - The correction is awaiting a fresh CI run. Do not treat Run #118 as passing or infer that the full suite is currently green.
 - Run #118: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916142847
+
+
+### 22.27 CI verification — Run #121
+- GitHub Actions Run #121 completed successfully for exact PR head `33eca06fd0be966b3c901f6107d109fe9e281051`.
+- Both `ubuntu-latest` and `windows-latest` jobs completed successfully.
+- On both runners, the Rust formatting invocation, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build` completed successfully.
+- The formatting step is `cargo fmt --all` in the isolated CI checkout; it is not a strict source formatting gate equivalent to `cargo fmt --check`.
+- This result verifies CI for this exact commit only. It does not replace Windows interactive runtime testing or Linux runtime testing on a real distribution.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916895857
