@@ -210,3 +210,14 @@ The main branch has not been changed by this UI milestone.
 - Saving a plan now submits the displayed preview; the backend regenerates the current-host preview and rejects the save if any serialized field differs, preventing silent stale-plan recording.
 - History-load failures are isolated from catalogue loading so the installer can remain usable even when its local history file is damaged.
 - Preview steps and persisted snapshots include the catalogue package version.
+
+
+## Installation job-store integrity hardening
+
+- Validate preview JSON against the typed `InstallationPreview` structure both at job creation and when loading history.
+- Require matching target platform/architecture and `executionEnabled=false`.
+- Recompute and verify the snapshot digest on every load; reject modified snapshots and inconsistent event/status history.
+- Validate unique job IDs, unique/canonical package IDs, event limits, snapshot limits, and 100-record retention.
+- Check the 16 MiB store-file size from metadata before allocating/reading the file; reject snapshots above 64 KiB before parsing.
+- Expanded the Rust unit-test suite for invalid snapshots, stale/tampered digests, retention, approval, retries, terminal states, and damaged-file preservation.
+- Tests are pending CI; no test result is claimed until GitHub Actions completes.
