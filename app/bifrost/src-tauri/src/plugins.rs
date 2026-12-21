@@ -56,7 +56,7 @@ pub struct PluginSummary {
 #[serde(rename_all = "camelCase")]
 pub struct PluginList {
     plugins: Vec<PluginSummary>,
-    catalogue: Vec<CatalogueEntry>,
+    pub catalogue: Vec<CatalogueEntry>,
     load_order: Vec<String>,
     errors: Vec<String>,
 }
