@@ -292,3 +292,10 @@ The main branch has not been changed by this UI milestone.
 ## Plugin state file bounds and validation
 - Commit `1dfdeb442b47d8f2dd1fd4b84b5582a6d2cfa4c1` caps plugin-state JSON reads at 1 MiB and validates all stored plugin IDs before returning state.
 - Oversized or malformed state is rejected without rewriting the existing file. Added tests for both cases; latest-head CI is pending.
+
+
+## Cross-platform CI result — Run #108
+- Run #108 passed on both Windows and Ubuntu for exact commit `bf891bac91b1e99dfedd11eab679618d8f242a59`: Rust formatting command, Rust tests, Rust compile check, npm dependency install, and frontend production build all completed successfully.
+- This is CI validation only; it does not verify interactive Windows runtime behavior or real-world Linux distribution behavior.
+- Note: the current workflow invokes `cargo fmt --all` rather than a strict `cargo fmt --check` gate.
+- Run URL: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914609077
