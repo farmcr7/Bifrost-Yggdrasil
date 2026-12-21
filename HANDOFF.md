@@ -499,3 +499,13 @@ The main branch has not been changed by this UI milestone.
 - Root cause: the Dashboard technical-details details closing tag appeared after its containing system-status conditional had already closed. The closing tag has now been moved before the system-status container closes, preserving the intended nesting.
 - This source correction is not considered verified until a new CI run against the corrected code head passes.
 - PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
+
+
+## Built-in catalogue first-run recovery fix
+
+- Commit `4f4a494d4577fa8c6551d0a97c46bddd0f9e7a7c` updates the bundled example-plugin seeding path.
+- Previously, any pre-existing `plugins/example` directory caused seeding to return immediately. If first-run creation had been interrupted after creating that directory, the Git catalogue could remain missing permanently.
+- Seeding now recognizes only the exact bundled manifest as owned by the built-in seed and repairs a missing catalogue directory or missing `packages.json`.
+- Existing custom manifests and existing catalogue files are preserved; catalogue creation uses exclusive-create semantics. Symlinked/non-directory paths are rejected.
+- Added regression coverage for recovery after a partial seed and preservation of a user-edited catalogue file. Tests have deliberately not been run as part of this development batch.
+- If Git still does not appear after updating and launching this build, inspect the app's local application-data plugin directory and the Plugins page for a disabled starter plugin or a catalogue diagnostic; do not delete user plugin data as a workaround.
