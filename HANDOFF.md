@@ -170,3 +170,13 @@ The main branch has not been changed by this UI milestone.
 - Response explicitly reports `executionEnabled=false`; no subprocess, download, elevation, or system mutation exists in this milestone.
 - Tests added for adapter argument vectors, hostile shell metacharacters remaining a single argument, whitespace/control rejection, and unsupported adapters.
 - CI and local Windows runtime verification are pending. Do not describe this as an operational installer.
+
+
+## Installation Manager preview UI
+
+- Connected the Installation Manager navigation item to a new live `Installer` component in `App.tsx`.
+- Loads package definitions from `list_plugins`, allows package selection, and calls `preview_installation`.
+- Displays host target, dependency-first order, per-package command preview/status/note, blocked count, and safety limitations.
+- Does not expose an execution button; backend response remains `executionEnabled=false`.
+- Added compact command-preview styling in `App.css`.
+- UI build and runtime verification pending latest CI.
