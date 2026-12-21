@@ -18,8 +18,10 @@ fn installation_jobs_store(app: &tauri::AppHandle) -> Result<installation_jobs::
 #[tauri::command]
 fn list_installation_jobs(
     app: tauri::AppHandle,
-) -> Result<Vec<installation_jobs::InstallationJob>, String> {
-    installation_jobs_store(&app)?.list()
+) -> Result<Vec<installation_jobs::InstallationJobSummary>, String> {
+    Ok(installation_jobs_store(&app)?.list()?.iter()
+        .map(installation_jobs::InstallationJobSummary::from)
+        .collect())
 }
 
 #[tauri::command]
