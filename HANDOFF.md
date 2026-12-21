@@ -252,3 +252,11 @@ The main branch has not been changed by this UI milestone.
 - The workflow's cleanup steps also completed successfully; overall run conclusion is `success`.
 - This is CI verification only. Windows interactive runtime and Linux runtime on supported distributions still require separate validation.
 - PR #1 remains draft/open and has not been merged.
+
+
+## Package-manager executable path resolution
+
+- Discovery now returns a canonicalized absolute filesystem path for each executable found on PATH; unavailable entries remain unavailable and retain the command name for display.
+- Added a regression test that checks the returned path is absolute and equals the canonical file path.
+- No package manager is invoked. A resolved path is not proof of publisher identity or trust; a future runner must revalidate it and apply trust policy immediately before process creation.
+- The change is committed as `0a6df374ae59183bc05c4477b524907e0cf6d7ed`; CI validation is pending.
