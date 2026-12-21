@@ -16,7 +16,7 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 ## Verification status
 
 - UI changes were written to the feature branch using GitHub file updates.
-- User verification: `npm.cmd run build` passed; latest `cargo test` passed all 14 tests (0 failed); latest `cargo check` passed with no warnings.
+- User verification before the startup refactor: `npm.cmd run build` passed; latest `cargo test` passed all 23 tests (0 failed); latest `cargo check` passed. `cargo fmt --check` reported formatting differences, so `cargo fmt` remains to be run.
 - `npm.cmd run tauri dev` reached and started `bifrost.exe`. The user confirmed that the Dashboard displays live Windows inventory, including Windows 11 Pro, Intel Core i7-11800H, 16 logical processors, Intel UHD and NVIDIA RTX 3050 Ti graphics, and 300 registry-listed applications. The user also identified incorrect PB labels for RAM and storage. The root cause was a missing KB/MB step in the frontend byte formatter; the formatter has been corrected to use B, KB, MB, GB, TB, and PB. A fresh frontend build and interactive confirmation of the corrected values are still required.
 - Dependency-focused Rust tests were added in the earlier plugin work but their execution remains unverified in this environment.
 - The first local Tauri launch reached Rust compilation and exposed two errors in `plugins.rs` (duplicate-ID borrow conflict and missing `Ok(...)` around the `PluginList` return). Both have been fixed in commit `0b733ae`; a fresh local compile/test run is still required.
@@ -43,3 +43,9 @@ The main branch has not been changed by this UI milestone.
 - Findings include stable IDs, severity, category, explanation, recommendation, confidence, and evidence.
 - Analysis is read-only and does not claim package-specific compatibility.
 - Nine Rust unit tests were added; they have not yet been executed locally. Frontend integration and interactive verification remain pending.
+
+## Startup responsiveness — current development
+- Changed `discover_system` to an async Tauri command that delegates PowerShell/CIM and platform discovery to Tauri's blocking worker pool, so the inventory query does not occupy the UI command thread.
+- Dashboard scan status stays inside the System Status panel; after eight seconds it explains that the scan is taking longer while leaving the rest of the app available.
+- Successful inventory and analysis are cached for the application process lifetime; revisiting Dashboard reuses the snapshot. Concurrent requests share one in-flight scan. Failed discovery is shown and is not automatically repeated; Refresh scan explicitly retries. Analysis failure is separated from discovery failure.
+- These changes are committed to the feature branch. Fresh local build/tests/check and interactive Windows verification are pending.
