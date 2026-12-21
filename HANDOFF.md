@@ -331,3 +331,11 @@ The main branch has not been changed by this UI milestone.
 - Catalogue input is capped at 4 MiB, 2,000 packages, 128 dependencies per package, and 32 install methods per package.
 - Files are read with a strict limit + 1 reader, so actual allocation is bounded even if file size changes during access.
 - Added tests for oversized inputs and excessive declarations. Commits: `400f575ca1f893764da0e8057d2957888939871f`, `8d33e0b166263ca176b75b379859fcf863dadc40`. Latest CI pending.
+
+
+## CI Run #118 failure and correction
+- Run #118 (`6c9f503d50872c46618b31cd586c2a7c76078cb5`) failed on both hosted platforms in `cargo test --locked`.
+- Root cause: a test referenced `env::temp_dir()` without importing `std::env`; the production module itself was not the reported failure.
+- Fixed by using `std::env::temp_dir()` explicitly. Fix commit: `09585634a274df88cea00373409cecc9a4faaf58`.
+- SPEC Section 22.26 records the failure and correction. A new CI run must verify the fix; Run #118 remains failed.
+- https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916142847
