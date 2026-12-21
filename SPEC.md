@@ -265,7 +265,7 @@ GitHub is the intended shared remote, but a remote repository must not be assume
 - Core system detection and analysis are not implemented yet.
 - Software catalogue and installation engine are not implemented yet.
 - CLI is not implemented yet.
-- Plugin system is not implemented yet.
+- Declarative plugin discovery, metadata catalogue contributions, enable/disable state, and plugin-to-plugin dependency resolution have an initial implementation; see Section 16 for exact scope and verification status.
 - SQLite data layer is not implemented yet.
 - Backup and restore are not implemented yet.
 - Production release packaging has not been tested yet.
@@ -769,3 +769,67 @@ A deterministic dependency-first load order is produced for eligible plugins. Cy
 This is an initial plugin-to-plugin dependency layer. It does not yet implement package-level dependency resolution from Section 15.6, optional dependency semantics, conflict declarations, plugin installation/update, runtime code plugins, or persisted dependency graphs. Those remain future work.
 
 Verification status: unit tests have been added for dependency-free compatibility, dependency ordering, missing/disabled/incompatible dependencies, version mismatches, transitive blocking, cycles, and invalid/duplicate declarations. These tests have not yet been executed in this environment. The frontend build has not yet been executed for this change. Do not treat either as verified until run successfully.
+
+
+## 17. Main Application Interface
+
+### 17.1 Navigation and Workspace
+
+The initial Bifrost application shell uses a persistent navigation sidebar with these destinations:
+- Dashboard.
+- Essential Apps.
+- Developer Environment.
+- Gaming Environment.
+- Advanced Tools.
+- Software Catalogue.
+- Installation Manager.
+- Backup & Restore.
+- Plugins.
+- Settings.
+
+The Dashboard is the default landing page. Navigation destinations are distinct views within one desktop application, not separate applications.
+
+### 17.2 Dashboard Experience
+
+The first dashboard presentation includes:
+- Bifrost identity and product tagline.
+- A primary introduction panel linking users to the environment sections.
+- Quick-access cards for Essential Apps, Developer, Gaming, and Advanced Tools.
+- A system-status area that explicitly indicates system discovery is not connected.
+- Quick links to the catalogue, installation manager, and backup area.
+- A visible statement that proposed system changes require user review and approval.
+
+The dashboard must not invent hardware details, installed application counts, scan results, or installation progress. Until real discovery and management services are connected, it must clearly show preview or not-yet-connected states.
+
+### 17.3 Section Presentation
+
+Each main destination has its own view and explanatory content. The first UI milestone provides presentation scaffolding for Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Software Catalogue, Installation Manager, Backup & Restore, and Settings.
+
+These views communicate the intended product structure and planned capabilities. They are not evidence that the underlying catalogue, package resolver, installation engine, system discovery, backup service, or settings persistence is operational.
+
+The Plugins view is different: it is connected to the existing Rust plugin commands and displays locally discovered plugin manifests, plugin dependency outcomes, catalogue metadata, and plugin enable/disable controls when the backend is available.
+
+### 17.4 Visual and Accessibility Direction
+
+The initial shell uses a dark desktop workspace, compact sidebar navigation, responsive layouts, consistent cards and status labels, visible keyboard focus, and reduced-motion support. The design should continue to support a complete light theme, localization, and right-to-left layout as those capabilities are implemented.
+
+### 17.5 Implementation and Verification Status
+
+Implemented in the current frontend branch:
+- Main application shell and sidebar navigation for all ten destinations.
+- Dashboard presentation with environment shortcuts and an honest, non-live system-status placeholder.
+- Separate presentation views for the planned product sections.
+- Existing live plugin view retained and integrated into the new navigation.
+- Responsive layout rules, visible focus styles, and reduced-motion handling.
+- Bifrost document title and page metadata.
+
+Not yet implemented or connected:
+- Real system discovery and hardware inventory.
+- Populated first-party software catalogue and search/filter experience.
+- Package-level software dependency resolver.
+- Installation planning, approval workflow, and execution engine.
+- Live installation progress and operation history.
+- Backup and restore operations.
+- Persistent user settings, full theme switching, and complete localization/RTL behavior.
+
+Verification: the UI changes have been written to the feature branch through GitHub. No local TypeScript build, Rust compilation, automated test run, or interactive desktop verification has been performed for this UI milestone. These checks remain pending and must be run before describing the interface as build-verified or fully working.
