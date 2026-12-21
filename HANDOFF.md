@@ -318,3 +318,9 @@ The main branch has not been changed by this UI milestone.
 ## Installation history bounded-read hardening
 - Commit `7c6348e35c8a59b4066d8ad8f050b9935f74c7fa` reads the job store from one opened file handle, performs a metadata pre-check, then enforces the 16 MiB cap again while reading at most limit + 1 bytes.
 - This closes the metadata/read growth gap and rejects oversized input before JSON parsing. Added an oversized-store regression test. Latest-head CI pending.
+
+
+## Windows package-manager executable policy
+- Windows detection now resolves only `<manager>.exe`; it no longer searches PATHEXT entries or marks `.cmd`/`.bat` scripts as available.
+- Added a Windows-only regression test for rejecting command and batch wrappers. This preserves a native executable-only boundary for the future process runner.
+- Commits: `6ac838d18cce2c2a14c38adde56a3bd73623cabc`, `72bcca6037f33e61adbcc0b717e44245beabcf45`. Latest CI pending.
