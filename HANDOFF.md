@@ -478,3 +478,10 @@ The main branch has not been changed by this UI milestone.
 - Reduced first-screen technical density by grouping detailed system inventory and analysis data into a disclosure.
 - Updated collection card names and descriptions to user-goal language.
 - Remaining: real user walkthrough, accessibility/focus audit, full app catalogue, and future installer execution safety design.
+
+
+## Software discovery UX follow-up
+
+- Category filters are now visible chips with live counts, search uses ordinary language, and the chosen-app summary shows selected names.
+- Bulk selection wording is clarified, and empty states explain that the starter collection is currently small instead of directing ordinary users to plugin internals.
+- The actual catalogue remains limited to verified bundled/plugin definitions; additional software entries require reviewed metadata and trustworthy package identifiers.

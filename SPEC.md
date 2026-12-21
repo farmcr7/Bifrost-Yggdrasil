@@ -1353,3 +1353,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Renamed overview cards to familiar user goals and added descriptions that do not assume technical knowledge.
 - Grouped detailed hardware, storage, and analysis data under a technical-details disclosure while retaining a concise system overview.
 - This improves first-use guidance but does not claim the full product is ready for novice users; further usability and accessibility review remains required.
+
+
+## Software discovery UX — category and selection controls
+
+- Added visible category chips with live item counts instead of a technical dropdown.
+- Reworded search to a user-goal prompt ("What app are you looking for?").
+- Added a persistent selected-app summary with names and a clear action.
+- Reworded bulk selection and count controls in familiar language.
+- Replaced plugin-centric empty catalogue copy with transparent starter-catalogue guidance; do not imply a broad catalogue exists when only a small starter set is bundled.
+- Category filters remain data-driven from catalogue metadata; no synthetic packages or unsupported categories are fabricated.

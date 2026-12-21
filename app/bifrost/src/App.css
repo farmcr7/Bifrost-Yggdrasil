@@ -240,3 +240,19 @@
 .system-technical-details > summary { padding:12px 0; cursor:pointer; color:#a9bfd5; font-size:11px; }
 @media(max-width:1150px) { .getting-started { grid-template-columns:1fr; } .getting-started-steps { grid-template-columns:repeat(3,minmax(0,1fr)); } .getting-started > .primary-button { justify-self:start; } }
 @media(max-width:720px) { .getting-started-steps { grid-template-columns:1fr; } .getting-started-steps article { align-items:center; } }
+
+
+/* Software discovery controls */
+.catalogue-browser-tools { display:grid; grid-template-columns:minmax(220px,1fr) minmax(0,2fr) auto; align-items:center; gap:12px; }
+.catalogue-category-filter { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0; }
+.category-chip { display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:0 11px; border:1px solid rgba(133,163,193,.2); border-radius:999px; background:rgba(13,24,37,.7); color:#aabbd0; font-size:10px; cursor:pointer; }
+.category-chip span { display:grid; place-items:center; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:rgba(130,160,190,.12); color:#d5e3f2; font-size:9px; }
+.category-chip.active { border-color:#6d9cc5; background:#203b55; color:#f0f6fc; }
+.category-chip:focus-visible, .catalogue-selection-tools button:focus-visible { outline:2px solid #9bc9f2; outline-offset:3px; }
+.selected-apps-strip { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:12px 0; padding:13px 16px; border:1px solid rgba(101,157,201,.32); border-radius:11px; background:rgba(25,54,79,.42); }
+.selected-apps-strip > div { display:grid; gap:4px; min-width:0; }
+.selected-apps-strip strong { color:#e4effa; font-size:11px; }
+.selected-apps-strip span { color:#9fb5cb; font-size:10px; overflow-wrap:anywhere; }
+.selected-apps-strip button { flex:0 0 auto; border:0; background:transparent; color:#a9c8e5; font-size:10px; cursor:pointer; }
+@media(max-width:1050px) { .catalogue-browser-tools { grid-template-columns:1fr; } }
+@media(max-width:600px) { .selected-apps-strip { align-items:flex-start; } }
