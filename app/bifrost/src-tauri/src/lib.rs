@@ -3,6 +3,7 @@ mod plugins;
 mod system_discovery;
 mod system_analysis;
 mod package_managers;
+mod installation_engine;
 mod state;
 
 use tauri::Manager;
@@ -73,7 +74,8 @@ pub fn run() {
             system_discovery::discover_system,
             system_analysis::analyze_system,
             package_managers::detect_package_managers,
-            resolve_package_plan
+            resolve_package_plan,
+            installation_engine::preview_installation
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
