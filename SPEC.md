@@ -1028,3 +1028,6 @@ The Installation Manager navigation now opens a live UI connected to the Rust `p
 ## 22.12 Installation preview diagnostics and host targeting
 
 The Installation Manager now obtains its initial platform and architecture from the read-only package-manager host report rather than assuming Windows x86_64. The preview response now preserves resolver warnings and per-package reasons. Packages blocked by the resolver are represented as explicit blocked steps instead of silently disappearing from the step list. The UI displays resolver warnings and package-specific block reasons alongside manager availability and adapter status. This remains a non-executing preview; no installation process is started. Cross-platform CI and local runtime verification are pending.
+
+
+The Installation Manager host target controls are read-only and populated from host detection. Preview generation is disabled in the UI when the detected platform or architecture is outside the currently supported Windows/Linux and x86_64/aarch64 set; catalogue browsing remains available.
