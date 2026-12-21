@@ -1,29 +1,37 @@
 # Bifrost Yggdrasil — Handoff
 
-Read `SPEC.md` first for the project decisions and architecture.
+Read `SPEC.md` first for the approved project decisions, architecture, and current implementation status.
 
 ## Current state
 
 - Tauri 2 desktop scaffold with Rust, React and TypeScript.
-- Rust discovers local declarative plugin manifests and reads the initial package metadata catalogue from compatible plugins.
-- Plugins can declare plugin-to-plugin dependencies using an optional `dependencies` array containing plugin IDs and semantic-version requirements.
-- Dependency resolution reports missing, duplicate, disabled, incompatible, and version-mismatched dependencies; blocks unsatisfied dependency chains; detects cycles; and produces deterministic dependency-first load order.
-- React displays plugin dependency status, per-dependency outcomes, and the resolved load order.
-- Example plugin manifest explicitly demonstrates an empty dependencies array.
+- The frontend now has a main Bifrost workspace shell with sidebar navigation for Dashboard, Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Software Catalogue, Installation Manager, Backup & Restore, Plugins, and Settings.
+- Dashboard includes product introduction, environment shortcuts, quick access, and a system-status area that clearly states system discovery is not connected.
+- The non-plugin section views are presentation scaffolding that communicate the intended product structure. They do not yet perform scans, resolve software packages, install applications, back up data, or persist settings.
+- The Plugins view remains connected to the existing Rust plugin commands and shows discovered declarative plugin manifests, dependency outcomes, catalogue metadata, and enable/disable controls when the backend is available.
+- Plugin manifests can declare plugin-to-plugin dependencies. The resolver reports missing, duplicate, disabled, incompatible, and version-mismatched dependencies; blocks unsatisfied dependency chains; detects cycles; and produces deterministic dependency-first load order.
 - Plugin definitions remain metadata-only; no plugin-provided code is executed.
-- Package-level dependency resolution from SPEC Section 15.6 remains unimplemented.
-- The desktop view has not been verified interactively.
+- Package-level software dependency resolution from SPEC Section 15.6 remains unimplemented.
 
-## Verification
+## Verification status
 
-- Dependency-focused Rust tests were added but have not yet been run in this environment.
-- The frontend production build has not yet been run for the dependency-management changes.
-- Do not interpret added tests or a successful GitHub file update as evidence that the implementation compiles or passes tests.
+- UI changes were written to the feature branch using GitHub file updates.
+- No local TypeScript production build, Rust compilation, automated test run, or interactive desktop verification has been performed for the new UI milestone.
+- Dependency-focused Rust tests were added in the earlier plugin work but their execution remains unverified in this environment.
+- Do not interpret successful GitHub file updates as evidence that the project compiles or passes tests.
 
-## Next work
+## Recommended next steps
 
-1. Run Rust tests and the frontend production build on a configured development machine; fix any compile, lint, or type errors.
-2. Review plugin-directory identity handling and duplicate plugin ID behavior.
-3. Add structured diagnostics instead of relying on free-form error text.
-4. Extend manifest dependency semantics only after the current required-dependency behavior is tested.
-5. Continue toward the broader catalogue resolver in SPEC Section 15.6; plugin dependencies and software package dependencies are distinct concepts.
+1. Pull the feature branch locally and run the frontend production build.
+2. Run Rust tests and compilation checks; fix any compile or type errors before expanding functionality.
+3. Launch the Tauri app and review the new navigation, layout, and plugin view interactively.
+4. Refine the interface based on actual desktop rendering and accessibility checks.
+5. Implement real system discovery, then connect the Dashboard status panel to verified system data.
+6. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
+7. Keep SPEC.md synchronized with every meaningful implementation and verification result.
+
+## Active development branch
+
+`feat/plugin-dependency-management`
+
+The main branch has not been changed by this UI milestone.
