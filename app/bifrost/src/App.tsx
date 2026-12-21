@@ -72,6 +72,9 @@ const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: 
   ]},
 };
 
+type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
+type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
+
 function App() {
   const [active, setActive] = useState<SectionId>("dashboard");
   const [pluginList, setPluginList] = useState<PluginList | null>(null);
@@ -127,12 +130,14 @@ function App() {
 
 function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
   const [system, setSystem] = useState<SystemInfo | null>(null);
+  const [analysis, setAnalysis] = useState<SystemAnalysis | null>(null);
+  const [analysisError, setAnalysisError] = useState("");
   const [systemError, setSystemError] = useState("");
   const [scanning, setScanning] = useState(false);
   const scanSystem = useCallback(async () => {
     setScanning(true); setSystemError("");
-    try { setSystem(await invoke<SystemInfo>("discover_system")); }
-    catch (reason) { setSystemError(String(reason)); }
+    try { const inventory = await invoke<SystemInfo>("discover_system"); setSystem(inventory); setAnalysis(await invoke<SystemAnalysis>("analyze_system", { info: inventory })); setAnalysisError(""); }
+    catch (reason) { setSystemError(String(reason)); setAnalysis(null); setAnalysisError(String(reason)); }
     finally { setScanning(false); }
   }, []);
   useEffect(() => { void scanSystem(); }, [scanSystem]);
@@ -156,6 +161,11 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           <div className="status-meta"><span>Installed applications</span><b>{system.installedApplicationsCount === null ? "Not available on this platform" : system.installedApplicationsCount.toLocaleString()}</b></div>
           {system.storage.slice(0, 3).map((drive) => <div className="status-meta" key={drive.name}><span>Storage · {drive.name}</span><b>{formatBytes(drive.freeBytes)} free / {formatBytes(drive.totalBytes)}</b></div>)}
           {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
+          <div className="status-meta"><span>System analysis</span><b>{analysis ? (analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear") : "Unavailable"}</b></div>
+          {analysisError && <p className="system-note">Analysis error: {analysisError}</p>}
+          {analysis?.findings.map((finding) => <div className="status-meta analysis-item" key={finding.id}><span>{finding.severity} · {finding.title}<small>{finding.message} Recommendation: {finding.recommendation} Evidence: {finding.evidence} Confidence: {finding.confidence}</small></span></div>)}
+          {analysis?.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
+
         </>}
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
