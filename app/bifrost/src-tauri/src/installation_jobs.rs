@@ -366,26 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn modified_snapshot_with_old_digest_is_rejected() {
-        let (path, store) = store("tampered");
-        let job = create(&store);
-        let mut file: JobStoreFile = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        file.jobs[0].preview_snapshot = "{\"preview\":false}".into();
-        fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
-        assert!(store.list().unwrap_err().contains("digest does not match"));
-        assert_eq!(job.status, JobStatus::Draft);
-    }
-
-    #[test]
-    fn job_history_retention_is_bounded_to_one_hundred_records() {
-        let (_, store) = store("count");
-        let jobs = (0..=MAX_STORED_JOBS).map(|_| create(&store)).collect::<Vec<_>>();
-        assert_eq!(jobs.len(), MAX_STORED_JOBS + 1);
-        assert_eq!(store.list().unwrap().len(), MAX_STORED_JOBS);
-    }
-
-    #[test]
-    fn creates_and_persists_draft_job_snapshot() {
+    fn creates_and_persists_a_valid_preview_snapshot() {
         let (path, store) = store("persist");
         let job = create(&store);
         let loaded = JobStore::new(path).list().unwrap();
@@ -393,15 +374,25 @@ mod tests {
         assert_eq!(loaded[0].id, job.id);
         assert_eq!(loaded[0].status, JobStatus::Draft);
         assert_eq!(loaded[0].selected_package_ids, vec!["git", "node"]);
-        assert_eq!(loaded[0].events.len(), 1);
-        assert_eq!(loaded[0].preview_snapshot, "{\"preview\":true}");
+        assert_eq!(loaded[0].preview_snapshot, snapshot("baseline"));
     }
 
     #[test]
     fn rejects_empty_and_duplicate_package_selections() {
         let (_, store) = store("selection");
-        assert!(store.create_draft("windows", "x86_64", &[], "{\"preview\":true}").is_err());
-        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()], "{\"preview\":true}").is_err());
+        assert!(store.create_draft("windows", "x86_64", &[], &snapshot("baseline")).is_err());
+        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()], &snapshot("baseline")).is_err());
+    }
+
+    #[test]
+    fn rejects_preview_snapshots_with_mismatched_target_or_execution_enabled() {
+        let (_, store) = store("unsafe-preview");
+        let mut preview: crate::installation_engine::InstallationPreview =
+            serde_json::from_str(&snapshot("baseline")).unwrap();
+        preview.execution_enabled = true;
+        let unsafe_snapshot = serde_json::to_string(&preview).unwrap();
+        assert!(store.create_draft("windows", "x86_64", &["git".into()], &unsafe_snapshot).is_err());
+        assert!(store.create_draft("linux", "x86_64", &["git".into()], &snapshot("baseline")).is_err());
     }
 
     #[test]
@@ -453,31 +444,23 @@ mod tests {
 
     #[test]
     fn oversized_preview_snapshots_are_rejected() {
-        let (_, store) = store("fingerprint");
+        let (_, store) = store("oversized");
         assert!(store.create_draft("windows", "x86_64", &["git".into()], &"x".repeat(MAX_PREVIEW_SNAPSHOT_BYTES + 1)).is_err());
     }
 
     #[test]
     fn plan_digest_is_order_independent_for_package_selection() {
         let (_, store) = store("digest-order");
-        let first = store.create_draft(
-            "windows", "x86_64", &["git".into(), "node".into()], "{\"preview\":true}"
-        ).unwrap();
-        let second = store.create_draft(
-            "windows", "x86_64", &["node".into(), "git".into()], "{\"preview\":true}"
-        ).unwrap();
+        let first = store.create_draft("windows", "x86_64", &["git".into(), "node".into()], &snapshot("baseline")).unwrap();
+        let second = store.create_draft("windows", "x86_64", &["node".into(), "git".into()], &snapshot("baseline")).unwrap();
         assert_eq!(first.plan_digest, second.plan_digest);
     }
 
     #[test]
     fn changed_preview_snapshot_produces_a_different_plan_digest() {
         let (_, store) = store("digest-snapshot");
-        let first = store.create_draft(
-            "windows", "x86_64", &["git".into()], "{\"command\":\"install git\"}"
-        ).unwrap();
-        let second = store.create_draft(
-            "windows", "x86_64", &["git".into()], "{\"command\":\"install other\"}"
-        ).unwrap();
+        let first = store.create_draft("windows", "x86_64", &["git".into()], &snapshot("git plan")).unwrap();
+        let second = store.create_draft("windows", "x86_64", &["git".into()], &snapshot("other plan")).unwrap();
         assert_ne!(first.plan_digest, second.plan_digest);
     }
 
@@ -488,5 +471,24 @@ mod tests {
         let blocked = store.transition(&job.id, JobStatus::Blocked, None, "blocked by preview").unwrap();
         assert_eq!(blocked.status, JobStatus::Blocked);
         assert!(store.transition(&job.id, JobStatus::AwaitingApproval, None, "approve blocked").is_err());
+    }
+
+    #[test]
+    fn modified_snapshot_with_old_digest_is_rejected() {
+        let (path, store) = store("tampered");
+        create(&store);
+        let mut file: JobStoreFile = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        file.jobs[0].preview_snapshot = snapshot("tampered");
+        fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+        assert!(store.list().unwrap_err().contains("digest does not match"));
+    }
+
+    #[test]
+    fn job_history_retention_is_bounded_to_one_hundred_records() {
+        let (_, store) = store("retention");
+        for _ in 0..=MAX_STORED_JOBS {
+            create(&store);
+        }
+        assert_eq!(store.list().unwrap().len(), MAX_STORED_JOBS);
     }
 }
