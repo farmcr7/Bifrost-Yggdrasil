@@ -189,3 +189,6 @@ The main branch has not been changed by this UI milestone.
 - Packages rejected by the resolver now appear as explicit `blocked_by_plan` steps rather than disappearing from the step list.
 - UI renders resolver warnings and package-specific block reasons for diagnosis.
 - No execution capability was added. CI and local runtime verification are pending.
+
+
+- Host target selectors are read-only; unsupported platform/architecture combinations disable preview generation while leaving catalogue browsing available.
