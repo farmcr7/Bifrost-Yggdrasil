@@ -35,6 +35,10 @@ struct Package {
     #[serde(default)]
     license: Option<String>,
     #[serde(default)]
+    metadata_source: Option<String>,
+    #[serde(default)]
+    metadata_reviewed_at: Option<String>,
+    #[serde(default)]
     platforms: Vec<String>,
     #[serde(default)]
     architectures: Vec<String>,
@@ -78,6 +82,8 @@ pub struct CatalogueEntry {
     version: Option<String>,
     website: Option<String>,
     license: Option<String>,
+    metadata_source: Option<String>,
+    metadata_reviewed_at: Option<String>,
     platforms: Vec<String>,
     architectures: Vec<String>,
     install_methods: Vec<InstallMethodSummary>,
@@ -132,6 +138,33 @@ fn validate_url(value: &str, field: &str) -> Result<(), String> {
         return Err(format!("{field} must be a valid HTTPS URL without embedded credentials"));
     }
     Ok(())
+}
+
+fn valid_review_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    if !bytes.iter().enumerate().all(|(index, byte)| {
+        index == 4 || index == 7 || byte.is_ascii_digit()
+    }) {
+        return false;
+    }
+    let year = value[0..4].parse::<u32>().ok();
+    let month = value[5..7].parse::<u32>().ok();
+    let day = value[8..10].parse::<u32>().ok();
+    let (Some(year), Some(month), Some(day)) = (year, month, day) else {
+        return false;
+    };
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&day)
 }
 
 fn read_bounded_text(path: &Path, limit: u64) -> Result<String, String> {
@@ -202,6 +235,16 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
             if license.trim().is_empty() || license.len() > 80 {
                 return Err(format!("Invalid license identifier for {}", package.id));
             }
+        }
+        match (&package.metadata_source, &package.metadata_reviewed_at) {
+            (Some(source), Some(reviewed_at)) => {
+                validate_url(source, "metadataSource")?;
+                if !valid_review_date(reviewed_at) {
+                    return Err(format!("Invalid metadata review date for {}", package.id));
+                }
+            }
+            (None, None) => {}
+            _ => return Err(format!("Package {} must provide both metadataSource and metadataReviewedAt", package.id)),
         }
 
         let mut platforms = BTreeSet::new();
@@ -297,6 +340,8 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
             version: package.version,
             website: package.website,
             license: package.license,
+            metadata_source: package.metadata_source,
+            metadata_reviewed_at: package.metadata_reviewed_at,
             platforms: platforms.into_iter().collect(),
             architectures: architectures.into_iter().collect(),
             install_methods,
@@ -374,6 +419,15 @@ mod url_validation_tests {
     #[test]
     fn accepts_https_urls_with_a_host() {
         assert!(validate_url("https://example.com/downloads", "website").is_ok());
+    }
+
+    #[test]
+    fn validates_metadata_review_dates_as_real_calendar_dates() {
+        assert!(valid_review_date("2026-12-22"));
+        assert!(valid_review_date("2024-02-29"));
+        assert!(!valid_review_date("2025-02-29"));
+        assert!(!valid_review_date("2026-13-01"));
+        assert!(!valid_review_date("2026-2-01"));
     }
 
     #[test]
