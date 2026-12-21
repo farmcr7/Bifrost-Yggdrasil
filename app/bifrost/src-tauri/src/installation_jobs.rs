@@ -150,8 +150,9 @@ impl JobStore {
 
         let mut store = self.load()?;
         store.jobs.push(job.clone());
-        if store.jobs.len() > MAX_STORED_JOBS {
-            store.jobs.drain(0..store.jobs.len() - MAX_STORED_JOBS);
+        let excess_jobs = store.jobs.len().saturating_sub(MAX_STORED_JOBS);
+        if excess_jobs > 0 {
+            store.jobs.drain(0..excess_jobs);
         }
         self.persist(&store)?;
         Ok(job)
