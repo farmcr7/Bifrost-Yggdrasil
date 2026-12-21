@@ -123,3 +123,11 @@ The main branch has not been changed by this UI milestone.
 - Both policies restrict default resources to the app origin, explicitly allow Tauri IPC, constrain images/fonts/styles, and block object embedding and external form submissions.
 - Development CSP additionally permits the local Vite HMR HTTP/WebSocket endpoint.
 - Runtime verification is pending: confirm the Dashboard renders, Tauri invoke calls work, and Vite HMR remains functional after pulling the change.
+
+
+## Installation source metadata in plans
+
+- Package-plan items now return the validated installation-method mappings declared by their catalogue entries.
+- The plan preview displays each manager/package ID mapping, or an explicit no-mapping state.
+- This remains declarative metadata only. Manager availability, repository readiness, and real installation are not implied or executed.
+- CI and local frontend/runtime verification are pending for this latest change.
