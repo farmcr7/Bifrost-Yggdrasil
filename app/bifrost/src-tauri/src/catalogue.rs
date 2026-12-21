@@ -308,6 +308,12 @@ pub fn read_plugin_catalogue(
     files: &[String],
     plugin_id: &str,
 ) -> Result<Vec<CatalogueEntry>, String> {
+    let catalogue_directory = directory.join("catalogue");
+    let directory_metadata = fs::symlink_metadata(&catalogue_directory)
+        .map_err(|error| format!("{}: {error}", catalogue_directory.display()))?;
+    if directory_metadata.file_type().is_symlink() || !directory_metadata.is_dir() {
+        return Err(format!("{}: symbolic links and non-directory catalogue paths are not permitted", catalogue_directory.display()));
+    }
     let canonical_root = directory
         .canonicalize()
         .map_err(|error| format!("{}: {error}", directory.display()))?;
@@ -316,7 +322,12 @@ pub fn read_plugin_catalogue(
         if file != "catalogue/packages.json" {
             return Err(format!("Unsupported catalogue file: {file}"));
         }
-        let path = directory.join("catalogue").join("packages.json");
+        let path = catalogue_directory.join("packages.json");
+        let file_metadata = fs::symlink_metadata(&path)
+            .map_err(|error| format!("{file}: {error}"))?;
+        if file_metadata.file_type().is_symlink() || !file_metadata.is_file() {
+            return Err(format!("{file}: symbolic links and non-regular catalogue files are not permitted"));
+        }
         let canonical_path = path
             .canonicalize()
             .map_err(|error| format!("{file}: {error}"))?;
@@ -377,6 +388,26 @@ mod tests {
         let dependencies = vec![r#"{"id":"dep.test","version":"*"}"#; MAX_DEPENDENCIES_PER_PACKAGE + 1].join(",");
         let catalogue = format!(r#"{{"schemaVersion":1,"packages":[{{"id":"pkg.test","name":"Test","publisher":"Test","summary":"Test","category":"Test","dependencies":[{dependencies}]}}]}}"#);
         assert!(parse_catalogue(&catalogue, "example").unwrap_err().contains("dependency safety limit"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_catalogue_file_symlink_even_when_target_is_inside_plugin_directory() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("bifrost-catalogue-internal-symlink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_dir = root.join("plugin");
+        let catalogue_dir = plugin_dir.join("catalogue");
+        fs::create_dir_all(&catalogue_dir).unwrap();
+        fs::write(catalogue_dir.join("real-packages.json"), FILE).unwrap();
+        symlink(catalogue_dir.join("real-packages.json"), catalogue_dir.join("packages.json")).unwrap();
+        let error = read_plugin_catalogue(
+            &plugin_dir,
+            &["catalogue/packages.json".into()],
+            "example",
+        ).unwrap_err();
+        assert!(error.contains("symbolic links"), "{error}");
+        let _ = fs::remove_dir_all(root);
     }
 
     #[cfg(unix)]
