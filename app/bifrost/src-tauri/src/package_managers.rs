@@ -24,7 +24,7 @@ pub struct PackageManagerReport {
 pub async fn detect_package_managers() -> Result<PackageManagerReport, String> {
     tauri::async_runtime::spawn_blocking(detect)
         .await
-        .map_err(|error| format!("Package manager detection worker failed: {error}"))
+        .map_err(|error| format!("Package manager detection worker failed: {error}"))?
 }
 
 fn detect() -> Result<PackageManagerReport, String> {
