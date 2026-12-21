@@ -27,7 +27,7 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 2. Run Rust tests and compilation checks; fix any compile or type errors before expanding functionality.
 3. Launch the Tauri app and review the new navigation, layout, and plugin view interactively.
 4. Refine the interface based on actual desktop rendering and accessibility checks.
-5. Implement real system discovery, then connect the Dashboard status panel to verified system data.
+5. Pull the latest feature branch, run the frontend build and Rust tests, then verify the Windows system discovery output in the running desktop app. Fix any compile/runtime issues before expanding inventory coverage.
 6. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
 7. Keep SPEC.md synchronized with every meaningful implementation and verification result.
 
