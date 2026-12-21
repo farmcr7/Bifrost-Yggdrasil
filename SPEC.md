@@ -835,3 +835,53 @@ Not yet implemented or connected:
 - Persistent user settings, full theme switching, and complete localization/RTL behavior.
 
 Verification: the UI changes have been written to the feature branch through GitHub. No local TypeScript build, Rust compilation, automated test run, or interactive desktop verification has been performed for this UI milestone. These checks remain pending and must be run before describing the interface as build-verified or fully working.
+
+ 
+## 18. Read-Only System Discovery
+
+### 18.1 Purpose and Safety Boundary
+
+The first system-discovery milestone provides a read-only inventory for the Dashboard. Discovery must not install, update, remove, or reconfigure software, and must not request elevation for ordinary inventory queries. The frontend must show an explicit loading or error state rather than inventing system data.
+
+### 18.2 Initial Platform Coverage
+
+The initial Rust discovery command is designed for Windows and Linux.
+
+**Windows inventory fields**
+- Windows product caption and version.
+- Computer name and CPU model.
+- Logical processor count and visible physical memory.
+- Display adapter names from Windows system inventory.
+- Fixed local drive capacity and free space.
+- Installed application count from uninstall registry entries.
+
+The Windows application count is an estimate of registry-listed applications. Portable applications and software without uninstall registry entries may not be represented.
+
+**Linux inventory fields**
+- Distribution name and version from `/etc/os-release`.
+- Computer name, CPU model, logical processor count, and memory from standard system files/APIs.
+- Best-effort graphics device vendor/device identifiers from DRM sysfs.
+- Mounted filesystem capacity and available space through the standard `df` utility.
+- Installed application count is not yet provided.
+
+Fields that cannot be discovered reliably must be returned as unavailable or accompanied by a diagnostic note. macOS discovery is not implemented in this milestone.
+
+### 18.3 Interface Integration
+
+The Dashboard requests a fresh inventory from the Rust command when opened and offers a manual refresh action. It displays the operating system, CPU, memory, graphics adapters, available storage, and application count when supported. Discovery errors are visible and do not prevent access to other Dashboard sections.
+
+### 18.4 Implementation Status and Verification
+
+Implemented on the current feature branch:
+- Rust read-only system discovery module with Windows and Linux platform-specific implementations.
+- Tauri command registration for system discovery.
+- Dashboard automatic discovery request, refresh action, loading/error states, and display of returned inventory.
+- Linux parsing unit tests for distribution metadata and memory totals.
+
+Not yet verified:
+- Rust compilation and unit tests after adding the discovery module.
+- Windows PowerShell inventory execution on the user's Windows machine.
+- Linux runtime behavior on supported distributions.
+- Accuracy of hardware and installed-application inventory across different device configurations.
+
+This milestone must not be described as verified until the frontend build, Rust tests, and local Windows desktop run complete successfully.
