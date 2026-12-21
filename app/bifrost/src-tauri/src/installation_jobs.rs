@@ -119,6 +119,9 @@ impl JobStore {
             }
         }
 
+        if preview_snapshot.len() > MAX_PREVIEW_SNAPSHOT_BYTES {
+            return Err("Installation preview snapshot exceeds the 64 KiB storage limit".into());
+        }
         let preview: crate::installation_engine::InstallationPreview = serde_json::from_str(preview_snapshot)
             .map_err(|error| format!("Invalid installation preview snapshot: {error}"))?;
         if preview.target_platform != target_platform
@@ -133,9 +136,6 @@ impl JobStore {
         let id = format!("job-{now}-{}-{sequence}", std::process::id());
         let mut packages = selected_package_ids.to_vec();
         packages.sort();
-        if preview_snapshot.len() > MAX_PREVIEW_SNAPSHOT_BYTES {
-            return Err("Installation preview snapshot exceeds the 64 KiB storage limit".into());
-        }
         let preview_fingerprint = fingerprint_snapshot(preview_snapshot.as_bytes());
         let digest = plan_digest(target_platform, target_architecture, &packages, &preview_fingerprint);
         let event = JobEvent {
