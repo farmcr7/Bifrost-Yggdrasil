@@ -878,9 +878,12 @@ Implemented on the current feature branch:
 - Dashboard automatic discovery request, refresh action, loading/error states, and display of returned inventory.
 - Linux parsing unit tests for distribution metadata and memory totals.
 
-Not yet verified:
-- Rust compilation and unit tests after adding the discovery module.
-- Windows PowerShell inventory execution on the user's Windows machine.
+Verification update from the user's Windows machine:
+- Frontend TypeScript/Vite production build passed.
+- `cargo check` passed with one unused-import warning, which has now been corrected.
+- `cargo test` exposed a test-compilation issue: `DiscoveredPlugin` lacked `Debug` for `unwrap_err`; the derive fix has now been committed, but the test suite must be rerun.
+- Tauri development launch reached and started `bifrost.exe`; interactive confirmation that the live inventory values render correctly is still pending.
+- Windows PowerShell inventory accuracy remains to be reviewed.
 - Linux runtime behavior on supported distributions.
 - Accuracy of hardware and installed-application inventory across different device configurations.
 
