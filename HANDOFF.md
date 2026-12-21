@@ -115,3 +115,11 @@ The main branch has not been changed by this UI milestone.
 - Existing plan is cleared when selected packages or target platform/architecture change.
 - This remains a plan-only interface; no package installation or system modification is performed.
 - Frontend build and local GUI verification are pending after this commit.
+
+
+## Tauri security hardening
+
+- Replaced the disabled Tauri CSP with a restrictive production policy and a separate development policy.
+- Both policies restrict default resources to the app origin, explicitly allow Tauri IPC, constrain images/fonts/styles, and block object embedding and external form submissions.
+- Development CSP additionally permits the local Vite HMR HTTP/WebSocket endpoint.
+- Runtime verification is pending: confirm the Dashboard renders, Tauri invoke calls work, and Vite HMR remains functional after pulling the change.
