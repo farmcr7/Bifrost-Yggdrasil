@@ -770,6 +770,8 @@ This is an initial plugin-to-plugin dependency layer. It does not yet implement 
 
 Verification status: unit tests have been added for dependency-free compatibility, dependency ordering, missing/disabled/incompatible dependencies, version mismatches, transitive blocking, cycles, and invalid/duplicate declarations. These tests have not yet been executed in this environment. The frontend build has not yet been executed for this change. Do not treat either as verified until run successfully.
 
+The first local Tauri development launch reached Rust compilation and exposed two compile errors in `plugins.rs`: a mutable/immutable borrow conflict in duplicate-ID handling and a `PluginList` value returned where `Result<PluginList, String>` was required. Both source issues have been corrected in commit `0b733ae`. Compilation and the unit tests must be rerun locally; the fix is not yet verified.
+
 
 ## 17. Main Application Interface
 
