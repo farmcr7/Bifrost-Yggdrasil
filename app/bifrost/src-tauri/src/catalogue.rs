@@ -126,6 +126,7 @@ fn validate_url(value: &str, field: &str) -> Result<(), String> {
         || parsed.host_str().is_none()
         || !parsed.username().is_empty()
         || parsed.password().is_some()
+        || value.chars().any(char::is_whitespace)
         || value.len() > 2048
     {
         return Err(format!("{field} must be a valid HTTPS URL without embedded credentials"));
@@ -383,6 +384,8 @@ mod url_validation_tests {
             "http://example.com",
             "javascript:alert(1)",
             "https://user:password@example.com",
+            " https://example.com",
+            "https://example.com/path with space",
         ] {
             assert!(validate_url(value, "website").is_err(), "accepted {value}");
         }
