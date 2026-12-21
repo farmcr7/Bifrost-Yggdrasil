@@ -881,7 +881,7 @@ Implemented on the current feature branch:
 Verification update from the user's Windows machine:
 - Frontend TypeScript/Vite production build passed.
 - `cargo check` passed with one unused-import warning, which has now been corrected.
-- `cargo test` exposed a test-compilation issue: `DiscoveredPlugin` lacked `Debug` for `unwrap_err`; the derive fix has now been committed, but the test suite must be rerun.
+- `cargo test` first exposed a test-compilation issue (`DiscoveredPlugin` lacked `Debug` for `unwrap_err`), which was fixed. The next run compiled and executed 14 tests, with 13 passing and one failing because the test incorrectly expected an independent dependency-free `base` plugin to be excluded when a separate dependent chain was blocked. The assertion was corrected to preserve the independent plugin and explicitly verify that `middle` and `top` are blocked. The updated test suite must be rerun.
 - Tauri development launch reached and started `bifrost.exe`; interactive confirmation that the live inventory values render correctly is still pending.
 - Windows PowerShell inventory accuracy remains to be reviewed.
 - Linux runtime behavior on supported distributions.
