@@ -2,8 +2,14 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::Read,
     path::Path,
 };
+
+const MAX_CATALOGUE_FILE_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_PACKAGES_PER_CATALOGUE: usize = 2_000;
+const MAX_DEPENDENCIES_PER_PACKAGE: usize = 128;
+const MAX_INSTALL_METHODS_PER_PACKAGE: usize = 32;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,8 +129,23 @@ fn validate_url(value: &str, field: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn read_bounded_text(path: &Path, limit: u64) -> Result<String, String> {
+    let file = fs::File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let mut text = String::new();
+    file.take(limit + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if text.len() as u64 > limit {
+        return Err(format!("{}: file exceeds the {} byte safety limit", path.display(), limit));
+    }
+    Ok(text)
+}
+
 fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, String> {
     let catalogue: CatalogueFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    if catalogue.packages.len() > MAX_PACKAGES_PER_CATALOGUE {
+        return Err(format!("Catalogue exceeds the {MAX_PACKAGES_PER_CATALOGUE} package safety limit"));
+    }
     if catalogue.schema_version != 1 {
         return Err(format!(
             "Unsupported catalogue schema: {}",
@@ -136,6 +157,12 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
     let mut entries = Vec::with_capacity(catalogue.packages.len());
 
     for package in catalogue.packages {
+        if package.dependencies.len() > MAX_DEPENDENCIES_PER_PACKAGE {
+            return Err(format!("Package {} exceeds the {MAX_DEPENDENCIES_PER_PACKAGE} dependency safety limit", package.id));
+        }
+        if package.install_methods.len() > MAX_INSTALL_METHODS_PER_PACKAGE {
+            return Err(format!("Package {} exceeds the {MAX_INSTALL_METHODS_PER_PACKAGE} install-method safety limit", package.id));
+        }
         if !valid_identifier(&package.id) {
             return Err(format!("Invalid package ID: {}", package.id));
         }
@@ -286,8 +313,11 @@ pub fn read_plugin_catalogue(
         if file != "catalogue/packages.json" {
             return Err(format!("Unsupported catalogue file: {file}"));
         }
-        let text = fs::read_to_string(directory.join("catalogue").join("packages.json"))
-            .map_err(|e| format!("{file}: {e}"))?;
+        let text = read_bounded_text(
+            &directory.join("catalogue").join("packages.json"),
+            MAX_CATALOGUE_FILE_BYTES,
+        )
+        .map_err(|e| format!("{file}: {e}"))?;
         entries.extend(parse_catalogue(&text, plugin_id).map_err(|e| format!("{file}: {e}"))?);
     }
     Ok(entries)
@@ -319,6 +349,28 @@ mod tests {
         "id":"developer.git.git","name":"Git","publisher":"Git project",
         "summary":"Version control","category":"Developer"
     }]}"#;
+
+    #[test]
+    fn rejects_oversized_catalogue_files_before_parsing() {
+        let root = std::env::temp_dir().join(format!("bifrost-catalogue-limit-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("catalogue")).unwrap();
+        fs::write(root.join("catalogue/packages.json"), vec![b' '; (MAX_CATALOGUE_FILE_BYTES + 1) as usize]).unwrap();
+        let error = read_plugin_catalogue(&root, &["catalogue/packages.json".into()], "example").unwrap_err();
+        assert!(error.contains("safety limit"));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn rejects_catalogues_with_too_many_packages_or_dependencies() {
+        let packages = vec![r#"{"id":"pkg.test","name":"Test","publisher":"Test","summary":"Test","category":"Test"}"#; MAX_PACKAGES_PER_CATALOGUE + 1].join(",");
+        let catalogue = format!(r#"{{"schemaVersion":1,"packages":[{packages}]}}"#);
+        assert!(parse_catalogue(&catalogue, "example").unwrap_err().contains("package safety limit"));
+
+        let dependencies = vec![r#"{"id":"dep.test","version":"*"}"#; MAX_DEPENDENCIES_PER_PACKAGE + 1].join(",");
+        let catalogue = format!(r#"{{"schemaVersion":1,"packages":[{{"id":"pkg.test","name":"Test","publisher":"Test","summary":"Test","category":"Test","dependencies":[{dependencies}]}}]}}"#);
+        assert!(parse_catalogue(&catalogue, "example").unwrap_err().contains("dependency safety limit"));
+    }
 
     #[test]
     fn reads_legacy_package_metadata_and_origin() {
