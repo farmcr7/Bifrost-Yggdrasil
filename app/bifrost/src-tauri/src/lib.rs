@@ -1,5 +1,6 @@
 mod catalogue;
 mod plugins;
+mod system_discovery;
 mod state;
 
 use tauri::Manager;
@@ -38,7 +39,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             list_plugins,
-            set_plugin_enabled
+            set_plugin_enabled,
+            system_discovery::discover_system
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
