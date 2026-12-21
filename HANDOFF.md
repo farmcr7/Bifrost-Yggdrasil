@@ -411,3 +411,11 @@ The main branch has not been changed by this UI milestone.
 
 
 - Event-history validation follow-up is now on the branch at code commit `62cfc53ad791322ef91569148f8078e880b6e6a7`; a fresh CI run must validate this exact code head. Run #138 was created against the preceding documentation commit and is not sufficient evidence for the final code commit.
+
+
+### Installation job timestamp consistency
+
+- Persisted job validation now requires `updatedAtUnixMs` to be no earlier than creation and to equal the timestamp of the latest retained event.
+- This matches the write path, which updates the job timestamp whenever it appends an event, and prevents internally inconsistent histories from being accepted.
+- Added regression tests for mismatched latest-event timestamps and update times preceding creation.
+- Validation is structural integrity checking only; local JSON remains editable by the local account and the FNV digest is not a cryptographic integrity mechanism.
