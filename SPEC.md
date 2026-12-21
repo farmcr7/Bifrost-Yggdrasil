@@ -998,3 +998,8 @@ The Tauri application now defines separate production and development Content Se
 ## 22.6 Installation source visibility in dependency plans
 
 Each resolved package-plan item now includes the validated installation-source mappings declared by its catalogue entry. The preview displays package-manager identifiers and package IDs, or explicitly states when no mapping is declared. This makes source metadata reviewable before an execution adapter is introduced. A mapping is declarative catalogue data only: it is not proof that the manager is installed, that a repository is configured, or that the package is installable. No process is launched and no installation is performed by this change.
+
+
+## 22.7 Package-plan source contract and CI efficiency
+
+The package-plan response now exposes installation-method summaries as a public Rust data type and includes a regression test confirming that validated source mappings are returned in deterministic order. The frontend package-plan type mirrors the new response field and renders the mappings in each plan item. CI triggers on pushes to main and on pull-request changes, avoiding duplicate full verification runs for every feature-branch push while a pull request is already validating that branch. Windows/Linux verification for the final pull-request head remains pending.
