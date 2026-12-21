@@ -120,11 +120,15 @@ fn valid_identifier(value: &str) -> bool {
 }
 
 fn validate_url(value: &str, field: &str) -> Result<(), String> {
-    if !value.starts_with("https://")
-        || value.chars().any(char::is_whitespace)
+    let parsed = url::Url::parse(value)
+        .map_err(|_| format!("{field} must be a valid HTTPS URL"))?;
+    if parsed.scheme() != "https"
+        || parsed.host_str().is_none()
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
         || value.len() > 2048
     {
-        return Err(format!("{field} must be a valid HTTPS URL"));
+        return Err(format!("{field} must be a valid HTTPS URL without embedded credentials"));
     }
     Ok(())
 }
@@ -360,6 +364,29 @@ pub fn remove_duplicate_ids(entries: &mut Vec<CatalogueEntry>, errors: &mut Vec<
     }
     entries.retain(|entry| counts[&entry.id] == 1);
     entries.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
+}
+
+#[cfg(test)]
+mod url_validation_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_https_urls_with_a_host() {
+        assert!(validate_url("https://example.com/downloads", "website").is_ok());
+    }
+
+    #[test]
+    fn rejects_malformed_non_https_and_credential_urls() {
+        for value in [
+            "https://",
+            "https://?query=missing-host",
+            "http://example.com",
+            "javascript:alert(1)",
+            "https://user:password@example.com",
+        ] {
+            assert!(validate_url(value, "website").is_err(), "accepted {value}");
+        }
+    }
 }
 
 #[cfg(test)]
