@@ -33,6 +33,34 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+
+
+#[tauri::command]
+fn resolve_package_plan(
+    app: tauri::AppHandle,
+    selected_ids: Vec<String>,
+    target_platform: String,
+    target_architecture: String,
+) -> Result<catalogue::PackagePlan, String> {
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("plugins");
+    let disabled = state::load(&state_file(&app)?)?;
+    let discovered = plugins::discover_plugins(
+        &directory,
+        env!("CARGO_PKG_VERSION"),
+        &disabled,
+    )?;
+    catalogue::resolve_package_plan(
+        &discovered.catalogue,
+        &selected_ids,
+        &target_platform,
+        &target_architecture,
+    )
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -42,7 +70,8 @@ pub fn run() {
             list_plugins,
             set_plugin_enabled,
             system_discovery::discover_system,
-            system_analysis::analyze_system
+            system_analysis::analyze_system,
+            resolve_package_plan
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
