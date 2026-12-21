@@ -75,7 +75,7 @@ const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: 
 type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
 type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
-type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[] }[]; warnings: string[]; errors: string[] };
+type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[]; installMethods: { manager: string; packageId: string }[] }[]; warnings: string[]; errors: string[] };
 type PackageManagerReport = { platform: string; architecture: string; managers: { id: string; name: string; available: boolean; executable: string; note: string }[]; limitations: string[] };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
 let cachedSystemScanError: string | null = null;
