@@ -379,3 +379,14 @@ The main branch has not been changed by this UI milestone.
 ## Empty plugin catalogue handling
 - Corrected a compatibility edge case: plugins with an empty `catalogueFiles` list no longer need a physical `catalogue/` directory and produce an empty catalogue without an error.
 - Added a regression test. Declared catalogue paths still pass through symlink and containment checks. Fresh CI required.
+
+
+## Latest verification — 2026-12-22
+
+- PR #1 head: `5580abd2e6d4da4e4737c8144724403341b78a2b`.
+- CI Run #131 passed on both Windows and Ubuntu. Rust tests, Rust check, npm dependency installation, and frontend build all completed successfully on both runners.
+- Run details: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50919536414
+- The workflow runs `cargo fmt --all` in its disposable checkout; do not describe this as strict formatting enforcement.
+- PR #1 remains Draft, open, and not merged. The main branch has not received this feature branch's changes.
+- Remaining release gates: complete final review of the 18-file PR diff, user-side Windows desktop runtime verification on the current head, and Linux runtime validation or an explicit initial-support limitation. CI does not substitute for those checks.
+- Installation remains preview-only: no package process runner, approval UI/command, elevation, cancellation, rollback, or post-install verification is implemented; `execution_enabled` remains false.
