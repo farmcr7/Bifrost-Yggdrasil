@@ -1031,3 +1031,10 @@ The Installation Manager now obtains its initial platform and architecture from 
 
 
 The Installation Manager host target controls are read-only and populated from host detection. Preview generation is disabled in the UI when the detected platform or architecture is outside the currently supported Windows/Linux and x86_64/aarch64 set; catalogue browsing remains available.
+
+
+## 22.13 Persistent installation job lifecycle foundation
+
+A new Rust installation-job model records a validated preview as a local job in the application's data directory. Each record stores a unique ID, timestamps, host target, selected package IDs, exact serialized preview snapshot, stable plan fingerprint, lifecycle status, retry attempt number, and bounded event history. The JSON store uses schema version 1, retains at most 100 jobs, limits each preview snapshot to 64 KiB and each job event list to 200 entries, and serializes in-process store access. Damaged or unsupported store data is reported without silently replacing it.
+
+The lifecycle model defines Draft, AwaitingApproval, Approved, Running, Succeeded, Failed, Cancelled, and Blocked states with explicit legal transitions. Approval requires the exact stored plan digest; failed jobs must return to AwaitingApproval before a later attempt can run; terminal states cannot be reopened. The digest is a stable non-cryptographic FNV-1a fingerprint for stale-plan detection, not a security signature. The current UI exposes only preview saving and history viewing; it does not expose approval, execution, or transition controls. Saving a preview re-generates the host preview on the backend, persists its exact JSON snapshot, and marks jobs with blocked packages as Blocked. No process is spawned and no software is installed. SQLite migration, process supervision, live progress, cancellation, log streaming, verification, rollback, and real execution remain future work. Cross-platform CI and local runtime verification are pending.
