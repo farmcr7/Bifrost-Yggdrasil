@@ -399,3 +399,12 @@ The main branch has not been changed by this UI milestone.
 - Added regression tests for valid HTTPS and malformed/missing-host, HTTP, non-HTTP, and credential-bearing URLs.
 - This is syntax validation only, not proof of official ownership or trusted publisher provenance.
 - New code is pending CI validation; do not claim the new tests pass until the latest head workflow completes.
+
+
+## Latest installation history integrity follow-up
+
+- Added validation for persisted event message bounds, chronological timestamps, timestamps within the job lifetime, continuity between adjacent events, and legal state-machine transitions.
+- Preserved compatibility with bounded event-history retention: a truncated first event may reference its prior state, but it must itself be a legal transition.
+- Added a regression test for a disconnected and illegal persisted transition.
+- Code commit: `6bd87193ba92127ab43c3dfbddf9f798e509873d`.
+- Follow-up CI is pending; do not claim the new test has passed until both Windows and Ubuntu jobs finish.
