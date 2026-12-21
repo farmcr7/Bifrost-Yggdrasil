@@ -1205,3 +1205,18 @@ This section records design constraints only. It does not claim that any process
 - The formatting step is `cargo fmt --all` in the isolated CI checkout; it is not a strict source formatting gate equivalent to `cargo fmt --check`.
 - This result verifies CI for this exact commit only. It does not replace Windows interactive runtime testing or Linux runtime testing on a real distribution.
 - Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916895857
+
+
+### 22.28 CI verification — Run #122
+- Run #122 completed successfully on both `windows-latest` and `ubuntu-latest` for documentation commit `d2f68cce5711699db5e16c9edf64018d42a625c3`.
+- Both jobs completed Rust tests, Rust compilation checks, npm dependency installation, and frontend production builds successfully; the CI formatting invocation also completed.
+- The workflow uses `cargo fmt --all` in the CI checkout and does not enforce a strict `cargo fmt --check` source gate.
+- This hosted result does not verify interactive Windows runtime behavior or Linux runtime on an installed distribution.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50917430852
+
+### 22.29 Plugin file path containment
+- Plugin manifest reads now canonicalize both the plugin root and the manifest path and reject a resolved manifest path outside that plugin root before reading.
+- Catalogue reads apply the same canonical containment check to the resolved `catalogue/packages.json` path. This rejects symlinked catalogue directories/files that resolve outside the plugin directory.
+- Added Unix regression tests for an external manifest symlink and an external catalogue-directory symlink.
+- This is a path-containment check for the current read operation, not a complete defense against a concurrent filesystem replacement race between canonicalization and opening. A future hardened plugin installation/activation model should use platform-specific no-follow/handle-based validation and immutable plugin directories.
+- Code commits: `215513f0ac6a7b8571f5af1b704782752daa8579`, `6ff97bce68e44a5474d216a2be97a13b8cca0d34`; regression tests: `a8488dad672dbd7ff12834036636025f64ace274`, `644c758f77340ed0ec81064c0dbca85ec7de2cdf`. CI for these new commits is pending.
