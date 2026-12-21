@@ -146,7 +146,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -482,13 +482,64 @@ function Installer({ selected, setSelected }: { selected: string[]; setSelected:
   </div>;
 }
 
-function SectionPage({ section, onAction }: { section: Exclude<SectionId, "dashboard" | "plugins">; onAction: (message: string) => void }) {
+function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
+  section: Exclude<SectionId, "dashboard" | "plugins">;
+  selected: string[];
+  setSelected: Dispatch<SetStateAction<string[]>>;
+  onNavigate: (id: SectionId) => void;
+  onAction: (message: string) => void;
+}) {
   const data = sectionCopy[section];
-  return <div className="section-page"><div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> BIFROST WORKSPACE</div><h1>{data.title}</h1><p>{data.description}</p></div><span className="planned-pill"><i /> {data.status}</span></div>
-    <div className="section-banner"><div><span className="hero-kicker">BUILT AROUND YOUR WORKFLOW</span><h2>Everything in its<br /><em>right place.</em></h2><p>This section is part of the Bifrost experience. Its catalogue and system integrations will be connected in upcoming development stages.</p></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
-    <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>What you'll find here</h2></div><span className="muted-label">Preview of the planned experience</span></div>
-    <div className="content-grid">{data.groups.map((group, index) => <article className="content-card" key={group.title}><div className="content-card-top"><span className="content-number">0{index + 1}</span><span className="content-decoration">{["✧", "⌘", "◈"][index % 3]}</span></div><h3>{group.title}</h3><p>{group.description}</p><ul>{group.items.map((item) => <li key={item}><span>✦</span>{item}</li>)}</ul><span className="coming-label">PLANNED CAPABILITY</span></article>)}</div>
-    <div className="implementation-callout"><span className="callout-icon">◷</span><div><strong>This area is a UI preview, not an active installer.</strong><p>These categories describe the intended product experience. No software is being scanned, downloaded or installed from this screen yet.</p></div><button onClick={() => onAction("Thanks — this section is part of the planned Bifrost interface. Its live functionality will be connected in a later development stage.")}>Got it</button></div>
+  const categoryBySection: Partial<Record<SectionId, string>> = {
+    essential: "Everyday",
+    developer: "Developer",
+    gaming: "Gaming",
+    advanced: "Advanced",
+  };
+  const category = categoryBySection[section];
+  const [list, setList] = useState<PluginList | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!category) return;
+    let active = true;
+    setLoading(true);
+    setError("");
+    invoke<PluginList>("list_plugins")
+      .then((result) => { if (active) setList(result); })
+      .catch((reason) => { if (active) setError(String(reason)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [category]);
+
+  const entries = useMemo(
+    () => (list?.catalogue ?? []).filter((entry) => entry.category === category).sort((a, b) => a.name.localeCompare(b.name)),
+    [list, category],
+  );
+  const toggle = (id: string) => setSelected((current) =>
+    current.includes(id) ? current.filter((value) => value !== id) : [...current, id].sort()
+  );
+
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> BIFROST WORKSPACE</div><h1>{data.title}</h1><p>{data.description}</p></div><span className="planned-pill"><i /> {category ? "Connected to software catalogue" : data.status}</span></div>
+    {category ? <>
+      <div className="section-banner"><div><span className="hero-kicker">CURATED SOFTWARE</span><h2>Tools for your<br /><em>next possibility.</em></h2><p>These are real catalogue entries available from the enabled software sources. Add what you need; you can review every choice before any system changes.</p><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse all software →</button></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
+      <div className="section-heading"><div><span className="eyebrow">AVAILABLE APPS</span><h2>{data.title}</h2></div><span className="muted-label">{entries.length} available</span></div>
+      {error && <div className="error-box" role="alert">Could not load the software catalogue: {error}</div>}
+      {loading && !list ? <div className="empty-state"><span>◌</span><h3>Loading available apps</h3><p>Reading your enabled software sources.</p></div> : entries.length ? <div className="catalogue-grid">{entries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
+        <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>{selected.includes(entry.id) ? "Added to my setup" : "Add to my setup"}</span></label>
+        <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>{entry.description && <p className="catalogue-description">{entry.description}</p>}
+        <div className="catalogue-meta">{entry.publisher}</div>
+        <details className="software-details"><summary>Compatibility and sources</summary><div className="catalogue-meta">{entry.platforms?.join(" / ") || "All supported platforms"} · {entry.architectures?.join(" / ") || "All supported architectures"}</div><div className="catalogue-meta">{entry.installMethods?.map((method) => method.manager + ": " + method.packageId).join(" · ") || "No package source mapped"}</div></details>
+      </article>)}</div> : <div className="empty-state"><span>▦</span><h3>No apps in this collection yet</h3><p>This collection only shows software definitions that have been reviewed and added to an enabled source. We won't fill it with placeholder apps.</p><button className="secondary-button" onClick={() => onNavigate("catalogue")}>Browse all available software →</button></div>}
+      {selected.length > 0 && <div className="catalogue-review-action"><span>{selected.length} {selected.length === 1 ? "app" : "apps"} selected across your collections</span><button className="primary-button" onClick={() => onNavigate("installer")}>Review my setup →</button></div>}
+    </> : <>
+      <div className="section-banner"><div><span className="hero-kicker">BUILT AROUND YOUR WORKFLOW</span><h2>Everything in its<br /><em>right place.</em></h2><p>This section is part of the Bifrost experience. Its backup and preference integrations are still being designed.</p></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
+      <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>What you'll find here</h2></div><span className="muted-label">Planned experience</span></div>
+      <div className="content-grid">{data.groups.map((group, index) => <article className="content-card" key={group.title}><div className="content-card-top"><span className="content-number">0{index + 1}</span><span className="content-decoration">{["✧", "⌘", "◈"][index % 3]}</span></div><h3>{group.title}</h3><p>{group.description}</p><ul>{group.items.map((item) => <li key={item}><span>✦</span>{item}</li>)}</ul><span className="coming-label">PLANNED CAPABILITY</span></article>)}</div>
+      <div className="implementation-callout"><span className="callout-icon">◷</span><div><strong>This area is a UI preview, not an active feature.</strong><p>Backup and settings integrations are not connected yet. No software is being scanned, downloaded or installed from this screen.</p></div><button onClick={() => onAction("This capability is still being developed.")}>Got it</button></div>
+    </>}
   </div>;
 }
 
