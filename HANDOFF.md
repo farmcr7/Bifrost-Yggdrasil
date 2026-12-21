@@ -105,3 +105,13 @@ The main branch has not been changed by this UI milestone.
 
 - Refined the Dashboard layout for compact desktop windows: System Status and Quick Access stack into one column, and inventory/diagnostic typography is enlarged for readability.
 - Package-manager rows now include the exact executable name and the detection note; unsupported platforms receive an explicit empty-state explanation.
+
+
+## Searchable catalogue browser
+
+- Added case-insensitive search across package name, ID, publisher, summary, and description.
+- Added category filtering, visible-result selection, clear-selection control, and result counts.
+- Added dependency-plan summary counts for evaluated, ready, blocked, and warning items.
+- Existing plan is cleared when selected packages or target platform/architecture change.
+- This remains a plan-only interface; no package installation or system modification is performed.
+- Frontend build and local GUI verification are pending after this commit.
