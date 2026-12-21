@@ -253,8 +253,8 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
             </div>}
           </details>
           </div>}
-         </div>}
          </details>
+         </div>}
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
