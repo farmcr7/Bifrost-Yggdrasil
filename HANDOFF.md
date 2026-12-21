@@ -287,3 +287,8 @@ The main branch has not been changed by this UI milestone.
 - The state command now validates IDs with the same lowercase dot-separated identifier policy as plugin manifests; invalid IDs are rejected before disk writes.
 - Added malformed-ID and 12-thread concurrent-update tests. CI for the new head is pending.
 - Mutex is process-local; no cross-process locking guarantee is made.
+
+
+## Plugin state file bounds and validation
+- Commit `1dfdeb442b47d8f2dd1fd4b84b5582a6d2cfa4c1` caps plugin-state JSON reads at 1 MiB and validates all stored plugin IDs before returning state.
+- Oversized or malformed state is rejected without rewriting the existing file. Added tests for both cases; latest-head CI is pending.
