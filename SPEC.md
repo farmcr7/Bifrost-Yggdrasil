@@ -1252,3 +1252,12 @@ This section records design constraints only. It does not claim that any process
 - Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50919536414
 - This CI result verifies compilation/tests/build on hosted runners, not interactive desktop runtime behavior on the user's Windows device or on a real Linux distribution.
 - The PR remains Draft and unmerged pending final diff review and manual runtime validation.
+
+
+## 22.31 Structural HTTPS URL validation
+
+- Catalogue website metadata is parsed with the Rust `url` crate rather than accepted by a string-prefix check.
+- Validation requires the parsed `https` scheme, a host, no embedded username/password credentials, and a bounded original input length.
+- Regression tests cover a valid HTTPS URL and reject missing-host/malformed URLs, non-HTTPS schemes, and credential-bearing URLs.
+- This validates URL structure only; it does not establish that a website is official, reachable, or trusted. Catalogue provenance and publisher authenticity remain separate future trust requirements.
+- The dependency was added to the application manifest and lockfile.
