@@ -3,10 +3,11 @@ use std::{
     fs::{self, OpenOptions},
     io::{ErrorKind, Write},
     path::Path,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{atomic::{AtomicU64, Ordering}, Mutex},
 };
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(1);
+static STATE_WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 /// IDs of disabled plugins. New plugins are enabled by default.
 pub type Disabled = BTreeSet<String>;
@@ -19,8 +20,24 @@ pub fn load(path: &Path) -> Result<Disabled, String> {
     }
 }
 
+fn valid_plugin_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id.split('.').all(|part| {
+            !part.is_empty()
+                && part.bytes().all(|byte| {
+                    byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+                })
+        })
+}
+
 /// A damaged state file is reported and left untouched.
 pub fn set_enabled(path: &Path, id: &str, enabled: bool) -> Result<(), String> {
+    let _guard = STATE_WRITE_LOCK.lock()
+        .map_err(|_| "Plugin state write lock is poisoned".to_string())?;
+    if !valid_plugin_id(id) {
+        return Err("Plugin ID must be a dot-separated lowercase ASCII identifier".into());
+    }
     let mut disabled = load(path)?;
     if enabled {
         disabled.remove(id);
@@ -101,6 +118,34 @@ mod tests {
             .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
             .count();
         assert_eq!(leftovers, 0);
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn rejects_invalid_plugin_ids_without_writing_state() {
+        let path = temp("invalid-id");
+        assert!(set_enabled(&path, "../outside", false).is_err());
+        assert!(set_enabled(&path, "UpperCase", false).is_err());
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn concurrent_state_updates_do_not_lose_plugin_ids() {
+        let path = temp("concurrent");
+        let workers = (0..12).map(|index| {
+            let path = path.clone();
+            std::thread::spawn(move || {
+                set_enabled(&path, &format!("plugin-{index}"), false).unwrap();
+            })
+        }).collect::<Vec<_>>();
+        for worker in workers {
+            worker.join().unwrap();
+        }
+        let disabled = load(&path).unwrap();
+        assert_eq!(disabled.len(), 12);
+        for index in 0..12 {
+            assert!(disabled.contains(&format!("plugin-{index}")));
+        }
         let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 
