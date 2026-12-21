@@ -299,3 +299,17 @@ The main branch has not been changed by this UI milestone.
 - This is CI validation only; it does not verify interactive Windows runtime behavior or real-world Linux distribution behavior.
 - Note: the current workflow invokes `cargo fmt --all` rather than a strict `cargo fmt --check` gate.
 - Run URL: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914609077
+
+
+## Process Supervisor security design gate (design only)
+- Recorded in SPEC Section 22.21. No process runner or package installation command has been implemented; `executionEnabled=false` remains mandatory.
+- Future execution must regenerate plans on the backend, distrust client-supplied executable/arguments/digests, establish catalogue and source provenance, and verify executable identity immediately before spawn.
+- Direct process launch only: fixed reviewed adapters, absolute executable path, argument vector, no shell, constrained environment, controlled working directory.
+- Initial policy: one active job, bounded timeouts/output, explicit plan-bound user approval, no automatic elevation, process-tree cancellation, manager-specific post-install verification, and honest partial/unknown states. No rollback guarantee.
+- Flatpak remains blocked until a trusted remote policy exists. Runner implementation is gated on all security controls and adversarial tests.
+
+## CI result — Run #109
+- Run #109 passed on Ubuntu and Windows for exact commit `602f700d5aca0e440f5ba48c482011b52dc73da2`: Rust formatting invocation, Rust tests, Rust compile check, npm install, and frontend production build.
+- Workflow uses `cargo fmt --all`, not strict `cargo fmt --check`; this distinction is recorded in SPEC.
+- Hosted CI does not verify interactive Windows runtime or real Linux distribution behavior.
+- https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914988696
