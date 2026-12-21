@@ -13,6 +13,7 @@ pub struct InstallationStepPreview {
     pub command_preview: String,
     pub status: String,
     pub note: String,
+    pub reasons: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -23,6 +24,7 @@ pub struct InstallationPreview {
     pub install_order: Vec<String>,
     pub steps: Vec<InstallationStepPreview>,
     pub blocked_packages: Vec<String>,
+    pub warnings: Vec<String>,
     pub limitations: Vec<String>,
     pub execution_enabled: bool,
 }
@@ -75,6 +77,17 @@ pub async fn preview_installation(
             .ok_or_else(|| format!("Resolved package disappeared from plan: {package_id}"))?;
         if item.status != "ready" {
             blocked_packages.push(item.id.clone());
+            steps.push(InstallationStepPreview {
+                package_id: item.id.clone(),
+                package_name: item.name.clone(),
+                manager: String::new(),
+                executable: String::new(),
+                arguments: Vec::new(),
+                command_preview: String::new(),
+                status: "blocked_by_plan".into(),
+                note: "The package resolver did not mark this package ready.".into(),
+                reasons: item.reasons.clone(),
+            });
             continue;
         }
 
@@ -104,6 +117,7 @@ pub async fn preview_installation(
                         command_preview,
                         status: "preview_ready".into(),
                         note: "Preview only. This command has not been executed.".into(),
+                        reasons: item.reasons.clone(),
                     });
                 }
                 Err(reason) => {
@@ -117,6 +131,7 @@ pub async fn preview_installation(
                         command_preview: String::new(),
                         status: "blocked_unsupported_adapter".into(),
                         note: reason,
+                        reasons: item.reasons.clone(),
                     });
                 }
             }
@@ -131,6 +146,7 @@ pub async fn preview_installation(
                 command_preview: String::new(),
                 status: "blocked_no_available_manager".into(),
                 note: "No declared installation method has an executable detected on this system.".into(),
+                reasons: item.reasons.clone(),
             });
         }
     }
@@ -141,6 +157,7 @@ pub async fn preview_installation(
         install_order: plan.install_order,
         steps,
         blocked_packages,
+        warnings: plan.warnings,
         limitations: vec![
             "This is a non-executing preview. No process is spawned and no software is installed.".into(),
             "Executable presence does not verify package availability, repository trust, permissions, or publisher identity.".into(),
