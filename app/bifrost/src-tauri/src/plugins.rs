@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::Read,
+    io::{Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -44,15 +44,24 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     fs::create_dir(&catalogue_directory)
         .map_err(|error| format!("Could not create built-in catalogue directory: {error}"))?;
 
-    fs::write(plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST)
+    write_new_file(&plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST)
         .map_err(|error| format!("Could not write built-in plugin manifest: {error}"))?;
-    fs::write(
-        catalogue_directory.join("packages.json"),
+    write_new_file(
+        &catalogue_directory.join("packages.json"),
         BUILTIN_EXAMPLE_CATALOGUE,
     )
     .map_err(|error| format!("Could not write built-in example catalogue: {error}"))?;
 
     Ok(())
+}
+
+fn write_new_file(path: &Path, contents: &str) -> std::io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(contents.as_bytes())?;
+    file.sync_all()
 }
 
 fn read_bounded_plugin_text(root: &Path, path: &Path, limit: u64) -> Result<String, String> {
