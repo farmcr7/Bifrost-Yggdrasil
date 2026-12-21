@@ -6,6 +6,19 @@ type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced"
 type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
 type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string };
 type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
+type StorageInfo = { name: string; totalBytes: number; freeBytes: number };
+type SystemInfo = {
+  operatingSystem: string; osVersion: string; architecture: string; computerName: string;
+  cpuName: string; logicalProcessors: number; totalMemoryBytes: number; gpus: string[];
+  storage: StorageInfo[]; installedApplicationsCount: number | null; discoveryNotes: string[];
+};
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "Unavailable";
+  const units = ["B", "GB", "TB", "PB"];
+  let value = bytes; let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
 
 const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
   { id: "dashboard", label: "Dashboard", icon: "⌂", group: "WORKSPACE" },
@@ -113,6 +126,16 @@ function App() {
 }
 
 function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+  const [system, setSystem] = useState<SystemInfo | null>(null);
+  const [systemError, setSystemError] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const scanSystem = useCallback(async () => {
+    setScanning(true); setSystemError("");
+    try { setSystem(await invoke<SystemInfo>("discover_system")); }
+    catch (reason) { setSystemError(String(reason)); }
+    finally { setScanning(false); }
+  }, []);
+  useEffect(() => { void scanSystem(); }, [scanSystem]);
   return <div className="dashboard-page">
     <div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SYSTEM, YOUR WAY</div><h1>Welcome to <span>Bifrost.</span></h1><p className="lead">One place to prepare, personalize and power up your system.</p></div><div className="welcome-orb"><div className="orb-core">B</div><span className="orb-ring ring-one" /><span className="orb-ring ring-two" /><span className="orb-spark">✦</span></div></div>
     <section className="hero-panel"><div className="hero-copy"><span className="hero-kicker">THE SETUP EXPERIENCE</span><h2>Make this system<br />feel like <em>yours.</em></h2><p>Choose your environment. Discover the tools you need. Build a setup that works for you — without losing control.</p><button className="primary-button" onClick={() => onNavigate("essential")}>Explore environments <span>→</span></button></div><div className="hero-art" aria-hidden="true"><div className="hero-arch arch-back" /><div className="hero-arch arch-front" /><div className="hero-star">✦</div><div className="hero-glow" /><div className="hero-caption">ONE SYSTEM<br /><b>EVERY POSSIBILITY</b></div></div></section>
@@ -124,7 +147,17 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
       <button className="overview-card" onClick={() => onNavigate("advanced")}><span className="card-icon icon-amber">⚙</span><span className="card-arrow">↗</span><strong>Advanced Tools</strong><small>Go further with more control</small><span className="card-bottom">Explore tools <b>→</b></span></button>
     </div>
     <div className="dashboard-bottom">
-      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><span className="status-badge"><i /> Preview mode</span></div><div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>System discovery is not connected yet</strong><p>Hardware details and installed software will appear here after the discovery service is implemented.</p></div></div><div className="status-meta"><span>Operating system</span><b>Awaiting system scan</b></div><div className="status-meta"><span>Installed applications</span><b>Not scanned</b></div></section>
+      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem()} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
+        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? "Discovering your system…" : "Waiting for system information"}</strong><p>Bifrost is performing a read-only inventory. No settings or installed applications are being changed.</p></div></div> : <>
+          <div className="status-placeholder"><span className="status-symbol">✓</span><div><strong>{system.operatingSystem} · {system.osVersion}</strong><p>{system.computerName} · {system.architecture} · {system.logicalProcessors || "—"} logical processors</p></div></div>
+          <div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
+          <div className="status-meta"><span>Installed memory</span><b>{formatBytes(system.totalMemoryBytes)}</b></div>
+          <div className="status-meta"><span>Graphics</span><b>{system.gpus.length ? system.gpus.join(", ") : "Not detected"}</b></div>
+          <div className="status-meta"><span>Installed applications</span><b>{system.installedApplicationsCount === null ? "Not available on this platform" : system.installedApplicationsCount.toLocaleString()}</b></div>
+          {system.storage.slice(0, 3).map((drive) => <div className="status-meta" key={drive.name}><span>Storage · {drive.name}</span><b>{formatBytes(drive.freeBytes)} free / {formatBytes(drive.totalBytes)}</b></div>)}
+          {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
+        </>}
+      </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
     <div className="dashboard-note"><span>✧</span><p><strong>A clear promise:</strong> Bifrost will always show you what it plans to change before anything is installed. You're in control.</p></div>
