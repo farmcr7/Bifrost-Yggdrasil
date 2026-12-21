@@ -1394,3 +1394,20 @@ The current interface is a functional engineering prototype, not an acceptable f
 - When no catalogue entries are available, the empty state distinguishes disabled sources, source-reading diagnostics, enabled sources with no entries, and a missing starter source.
 - The empty state offers a direct route to Plugins when a source may need attention.
 - Catalogue refresh loads the plugin catalogue and host target together; failure to detect the host does not prevent browsing.
+
+
+## Starter software catalogue expansion
+
+- Expanded the bundled, data-only starter catalogue from Git-only to 15 concrete entries across four user-facing collections:
+  - Everyday: Firefox, Chrome, 7-Zip, VLC.
+  - Developer: Git, GitHub Desktop, GitHub CLI, Visual Studio Code, Python, Node.js.
+  - Gaming: Steam, OBS Studio, Discord.
+  - Advanced: Microsoft PowerToys, Notepad++.
+- GitHub Desktop and GitHub CLI are separate applications with distinct workflows. Git remains the version-control engine; GitHub Desktop is a graphical client, and GitHub CLI is the terminal client.
+- GitHub Desktop is currently declared Windows-only. Its upstream project states that Linux is not officially supported; community forks/installers are not silently treated as official support.
+- Package identifiers and WinGet mappings are declarative metadata. The WinGet community manifest repository is the source of package identity, while the actual configured source and repository availability still need runtime verification.
+- Linux package names are distribution-repository mappings, not proof that a package exists in every enabled repository. Some distributions require optional repositories to be enabled. Current package-manager detection checks executable presence only and does not inspect repositories, package candidates, signatures, or readiness.
+- Platform/architecture metadata is intentionally conservative for entries whose native architecture support has not been confirmed.
+- The bundled starter catalogue is version-migrated only when the installed catalogue exactly matches the previous untouched one-entry starter file. Customized catalogue contents are preserved.
+- The four collection pages now load live catalogue entries and share selection state with Browse Software and My Setup. Backup and Settings remain planned/preview-only.
+- No install execution, downloading, elevation, or system mutation was introduced.
