@@ -644,7 +644,7 @@ pub fn resolve_package_plan(
     let ordered = install_order.iter().cloned().collect::<BTreeSet<_>>();
     for id in candidates.difference(&ordered) {
         reasons.entry(id.clone()).or_default().push(
-            "Package participates in a required dependency cycle".into()
+            "Cannot be ordered because a required dependency cycle exists in its dependency chain".into()
         );
     }
     // A cycle also blocks every package that depends on a cyclic package.
@@ -689,4 +689,113 @@ pub fn resolve_package_plan(
         warnings: warnings.into_iter().collect(),
         errors,
     })
+}
+
+
+#[cfg(test)]
+mod resolver_tests {
+    use super::*;
+
+    fn entries(packages: &str) -> Vec<CatalogueEntry> {
+        let json = format!(r#"{{"schemaVersion":1,"packages":[{packages}]}}"#);
+        parse_catalogue(&json, "test").unwrap()
+    }
+
+    fn package(id: &str, version: &str, dependencies: &str) -> String {
+        format!(
+            r#"{{"id":"{id}","name":"{id}","publisher":"Tests","summary":"Test package","category":"Test","version":"{version}","dependencies":[{dependencies}]}}"#
+        )
+    }
+
+    fn resolve(catalogue: &[CatalogueEntry], selected: &[&str], platform: &str, architecture: &str) -> PackagePlan {
+        let ids = selected.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+        resolve_package_plan(catalogue, &ids, platform, architecture).unwrap()
+    }
+
+    #[test]
+    fn expands_required_dependencies_transitively_in_deterministic_order() {
+        let catalogue = entries(&[
+            package("app.main", "1.0.0", r#"{"id":"lib.middle","version":"^1.0.0"}"#),
+            package("lib.middle", "1.2.0", r#"{"id":"lib.base","version":"^2.0.0"}"#),
+            package("lib.base", "2.4.0", ""),
+        ].join(","));
+        let plan = resolve(&catalogue, &["app.main"], "windows", "x86_64");
+        assert_eq!(plan.install_order, vec!["lib.base", "lib.middle", "app.main"]);
+        assert!(plan.items.iter().all(|item| item.status == "ready"));
+    }
+
+    #[test]
+    fn selected_order_does_not_change_resolved_order() {
+        let catalogue = entries(&[
+            package("tool.alpha", "1.0.0", ""),
+            package("tool.beta", "1.0.0", ""),
+        ].join(","));
+        let first = resolve(&catalogue, &["tool.beta", "tool.alpha"], "linux", "x86_64");
+        let second = resolve(&catalogue, &["tool.alpha", "tool.beta"], "linux", "x86_64");
+        assert_eq!(first.install_order, second.install_order);
+    }
+
+    #[test]
+    fn optional_dependencies_are_warnings_and_not_auto_selected() {
+        let catalogue = entries(&format!(
+            r#"{{"id":"app.main","name":"App","publisher":"Tests","summary":"Test","category":"Test","version":"1.0.0","dependencies":[{{"id":"optional.tool","version":"*","optional":true}}]}}"#
+        ));
+        let plan = resolve(&catalogue, &["app.main"], "windows", "x86_64");
+        assert_eq!(plan.install_order, vec!["app.main"]);
+        assert_eq!(plan.items.len(), 1);
+        assert_eq!(plan.warnings.len(), 1);
+    }
+
+    #[test]
+    fn missing_required_dependency_blocks_package() {
+        let catalogue = entries(&package(
+            "app.main", "1.0.0", r#"{"id":"lib.missing","version":"*"}"#,
+        ));
+        let plan = resolve(&catalogue, &["app.main"], "windows", "x86_64");
+        assert!(plan.install_order.is_empty());
+        assert_eq!(plan.items[0].status, "blocked");
+        assert!(plan.items[0].reasons[0].contains("missing"));
+    }
+
+    #[test]
+    fn version_mismatch_blocks_package_and_dependency_chain() {
+        let catalogue = entries(&[
+            package("app.main", "1.0.0", r#"{"id":"lib.base","version":"^2.0.0"}"#),
+            package("lib.base", "1.5.0", ""),
+        ].join(","));
+        let plan = resolve(&catalogue, &["app.main"], "linux", "x86_64");
+        assert!(plan.install_order.is_empty());
+        assert!(plan.items.iter().all(|item| item.status == "blocked"));
+    }
+
+    #[test]
+    fn rejects_incompatible_target_platform_and_architecture() {
+        let catalogue = entries(r#"{"id":"app.main","name":"App","publisher":"Tests","summary":"Test","category":"Test","platforms":["windows"],"architectures":["x86_64"]}"#);
+        let linux = resolve(&catalogue, &["app.main"], "linux", "x86_64");
+        assert_eq!(linux.items[0].status, "blocked");
+        let arm = resolve(&catalogue, &["app.main"], "windows", "aarch64");
+        assert_eq!(arm.items[0].status, "blocked");
+    }
+
+    #[test]
+    fn detects_required_dependency_cycles() {
+        let catalogue = entries(&[
+            package("lib.alpha", "1.0.0", r#"{"id":"lib.beta","version":"*"}"#),
+            package("lib.beta", "1.0.0", r#"{"id":"lib.alpha","version":"*"}"#),
+        ].join(","));
+        let plan = resolve(&catalogue, &["lib.alpha"], "linux", "x86_64");
+        assert!(plan.install_order.is_empty());
+        assert!(plan.items.iter().all(|item| item.status == "blocked"));
+        assert!(plan.items.iter().all(|item| item.reasons.iter().any(|reason| reason.contains("cycle"))));
+    }
+
+    #[test]
+    fn reports_unknown_selection_and_rejects_empty_or_unknown_target() {
+        let catalogue = entries(package("app.main", "1.0.0", ""));
+        let unknown = resolve(&catalogue, &["not.found"], "windows", "x86_64");
+        assert!(unknown.install_order.is_empty());
+        assert_eq!(unknown.errors.len(), 1);
+        assert!(resolve_package_plan(&catalogue, &[], "windows", "x86_64").is_err());
+        assert!(resolve_package_plan(&catalogue, &["app.main".into()], "macos", "x86_64").is_err());
+    }
 }
