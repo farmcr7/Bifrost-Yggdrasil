@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feat/plugin-dependency-management
     paths:
       - "app/bifrost/**"
       - ".github/workflows/bifrost-ci.yml"
@@ -13,6 +12,7 @@ on:
     paths:
       - "app/bifrost/**"
       - ".github/workflows/bifrost-ci.yml"
+      - "SPEC.md"
   workflow_dispatch:
 
 permissions:
