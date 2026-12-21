@@ -94,51 +94,57 @@ pub async fn preview_installation(
         }
 
         let mut selected_method = None;
+        let mut available_unsupported_method = None;
         for method in &item.install_methods {
-            if let Some(manager) = report.managers.iter().find(|manager| {
+            let Some(manager) = report.managers.iter().find(|manager| {
                 manager.id == method.manager && manager.available
-            }) {
-                selected_method = Some((method, manager));
-                break;
+            }) else {
+                continue;
+            };
+            match adapter_arguments(&method.manager, &method.package_id) {
+                Ok(arguments) => {
+                    selected_method = Some((method, manager, arguments));
+                    break;
+                }
+                Err(reason) => {
+                    if available_unsupported_method.is_none() {
+                        available_unsupported_method = Some((method, manager, reason));
+                    }
+                }
             }
         }
 
-        if let Some((method, manager)) = selected_method {
-            match adapter_arguments(&method.manager, &method.package_id) {
-                Ok(arguments) => {
-                    let command_preview = std::iter::once(manager.executable.clone())
-                        .chain(arguments.iter().map(|argument| display_argument(argument)))
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    steps.push(InstallationStepPreview {
-                        package_id: item.id.clone(),
-                        package_name: item.name.clone(),
-                        package_version: item.version.clone(),
-                        manager: method.manager.clone(),
-                        executable: manager.executable.clone(),
-                        arguments,
-                        command_preview,
-                        status: "preview_ready".into(),
-                        note: "Preview only. This command has not been executed.".into(),
-                        reasons: item.reasons.clone(),
-                    });
-                }
-                Err(reason) => {
-                    blocked_packages.push(item.id.clone());
-                    steps.push(InstallationStepPreview {
-                        package_id: item.id.clone(),
-                        package_name: item.name.clone(),
-                        package_version: item.version.clone(),
-                        manager: method.manager.clone(),
-                        executable: manager.executable.clone(),
-                        arguments: Vec::new(),
-                        command_preview: String::new(),
-                        status: "blocked_unsupported_adapter".into(),
-                        note: reason,
-                        reasons: item.reasons.clone(),
-                    });
-                }
-            }
+        if let Some((method, manager, arguments)) = selected_method {
+            let command_preview = std::iter::once(manager.executable.clone())
+                .chain(arguments.iter().map(|argument| display_argument(argument)))
+                .collect::<Vec<_>>()
+                .join(" ");
+            steps.push(InstallationStepPreview {
+                package_id: item.id.clone(),
+                package_name: item.name.clone(),
+                package_version: item.version.clone(),
+                manager: method.manager.clone(),
+                executable: manager.executable.clone(),
+                arguments,
+                command_preview,
+                status: "preview_ready".into(),
+                note: "Preview only. This command has not been executed.".into(),
+                reasons: item.reasons.clone(),
+            });
+        } else if let Some((method, manager, reason)) = available_unsupported_method {
+            blocked_packages.push(item.id.clone());
+            steps.push(InstallationStepPreview {
+                package_id: item.id.clone(),
+                package_name: item.name.clone(),
+                package_version: item.version.clone(),
+                manager: method.manager.clone(),
+                executable: manager.executable.clone(),
+                arguments: Vec::new(),
+                command_preview: String::new(),
+                status: "blocked_unsupported_adapter".into(),
+                note: reason,
+                reasons: item.reasons.clone(),
+            });
         } else {
             blocked_packages.push(item.id.clone());
             steps.push(InstallationStepPreview {
@@ -213,6 +219,54 @@ mod tests {
             "--accept-source-agreements", "--accept-package-agreements"
         ]);
         assert_eq!(adapter_arguments("apt", "git").unwrap(), vec!["install", "--", "git"]);
+    }
+
+    #[test]
+    fn skips_available_but_unsupported_method_when_a_later_adapter_is_supported() {
+        let methods = vec![
+            catalogue::InstallMethodSummary {
+                manager: "flatpak".into(),
+                package_id: "org.example.App".into(),
+            },
+            catalogue::InstallMethodSummary {
+                manager: "pacman".into(),
+                package_id: "example-app".into(),
+            },
+        ];
+        let managers = vec![
+            package_managers::PackageManagerStatus {
+                id: "flatpak".into(),
+                name: "Flatpak".into(),
+                available: true,
+                executable: "/usr/bin/flatpak".into(),
+                note: String::new(),
+            },
+            package_managers::PackageManagerStatus {
+                id: "pacman".into(),
+                name: "Pacman".into(),
+                available: true,
+                executable: "/usr/bin/pacman".into(),
+                note: String::new(),
+            },
+        ];
+
+        let mut selected = None;
+        for method in &methods {
+            let Some(manager) = managers.iter().find(|manager| {
+                manager.id == method.manager && manager.available
+            }) else {
+                continue;
+            };
+            if let Ok(arguments) = adapter_arguments(&method.manager, &method.package_id) {
+                selected = Some((method.manager.as_str(), manager.executable.as_str(), arguments));
+                break;
+            }
+        }
+
+        let (manager, executable, arguments) = selected.expect("pacman adapter should be selected");
+        assert_eq!(manager, "pacman");
+        assert_eq!(executable, "/usr/bin/pacman");
+        assert_eq!(arguments, vec!["-S", "--", "example-app"]);
     }
 
     #[test]
