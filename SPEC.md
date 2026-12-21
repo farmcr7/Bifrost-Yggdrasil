@@ -1234,3 +1234,10 @@ This section records design constraints only. It does not claim that any process
 - Run #129 passed on Windows but failed on Ubuntu in two pre-existing external-symlink regression assertions.
 - The stricter checks now reject symlinks earlier via `symlink_metadata`, so the correct error is the new symbolic-link policy message rather than the older canonical-path escape message. The security behavior is stricter; the tests were asserting the previous error wording.
 - Updated both regression tests to accept either the explicit symlink rejection or canonical escape message, preserving coverage of both validation paths. Fresh CI is required.
+
+
+## Empty plugin catalogue handling
+- Review identified that plugins are allowed to declare zero catalogue files, but the path-hardening code previously required a `catalogue/` directory even when the manifest declared none.
+- `read_plugin_catalogue` now returns an empty catalogue immediately for an empty declaration list, without requiring a directory that the plugin never declared.
+- Added a regression test confirming a plugin with no catalogue files loads an empty catalogue without a spurious filesystem error.
+- This is a compatibility correction; symlink rejection remains enforced whenever a catalogue path is declared. Fresh CI required.
