@@ -117,3 +117,21 @@
 .system-note{font-size:9px;line-height:1.55}
 .quick-panel>p{font-size:11px;line-height:1.55}
 .quick-panel>button{font-size:11px}
+
+
+/* Catalogue browsing and plan health summary */
+.catalogue-browser-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0 18px;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:#101a28}
+.catalogue-search{display:flex;align-items:center;gap:9px;flex:1 1 260px;min-width:190px;height:38px;padding:0 11px;border:1px solid #304158;border-radius:8px;background:#0b1420;color:#9eb3ca}
+.catalogue-search>span{font-size:20px;line-height:1}
+.catalogue-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#e5edf7;font:inherit;font-size:11px}
+.catalogue-search input::placeholder{color:#73849a}
+.catalogue-category-filter{display:flex;align-items:center;gap:8px;color:#9eb3ca;font-size:10px}
+.catalogue-category-filter select{min-width:140px;height:36px;padding:0 9px;border:1px solid #304158;border-radius:8px;background:#111e2d;color:#e5edf7;font:inherit}
+.catalogue-selection-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:1 1 100%;flex-wrap:wrap;color:#8296ad;font-size:10px}
+.catalogue-selection-tools button{border:0;background:transparent;color:#9dc9e7;font:inherit;cursor:pointer}
+.catalogue-selection-tools button:disabled{opacity:.4;cursor:not-allowed}
+.package-plan-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0}
+.package-plan-summary>div{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#101b29}
+.package-plan-summary strong{font-size:19px;color:#e3edf8;font-variant-numeric:tabular-nums}
+.package-plan-summary span{font-size:9px;color:#8da2ba}
+@media(max-width:700px){.catalogue-browser-tools{align-items:stretch}.catalogue-category-filter{justify-content:space-between}.catalogue-category-filter select{flex:1}.catalogue-selection-tools{justify-content:flex-start}.package-plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
