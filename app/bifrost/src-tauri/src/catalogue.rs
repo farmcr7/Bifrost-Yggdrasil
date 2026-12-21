@@ -206,7 +206,7 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
             }
             if method.package_id.trim().is_empty()
                 || method.package_id.len() > 256
-                || method.package_id.chars().any(char::is_control)
+                || method.package_id.chars().any(|character| character.is_control() || character.is_whitespace())
             {
                 return Err(format!("Invalid package-manager identifier for {}", package.id));
             }
@@ -392,6 +392,30 @@ mod tests {
             "\"category\":\"Developer\",\"dependencies\":[{\"id\":\"runtime.vc.redist\",\"version\":\"not-semver\"}]"
         );
         assert!(parse_catalogue(&invalid_requirement, "example").is_err());
+    }
+
+    #[test]
+    fn rejects_unsupported_platform_architecture_and_package_manager() {
+        for (field, value) in [
+            ("platforms", r#"["macos"]"#),
+            ("architectures", r#"["riscv64"]"#),
+            ("installMethods", r#"[{"manager":"unknown","packageId":"tool"}]"#),
+        ] {
+            let invalid = FILE.replace(
+                "\"category\":\"Developer\"",
+                &format!("\"category\":\"Developer\",\"{field}\":{value}")
+            );
+            assert!(parse_catalogue(&invalid, "example").is_err(), "{field}");
+        }
+    }
+
+    #[test]
+    fn rejects_whitespace_in_package_manager_identifiers() {
+        let invalid = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"installMethods\":[{\"manager\":\"winget\",\"packageId\":\"Git Git\"}]"
+        );
+        assert!(parse_catalogue(&invalid, "example").is_err());
     }
 
     #[test]
