@@ -1220,3 +1220,11 @@ This section records design constraints only. It does not claim that any process
 - Added Unix regression tests for an external manifest symlink and an external catalogue-directory symlink.
 - This is a path-containment check for the current read operation, not a complete defense against a concurrent filesystem replacement race between canonicalization and opening. A future hardened plugin installation/activation model should use platform-specific no-follow/handle-based validation and immutable plugin directories.
 - Code commits: `215513f0ac6a7b8571f5af1b704782752daa8579`, `6ff97bce68e44a5474d216a2be97a13b8cca0d34`; regression tests: `a8488dad672dbd7ff12834036636025f64ace274`, `644c758f77340ed0ec81064c0dbca85ec7de2cdf`. CI for these new commits is pending.
+
+
+## Plugin filesystem symlink policy hardening
+- After CI Run #127 passed, manifest loading now rejects symbolic-link manifest files and non-regular files before canonical path containment checks.
+- Catalogue loading now rejects a symbolic-link catalogue directory, symbolic-link package file, and unexpected filesystem object types; canonical containment remains as a second boundary.
+- Added Unix regression tests for symlinks whose targets remain inside the plugin directory, closing the gap where containment alone permitted internal symlink targets.
+- This remains defense-in-depth, not a race-free no-follow open: filesystem replacement between metadata validation, canonicalization, and opening can still create a TOCTOU window. Immutable plugin directories and platform-specific handle-based validation remain future hardening.
+- CI Run #127 passed on Windows and Ubuntu for the previously committed path-containment baseline. This new stricter policy and its added tests require a new CI run.
