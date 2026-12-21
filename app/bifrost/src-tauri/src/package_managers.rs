@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::{env, path::{Path, PathBuf}};
+use std::{env, ffi::OsStr, path::{Path, PathBuf}};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,7 +76,11 @@ fn detect() -> Result<PackageManagerReport, String> {
 
 fn find_executable(name: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
-    for directory in env::split_paths(&path) {
+    find_in_paths(&path, name)
+}
+
+fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
+    for directory in env::split_paths(path) {
         #[cfg(windows)]
         let candidates = {
             let extensions = env::var_os("PATHEXT")
@@ -138,18 +142,8 @@ mod tests {
             permissions.set_mode(0o755);
             std::fs::set_permissions(&executable, permissions).unwrap();
         }
-        let original = env::var_os("PATH");
-        let joined = match original {
-            Some(value) => {
-                let mut paths = vec![root.clone()];
-                paths.extend(env::split_paths(&value));
-                env::join_paths(paths).unwrap()
-            }
-            None => root.clone().into_os_string(),
-        };
-        env::set_var("PATH", joined);
-        let found = find_executable("bifrost-test-manager").is_some();
-        if let Some(value) = original { env::set_var("PATH", value); } else { env::remove_var("PATH"); }
+        let paths = env::join_paths([root.clone()]).unwrap();
+        let found = find_in_paths(&paths, "bifrost-test-manager").is_some();
         let _ = std::fs::remove_dir_all(root);
         assert!(found);
     }
