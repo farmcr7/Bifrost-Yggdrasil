@@ -509,3 +509,12 @@ The main branch has not been changed by this UI milestone.
 - Existing custom manifests and existing catalogue files are preserved; catalogue creation uses exclusive-create semantics. Symlinked/non-directory paths are rejected.
 - Added regression coverage for recovery after a partial seed and preservation of a user-edited catalogue file. Tests have deliberately not been run as part of this development batch.
 - If Git still does not appear after updating and launching this build, inspect the app's local application-data plugin directory and the Plugins page for a disabled starter plugin or a catalogue diagnostic; do not delete user plugin data as a workaround.
+
+
+## Catalogue discoverability and host-target correction
+
+- Commit `a712ef16c622c4d4ce04e0bf348a76eeb74a34b5` updates Browse Software.
+- The target platform/architecture now default to the detected host rather than always starting at Windows x86_64.
+- Empty catalogue messaging now checks plugin source state: disabled source, catalogue diagnostics, enabled source with no entries, or missing starter source. Where useful, users can jump directly to Plugins instead of being told Git is present when it is not.
+- Host detection failure does not block catalogue browsing; it only leaves the prior target values in place.
+- This is a source/UI change. No tests or builds have been run in this development batch.
