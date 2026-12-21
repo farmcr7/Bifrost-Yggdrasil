@@ -141,9 +141,10 @@ fn resolve_dependencies(plugins: &mut [DiscoveredPlugin]) -> Vec<String> {
     }
 
     let mut unique = BTreeMap::<String, usize>::new();
-    for (index, plugin) in plugins.iter().enumerate() {
-        if id_counts[&plugin.summary.id] == 1 {
-            unique.insert(plugin.summary.id.clone(), index);
+    for index in 0..plugins.len() {
+        let plugin_id = plugins[index].summary.id.clone();
+        if id_counts[&plugin_id] == 1 {
+            unique.insert(plugin_id, index);
         } else {
             plugins[index].summary.dependency_status = "duplicate".into();
         }
@@ -342,7 +343,7 @@ pub fn discover_plugins(
     summaries.sort_by(|a, b| a.id.cmp(&b.id));
     catalogue::remove_duplicate_ids(&mut catalogue, &mut errors);
     errors.sort();
-    PluginList { plugins: summaries, catalogue, load_order, errors }
+    Ok(PluginList { plugins: summaries, catalogue, load_order, errors })
 }
 
 #[cfg(test)]
