@@ -692,3 +692,65 @@ Unless explicitly confirmed elsewhere in this document:
 - The complete Installation Engine is not yet implemented.
 - The listed package definitions and installation methods are examples or targets, not verified integrations.
 - Security checks and source verification must be implemented and tested before being considered operational.
+
+## 16. Plugin System Architecture
+
+### 16.1 Purpose and Status
+
+This section records the initial plugin architecture and the first implemented portion. The design builds on the modular Rust Core and Software Catalogue described above.
+
+### 16.2 Plugin Types
+
+The proposed first version supports declarative catalogue extensions. A plugin supplies software definitions, categories, or bundles that the existing catalogue understands. The Core remains responsible for resolving selections and coordinating installation workflows.
+
+Future integrations may provide additional behavior through explicitly defined Rust interfaces. Their execution model and API are outside the first version and remain open for a separate decision.
+
+### 16.3 Package Layout
+
+An illustrative declarative plugin directory contains:
+
+    example-plugin/
+        plugin.json
+        catalogue/
+            packages/
+            bundles/
+            categories/
+        README.md
+
+The manifest identifies the plugin and its version, describes its purpose, declares the manifest schema version and compatible Bifrost versions, and lists the included catalogue files. The exact manifest schema and version syntax remain to be defined.
+
+Catalogue entries use the catalogue schema from section 15. Bundles reference package IDs. The plugin should not duplicate the catalogue's installation planning logic.
+
+### 16.4 Core Integration
+
+The proposed `plugins` Rust module owns plugin discovery, registration, and lifecycle state. The `catalogue` module reads the registered definitions through an explicit interface. The application Core coordinates user actions and exposes the information needed by the interface.
+
+The React interface displays plugin names, versions, descriptions, status, and contributed entries. It does not interpret plugin files directly.
+
+### 16.5 Lifecycle
+
+1. Discover candidate plugin directories in the configured plugin location.
+2. Read the manifest and determine whether its format and declared versions are supported.
+3. Register supported catalogue contributions and report any loading errors.
+4. Make registered contributions available to catalogue browsing and planning.
+5. When a plugin is disabled, remove its contributions from new selections and explain any affected saved selections.
+
+Plugin updates and removal should be reflected in the next catalogue refresh. The exact refresh timing and persistence format remain open.
+
+### 16.6 Initial Scope and Open Decisions
+
+The proposed first milestone covers declarative catalogue plugins and a read-only plugin list in the interface. Runtime code plugins, a public SDK, and a plugin marketplace are deferred pending separate design decisions.
+
+The first implementation reads schema version 1 manifests from the application's local data directory under `plugins/<plugin-directory>/plugin.json`. It uses semantic version requirements for `bifrostVersion`. The manifest fields are `schemaVersion`, `id`, `name`, `version`, `description`, `bifrostVersion`, and `catalogueFiles`.
+
+The Rust module returns manifest summaries and read errors to a read-only React view. The view shows version compatibility and the number of declared catalogue files. A missing plugins directory produces an empty list.
+
+An example manifest is available at `examples/plugins/example/plugin.json` for trying the list view. Copy its parent directory into the application's local `plugins` directory and refresh the view.
+
+Compatible plugins can now contribute package metadata through the initial `catalogue/packages.json` format. The file contains `schemaVersion: 1` and a `packages` array with `id`, `name`, `publisher`, `summary`, and `category` fields. The read-only view displays the originating plugin ID. Duplicate package IDs are reported and omitted from the combined list.
+
+This is a metadata-only catalogue subset. Installation methods, bundles, and the full catalogue schema remain future work. Enabling, disabling, updating, and persistence remain future work. Existing project requirements for plugin metadata and software sources continue to apply.
+
+### 16.7 Verification
+
+Tests cover manifest parsing, version compatibility, catalogue metadata, duplicate package IDs, and discovery of the example plugin. The frontend production build and Rust tests have passed on the development machine. The desktop view has not yet been verified interactively.

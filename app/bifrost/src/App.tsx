@@ -1,49 +1,100 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+type PluginSummary = {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  status: "compatible" | "incompatible";
+  catalogueFileCount: number;
+};
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+type CatalogueEntry = {
+  id: string;
+  name: string;
+  publisher: string;
+  summary: string;
+  category: string;
+  pluginId: string;
+};
+
+type PluginList = {
+  plugins: PluginSummary[];
+  catalogue: CatalogueEntry[];
+  errors: string[];
+};
+
+function App() {
+  const [list, setList] = useState<PluginList | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setList(await invoke<PluginList>("list_plugins"));
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+    <main className="workspace">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Bifrost Yggdrasil</p>
+          <h1>Plugins</h1>
+          <p>View local catalogue plugin manifests.</p>
+        </div>
+        <button onClick={() => void refresh()} disabled={loading}>
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </header>
+      <section aria-label="Plugin list" aria-live="polite">
+        {error && <p role="alert">Could not list plugins: {error}</p>}
+        {!error && list?.plugins.length === 0 && (
+          <p className="empty">No plugin manifests found.</p>
+        )}
+        {list?.plugins.map((plugin, index) => (
+          <article className="plugin" key={`${plugin.id}-${index}`}>
+            <div className="plugin-heading">
+              <h2>{plugin.name}</h2>
+              <span>{plugin.status}</span>
+            </div>
+            <p>{plugin.description}</p>
+            <small>{plugin.id} · {plugin.version} · {plugin.catalogueFileCount} catalogue files</small>
+          </article>
+        ))}
+        {!!list?.errors.length && (
+          <div role="alert">
+            <h2>Plugin and catalogue errors</h2>
+            <ul>{list.errors.map((message, index) => <li key={index}>{message}</li>)}</ul>
+          </div>
+        )}
+      </section>
+      <section className="catalogue" aria-label="Plugin catalogue" aria-live="polite">
+        <h2>Plugin catalogue</h2>
+        {list?.catalogue.length === 0 && <p className="empty">No catalogue entries found.</p>}
+        {list?.catalogue.map((entry) => (
+          <article className="plugin" key={entry.id}>
+            <div className="plugin-heading">
+              <h3>{entry.name}</h3>
+              <span>{entry.category}</span>
+            </div>
+            <p>{entry.summary}</p>
+            <small>{entry.publisher} · {entry.id} · {entry.pluginId}</small>
+          </article>
+        ))}
+      </section>
     </main>
   );
 }
