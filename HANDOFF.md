@@ -369,3 +369,8 @@ The main branch has not been changed by this UI milestone.
 - Canonical path containment is retained as an additional boundary. Unix regression tests cover internal-target manifest and catalogue-file symlinks.
 - This is not a race-free no-follow open; TOCTOU remains documented pending immutable plugin directories and platform-specific handle-based validation.
 - New hardening commit requires fresh CI.
+
+
+## CI Run #129 — test expectation correction
+- Run #129: Windows succeeded; Ubuntu reported two test failures because older external-symlink tests expected the canonical-escape wording, while the new earlier symlink check correctly returns the symbolic-link rejection wording.
+- Updated those assertions to accept either safe rejection path. No production behavior was weakened. Fresh CI required.
