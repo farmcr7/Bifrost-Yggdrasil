@@ -360,8 +360,7 @@ pub fn discover_plugins(
     directory: &Path,
     app_version: &str,
     disabled: &Disabled,
-) -> Result<PluginList, String> {
-    seed_builtin_example_plugin(directory)?;
+ ) -> Result<PluginList, String> {
     let entries = match fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
