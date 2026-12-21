@@ -147,10 +147,14 @@ fn resolve_dependencies(plugins: &mut [DiscoveredPlugin]) -> Vec<String> {
         }
     }
 
+    let snapshots = unique.iter().map(|(id, index)| {
+        let summary = &plugins[*index].summary;
+        (id.clone(), (summary.enabled, summary.status.clone(), summary.version.clone()))
+    }).collect::<BTreeMap<_, _>>();
+
     let mut eligible = BTreeSet::new();
     for (id, index) in &unique {
         let plugin = &mut plugins[*index];
-        plugin.summary.enabled = plugin.summary.enabled;
         if !plugin.summary.enabled || plugin.summary.status != "compatible" {
             plugin.summary.dependency_status = "blocked".into();
             continue;
@@ -158,7 +162,7 @@ fn resolve_dependencies(plugins: &mut [DiscoveredPlugin]) -> Vec<String> {
 
         let mut valid = true;
         for dependency in &mut plugin.summary.dependencies {
-            match unique.get(&dependency.id) {
+            match snapshots.get(&dependency.id) {
                 None => {
                     dependency.status = if id_counts.contains_key(&dependency.id) {
                         "duplicate"
@@ -167,18 +171,17 @@ fn resolve_dependencies(plugins: &mut [DiscoveredPlugin]) -> Vec<String> {
                     }.into();
                     valid = false;
                 }
-                Some(dependency_index) => {
-                    let target = &plugins[*dependency_index].summary;
-                    if !target.enabled {
+                Some((enabled, status, target_version)) => {
+                    if !enabled {
                         dependency.status = "disabled".into();
                         valid = false;
-                    } else if target.status != "compatible" {
+                    } else if status != "compatible" {
                         dependency.status = "incompatible".into();
                         valid = false;
                     } else {
                         let requirement = semver::VersionReq::parse(&dependency.requirement)
                             .expect("dependency requirements were validated during parsing");
-                        let version = semver::Version::parse(&target.version)
+                        let version = semver::Version::parse(target_version)
                             .expect("plugin versions were validated during parsing");
                         if requirement.matches(&version) {
                             dependency.status = "satisfied".into();
