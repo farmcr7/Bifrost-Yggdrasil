@@ -448,3 +448,12 @@ The main branch has not been changed by this UI milestone.
 - The preview now discloses that catalogue version metadata is descriptive and is not pinned in generated package-manager arguments.
 - Added regression coverage for first-run seeding, preserving existing plugin data, and refusing a symlinked plugin root.
 - This is a local data bootstrap only; it does not establish publisher authenticity or enable plugin code execution.
+
+
+## First-run desktop smoke-test readiness
+
+- The desktop window now opens with the product name “Bifrost — One System. Every Possibility.” and a 1280×820 default size, with minimum dimensions to keep the navigation and management panels usable.
+- A fresh app profile now receives the bundled Git starter catalogue automatically when catalogue/plugin commands are first used. Existing plugin directories are preserved and are not overwritten.
+- Manual smoke-test path on Windows: open Software Catalogue, select Git, build a dependency plan; then open Installation Manager, select Git, prepare the host-specific preview, inspect the detected manager and command, and save the preview to local history.
+- Expected current behavior: the catalogue and plan preview work, but the app does not download or install Git. The install runner is intentionally disabled pending the documented trust, approval, process-supervision, cancellation, and verification safeguards.
+- Local development launch: from app/bifrost run npm.cmd run tauri dev after pulling the latest feature branch. This requires the existing Rust/Node development toolchain and is not a distributable installer.
