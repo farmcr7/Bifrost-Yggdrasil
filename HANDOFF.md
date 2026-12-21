@@ -274,3 +274,9 @@ The main branch has not been changed by this UI milestone.
 - Backend history listing sorts records newest-first, with deterministic ID tie-breaking for equal timestamps (commit `6b61cb5d029dcd630510b81106ce90b0c115a71b`).
 - UI now labels `attempt` as `Retries`; new drafts show zero, and the counter only increments when a failed job is re-queued for approval (commit `0712939357766f211671cbdfb28373e648fb0d20`).
 - No installation lifecycle transition or execution capability was added. CI for the updated head is pending.
+
+
+## Plugin state file persistence hardening
+- Commit `11e269851951a6e1cf05a0985bddda822deac9f8` replaces the fixed `.tmp` file with a unique exclusively created sibling temp file, syncs its contents, then renames it over the existing state file.
+- Added repeated state-update coverage and temporary-file cleanup assertion.
+- Corrupt state is still left untouched. CI must validate Windows and Linux replacement behavior before this is considered verified.
