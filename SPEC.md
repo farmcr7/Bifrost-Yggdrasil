@@ -1061,3 +1061,11 @@ Windows CI caught a platform-specific compile error in PATH extension formatting
 - Root cause: the Dashboard System Status conditional JSX expression was missing its closing brace after the fallback fragment. Corrected in commit `cfc1aa9d712bf2afdc78bad0bfc0e2a61570a857`.
 - A fresh pull-request CI run must verify the correction on Windows and Linux; frontend build is not yet claimed successful.
 - PR remains draft and must not be merged until both platform jobs pass and Windows runtime UI is manually rechecked.
+
+
+## CI verification — TypeScript catalogue and installer fixes
+
+- On commit `232ecd15cdcbf0db7c5636bd6a4129c619ab72ba`, Linux Rust tests passed, Linux `cargo check` passed, and `npm ci` completed with zero reported vulnerabilities. The Linux frontend build exposed three TypeScript issues: stale host-status JSX referenced identifiers that do not exist in the Catalogue component, and installer status formatting used `String.replaceAll` while the project targets ES2020.
+- Removed the unrelated stale host-status fragment from Catalogue and replaced `replaceAll` with ES2020-compatible regular-expression replacement in the installer UI.
+- Windows job was still running when the Linux failure was inspected; no Windows result is inferred from that run.
+- The frontend correction is committed in `94e1765a3c2ebc77ceeff14fbdd019683dfd766c`. Fresh CI must verify both operating systems before the frontend is considered validated.
