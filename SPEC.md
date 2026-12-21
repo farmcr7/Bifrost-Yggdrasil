@@ -1319,3 +1319,28 @@ This section records design constraints only. It does not claim that any process
 
 - Starter manifest and catalogue files are created with exclusive create-new semantics and synced before use, so a pre-existing file or symlink is not overwritten.
 - The first-run bootstrap is invoked only by app-facing catalogue/plugin/preview commands; the generic discovery routine remains a pure reader.
+
+
+## UX direction — beginner-first experience (approved 2026-12-22)
+
+The current interface is a functional engineering prototype, not an acceptable final user experience. Feature completeness does not compensate for confusing navigation or technical language. The product must be understandable without a user needing to know package managers, architectures, dependency resolvers, manifests, or command-line syntax.
+
+### UX principles
+- Lead with user goals and familiar language; keep internal implementation terminology secondary.
+- Use progressive disclosure: ordinary users see the next useful decision, while technical metadata and host overrides remain available under clearly labelled advanced details.
+- Use one consistent selection model across Browse Software and My Setup. A user's chosen applications must remain selected when navigating between those sections.
+- Make the primary next action explicit and describe what will happen before it is activated.
+- Use clear empty, loading, error, success, and preview-only states. Never imply that a preview is an installation.
+- Keep package-manager commands, package IDs, architecture, dependency order, and resolver diagnostics out of the default browsing path; expose them as technical details.
+- Prefer task-oriented navigation labels such as Home, Everyday Apps, Browse Software, and My Setup over implementation-oriented labels.
+- Maintain keyboard accessibility, readable text, visible focus, adequate control sizes, and reduced-motion support.
+- Do not use decorative polish to conceal incomplete functionality. Capability limits must remain clear and plain-language.
+
+### Current implementation milestone
+- Navigation labels are more user-oriented.
+- Browse Software uses "Add to my setup" selection language and hides platform/architecture overrides behind an advanced disclosure.
+- Per-package install mappings and platform metadata are hidden under Technical details.
+- Selection state is shared between Browse Software and My Setup, so choices survive navigation.
+- The catalogue review step links directly to My Setup.
+- The preview-only boundary is stated in plain language.
+- This is an initial usability correction, not completion of the full UX redesign. Dashboard onboarding, category discovery, accessibility review, and user testing remain open.

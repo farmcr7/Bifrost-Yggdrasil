@@ -178,3 +178,45 @@
 
 .installation-job-events{display:grid;gap:4px;margin-top:3px;padding-left:9px;border-left:2px solid #34465d}
 .installation-job-events small{font-size:9px;line-height:1.45;color:#9aabc0}
+
+
+/* Bifrost usability pass: calmer hierarchy, plain-language actions, progressive disclosure */
+.sidebar { width: 238px; padding: 22px 15px 16px; }
+.main-area { margin-left: 238px; }
+.nav-item { min-height: 42px; font-size: 12px; border-radius: 9px; }
+.nav-group { margin-bottom: 22px; }
+.page-content { max-width: 1440px; padding: 34px 34px 24px; }
+.page-intro { margin-bottom: 22px; }
+.page-intro h1 { font-size: clamp(27px, 3vw, 36px); letter-spacing: -.035em; }
+.page-intro p { max-width: 690px; font-size: 13px; line-height: 1.65; }
+.primary-button, .secondary-button { min-height: 42px; padding: 0 17px; font-size: 12px; border-radius: 10px; }
+.catalogue-toolbar { padding: 18px 20px; margin: 18px 0; }
+.catalogue-browser-tools { margin: 12px 0 16px; padding: 12px; }
+.catalogue-card { padding: 19px; border-radius: 13px; }
+.catalogue-card h3 { font-size: 19px; }
+.catalogue-card p { font-size: 12px; line-height: 1.65; }
+.catalogue-card-category { margin-top: 15px; }
+.catalogue-select { min-height: 34px; font-size: 12px; }
+.catalogue-select input { width: 17px; height: 17px; accent-color: #83b9e8; }
+.catalogue-plan-action { gap: 12px; }
+.advanced-target-settings, .software-details { border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 10px; background: rgba(15,25,39,.62); }
+.advanced-target-settings { margin: 14px 0; padding: 0 14px; }
+.advanced-target-settings > summary, .software-details > summary { cursor: pointer; color: #a9bfd5; font-size: 11px; padding: 12px 2px; user-select: none; }
+.advanced-target-settings[open] { padding-bottom: 12px; }
+.advanced-target-settings .catalogue-toolbar { margin: 0; padding: 10px 4px 2px; border: 0; background: transparent; }
+.software-details { margin-top: 12px; padding: 0 10px; }
+.software-details > summary { padding: 8px 0; }
+.software-details[open] { padding-bottom: 9px; }
+.software-details .catalogue-meta { font-size: 10px; }
+.plan-next-step { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin: 14px 0 18px; padding: 16px; border:1px solid #36516a; border-radius:12px; background:#132337; }
+.plan-next-step > div { display:grid; gap:4px; }
+.plan-next-step strong { color:#e4edf7; font-size:13px; }
+.plan-next-step span { color:#9db1c7; font-size:11px; }
+.package-plan-note { font-size:12px; line-height:1.6; }
+.package-plan-panel { padding:20px; }
+.package-plan-summary span { font-size:10px; }
+.package-plan-item { padding:15px; }
+.installation-history { padding:20px; }
+.installation-job-row { padding:16px 0; }
+@media(max-width:1100px) { .sidebar { width:220px; } .main-area { margin-left:220px; } .page-content { padding:28px 22px; } }
+@media(max-width:760px) { .sidebar { width:100%; } .main-area { margin-left:0; } .page-content { padding:22px 16px; } .advanced-target-settings .catalogue-toolbar { align-items:flex-start; } }

@@ -21,14 +21,14 @@ function formatBytes(bytes: number): string {
 }
 
 const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
-  { id: "dashboard", label: "Dashboard", icon: "⌂", group: "WORKSPACE" },
-  { id: "essential", label: "Essential Apps", icon: "✦", group: "ENVIRONMENTS" },
-  { id: "developer", label: "Developer", icon: "⌘", group: "ENVIRONMENTS" },
-  { id: "gaming", label: "Gaming", icon: "◈", group: "ENVIRONMENTS" },
+  { id: "dashboard", label: "Home", icon: "⌂", group: "WORKSPACE" },
+  { id: "essential", label: "Everyday Apps", icon: "✦", group: "ENVIRONMENTS" },
+  { id: "developer", label: "For Developers", icon: "⌘", group: "ENVIRONMENTS" },
+  { id: "gaming", label: "For Gaming", icon: "◈", group: "ENVIRONMENTS" },
   { id: "advanced", label: "Advanced Tools", icon: "⚙", group: "ENVIRONMENTS" },
-  { id: "catalogue", label: "Software Catalogue", icon: "▦", group: "MANAGEMENT" },
-  { id: "installer", label: "Installation Manager", icon: "⇩", group: "MANAGEMENT" },
-  { id: "backup", label: "Backup & Restore", icon: "◫", group: "MANAGEMENT" },
+  { id: "catalogue", label: "Browse Software", icon: "▦", group: "MANAGEMENT" },
+  { id: "installer", label: "My Setup", icon: "⇩", group: "MANAGEMENT" },
+  { id: "backup", label: "Backup", icon: "◫", group: "MANAGEMENT" },
   { id: "plugins", label: "Plugins", icon: "⌬", group: "MANAGEMENT" },
   { id: "settings", label: "Settings", icon: "☷", group: "PREFERENCES" },
 ];
@@ -105,6 +105,7 @@ function App() {
   const [pluginError, setPluginError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
 
   const refreshPlugins = useCallback(async () => {
     setLoading(true); setPluginError("");
@@ -144,7 +145,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue /> : active === "installer" ? <Installer /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -262,11 +263,10 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
 }
 
 
-function Catalogue() {
+function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
   const [list, setList] = useState<PluginList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
   const [targetPlatform, setTargetPlatform] = useState("windows");
   const [targetArchitecture, setTargetArchitecture] = useState("x86_64");
   const [plan, setPlan] = useState<PackagePlan | null>(null);
@@ -321,14 +321,14 @@ function Catalogue() {
   };
 
   return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> SOFTWARE MANAGEMENT</div><h1>Software Catalogue</h1><p>Explore validated software definitions, narrow the collection, and review dependency-aware plans. The bundled starter catalogue currently contains a Git example; downloads and installation are not enabled yet.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh catalogue"}</button></div>
-    <div className="catalogue-toolbar">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Browse software</h1><p>Choose the apps you want on this computer. Bifrost will prepare a review before anything can change.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
+    <details className="advanced-target-settings"><summary>Advanced · choose a different target system</summary><div className="catalogue-toolbar">
       <div><span className="eyebrow">TARGET SYSTEM</span><div className="catalogue-targets">
         <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
         <label>Architecture<select value={targetArchitecture} onChange={(event) => { setTargetArchitecture(event.target.value); setPlan(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label>
       </div></div>
-      <div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Resolving…" : "Build installation plan →"}</button></div>
-    </div>
+      <div className="catalogue-plan-action"><span>{selected.length} chosen</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Checking choices…" : `Review ${selected.length} ${selected.length === 1 ? "app" : "apps"} →`}</button></div>
+    </div></details>
     <div className="catalogue-browser-tools">
       <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search software, publisher, ID…" aria-label="Search software catalogue" /></label>
       <label className="catalogue-category-filter">Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
@@ -336,16 +336,18 @@ function Catalogue() {
     </div>
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>No catalogue packages available</h3><p>Add a valid catalogue package through an enabled plugin, then refresh this page.</p></div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>No matching software</h3><p>Try another search phrase or choose a different category.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
-      <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Select package</span></label>
+      <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Add to my setup</span></label>
       <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
       {entry.description && <p className="catalogue-description">{entry.description}</p>}
-      <div className="catalogue-meta">{entry.publisher}{entry.version ? " · v" + entry.version : " · Version not declared"}</div>
-      <div className="catalogue-meta">{entry.platforms?.length ? entry.platforms.join(" / ") : "All supported platforms"} · {entry.architectures?.length ? entry.architectures.join(" / ") : "All supported architectures"}</div>
-      <div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation source mapped yet"}</div>
-      {!!entry.dependencies?.length && <div className="catalogue-meta">{entry.dependencies.length} declared dependencies</div>}
+      <div className="catalogue-meta">{entry.publisher}{entry.version ? " · v" + entry.version : ""}</div>
+      <details className="software-details"><summary>Technical details</summary>
+        <div className="catalogue-meta">{entry.platforms?.length ? entry.platforms.join(" / ") : "All supported platforms"} · {entry.architectures?.length ? entry.architectures.join(" / ") : "All supported architectures"}</div>
+        <div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation source mapped yet"}</div>
+        {!!entry.dependencies?.length && <div className="catalogue-meta">{entry.dependencies.length} declared dependencies</div>}
+      </details>
     </article>)}</div>}
     {plan && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">DEPENDENCY RESOLUTION</span><h2>Installation plan preview</h2></div><span className="muted-label">{plan.targetPlatform} · {plan.targetArchitecture}</span></div>
-      <p className="package-plan-note">This is a plan only. Bifrost has not downloaded, installed, or modified anything.</p>
+      <p className="package-plan-note">Your choices have been checked. Nothing has been downloaded or changed.</p><div className="plan-next-step"><div><strong>Next step</strong><span>Review the proposed setup in My Setup.</span></div><button className="primary-button" onClick={() => onNavigate("installer")}>Continue to review →</button></div>
       <div className="package-plan-summary"><div><strong>{plan.items.length}</strong><span>Packages evaluated</span></div><div><strong>{plan.items.filter((item) => item.status === "ready").length}</strong><span>Ready</span></div><div><strong>{plan.items.filter((item) => item.status !== "ready").length}</strong><span>Blocked</span></div><div><strong>{plan.warnings.length}</strong><span>Warnings</span></div></div>
       {plan.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{plan.installOrder.join("  →  ")}</p></div>}
       <div className="package-plan-items">{plan.items.map((item) => <article className="package-plan-item" key={item.id}><div><strong>{item.name}</strong><small>{item.id}{item.version ? " · v" + item.version : ""}</small>{item.installMethods.length > 0 ? <small className="package-methods">Sources: {item.installMethods.map((method) => method.manager + " · " + method.packageId).join(" / ")}</small> : <small className="package-methods unavailable">No package-manager mapping declared</small>}</div><span className={item.status === "ready" ? "state-chip enabled" : "state-chip"}>{item.status}</span>{item.reasons.map((reason) => <p className="package-reason" key={reason}>{reason}</p>)}</article>)}</div>
@@ -380,9 +382,8 @@ type InstallationPreview = {
   executionEnabled: boolean;
 };
 
-function Installer() {
+function Installer({ selected, setSelected }: { selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>> }) {
   const [catalogue, setCatalogue] = useState<PluginList | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<InstallationPreview | null>(null);
   const [jobs, setJobs] = useState<InstallationJob[]>([]);
   const [savingJob, setSavingJob] = useState(false);
@@ -450,11 +451,11 @@ function Installer() {
   };
 
   return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> INSTALLATION WORKSPACE</div><h1>Installation Manager</h1><p>Review host-specific package-manager command previews and save local plan history. This build does not download or install software.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh catalogue"}</button></div>
-    <div className="package-warning"><strong>Preview-only build</strong><p>You can verify the detected package manager, inspect the proposed command, and save a plan. Bifrost will not launch the command or change your system.</p></div>
-    <div className="catalogue-toolbar"><div><span className="eyebrow">DETECTED HOST TARGET</span><div className="catalogue-targets"><label>Platform<select value={platform} disabled><option value="windows">Windows</option><option value="linux">Linux</option></select></label><label>Architecture<select value={architecture} disabled><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label></div></div><div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || !supportedHost || loading || building} onClick={() => void buildPreview()}>{building ? "Preparing preview…" : "Prepare install preview →"}</button></div></div>
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SELECTED APPS</div><h1>Review your setup</h1><p>Check what Bifrost has prepared. You stay in control before any system changes.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button></div>
+    <div className="package-warning"><strong>This version is review-only</strong><p>Bifrost can prepare and save a plan, but it cannot download or install apps yet. Your computer will not be changed.</p></div>
+    <div className="catalogue-toolbar"><div><span className="eyebrow">DETECTED HOST TARGET</span><div className="catalogue-targets"><label>Platform<select value={platform} disabled><option value="windows">Windows</option><option value="linux">Linux</option></select></label><label>Architecture<select value={architecture} disabled><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label></div></div><div className="catalogue-plan-action"><span>{selected.length} apps chosen</span><button className="primary-button" disabled={!selected.length || !supportedHost || loading || building} onClick={() => void buildPreview()}>{building ? "Preparing review…" : "Prepare my review →"}</button></div></div>
     {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No installable catalogue entries</h3><p>Add validated software definitions through an enabled plugin, then refresh.</p></div> : <div className="catalogue-grid">{entries.slice().sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Select package</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No apps are available yet</h3><p>Go to Browse Software to see the apps currently included with Bifrost.</p></div> : <div className="catalogue-grid">{entries.slice().sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Include in my setup</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
     {preview && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">NON-EXECUTING COMMAND PREVIEW</span><h2>Installation preview</h2></div><span className="muted-label">{preview.targetPlatform} · {preview.targetArchitecture}</span></div><p className="package-plan-note">Preview only. Bifrost has not started a process, downloaded software, or modified your system.</p><div className="package-plan-summary"><div><strong>{preview.steps.length}</strong><span>Steps generated</span></div><div><strong>{preview.steps.filter((step) => step.status === "preview_ready").length}</strong><span>Preview ready</span></div><div><strong>{preview.blockedPackages.length}</strong><span>Blocked</span></div><div><strong>{preview.executionEnabled ? "Yes" : "No"}</strong><span>Execution enabled</span></div></div>{preview.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{preview.installOrder.join(" → ")}</p></div>}{!!preview.warnings.length && <div className="package-warning"><strong>Resolver warnings</strong>{preview.warnings.map((item, index) => <p key={index}>{item}</p>)}</div>}<div className="package-plan-items">{preview.steps.map((step) => <article className="package-plan-item" key={step.packageId}><div><strong>{step.packageName}</strong><small>{step.packageId}{step.packageVersion ? " · v" + step.packageVersion : ""} · {step.manager || "No manager"}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>{step.note}</small>{!!step.reasons.length && <ul className="package-step-reasons">{step.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}</div><span className={step.status === "preview_ready" ? "state-chip enabled" : "state-chip"}>{step.status.replace(/_/g, " ")}</span></article>)}</div>{!!preview.limitations.length && <div className="package-warning"><strong>Current safety and capability limits</strong>{preview.limitations.map((item) => <p key={item}>{item}</p>)}</div>}<div className="installer-save-row"><p>This saves a local plan snapshot only. It does not approve or execute installation.</p><button className="secondary-button" disabled={savingJob || preview.executionEnabled} onClick={() => void savePreviewToHistory()}>{savingJob ? "Saving plan…" : "Save plan to history"}</button></div></section>}{<section className="installation-history"><div className="section-heading"><div><span className="eyebrow">LOCAL ACTIVITY</span><h2>Installation history</h2></div><span className="muted-label">{jobs.length} saved plans</span></div>{jobs.length ? jobs.map((job) => <article className="installation-job-row" key={job.id}><div><strong>{job.selectedPackageIds.join(" · ")}</strong><small>{job.targetPlatform} · {job.targetArchitecture} · {new Date(Number(job.createdAtUnixMs)).toLocaleString()}</small><small>Retries {job.attempt} · {job.events.length} recorded events</small><div className="installation-job-events">{job.events.slice(-4).map((event, index) => <small key={index}>{event.to.replace(/_/g, " ")} · {event.message}</small>)}</div></div><span className={"state-chip " + (job.status === "draft" ? "enabled" : "")}>{job.status.replace(/_/g, " ")}</span></article>) : <div className="empty-state"><h3>No saved plans yet</h3><p>Prepare a preview and save it to create a local activity record.</p></div>}</section>}
   </div>;
 }

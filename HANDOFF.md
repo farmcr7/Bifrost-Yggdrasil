@@ -460,3 +460,12 @@ The main branch has not been changed by this UI milestone.
 
 - Starter manifest and catalogue files are created with exclusive create-new semantics and synced before use, so a pre-existing file or symlink is not overwritten.
 - The first-run bootstrap is invoked only by app-facing catalogue/plugin/preview commands; the generic discovery routine remains a pure reader.
+
+
+## UX correction milestone — beginner-first flow
+
+- User feedback identified that the existing visual prototype was difficult to understand and likely to confuse ordinary users. The interface is not considered UX-complete.
+- Approved direction: goal-oriented labels, progressive disclosure of technical details, persistent app selection across Browse Software and My Setup, explicit next-step guidance, and honest preview-only messaging.
+- Implemented in this milestone: renamed key navigation items; simplified Browse Software and My Setup headings and action labels; moved target overrides and package metadata into disclosure panels; shared selected package IDs at the application root; added a direct continue-to-review action after plan resolution; improved spacing, control sizing, and text hierarchy.
+- No installation execution capability was added. This remains a usability milestone, not a release-ready redesign.
+- Next UX work: redesign first-run Dashboard around user goals, make empty states actionable, add proper app category/filter discovery, review keyboard/focus behavior, and conduct a novice-user walkthrough.
