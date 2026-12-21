@@ -923,3 +923,16 @@ Verification: the user reports `cargo test` passed 23 tests and `cargo check` pa
 #### 18.7 Local verification of startup responsiveness
 
 The user completed the prescribed local verification after applying `cargo fmt`: `cargo fmt --check`, `cargo test` (23 passed, 0 failed), `cargo check`, `npm.cmd run build`, and `npm.cmd run tauri dev` all completed successfully. The user also confirmed the overall startup experience and checks were satisfactory. This is a user-reported Windows development-machine verification; it is not a CI matrix or cross-platform runtime certification.
+
+
+## 20. Software Catalogue Metadata Foundation
+
+The catalogue is the declarative source of software identity and supported installation options. Schema version 1 remains backward-compatible with the original required fields: `id`, `name`, `publisher`, `summary`, and `category`. Optional metadata now includes description, semantic version, official HTTPS website, license identifier, supported platforms, supported architectures, package-manager mappings, and package dependencies with semantic-version requirements and optionality.
+
+Supported platform values currently include Windows and Linux. Supported architectures currently include x86_64 and aarch64. Package-manager mappings are declarative identifiers only; the catalogue parser does not execute commands or scripts. The initial allowlist includes WinGet, APT, DNF, Pacman, Zypper, Flatpak, Snap, and Homebrew. Package IDs are data passed to future adapters, never shell fragments.
+
+Validation rejects malformed or duplicate package IDs, missing required display metadata, oversized text fields, invalid semantic versions and dependency requirements, non-HTTPS websites, unsupported platform/architecture/package-manager values, duplicate declarations, self-dependencies, and invalid package-manager IDs. Duplicate package IDs across plugin catalogues continue to be excluded rather than arbitrarily selecting one provider. Entries and their nested mappings are sorted deterministically.
+
+The example Git package demonstrates the extended metadata. This work establishes a validated metadata foundation only: package dependency graph resolution, installed-software detection, source authenticity/signature verification, catalogue search/filter UI, and installation execution are separate future work. No package is installed by this change.
+
+Verification status: catalogue unit tests were added, but the new Rust code has not yet been compiled or executed locally. The user must run the prescribed Rust and frontend verification before this stage is marked verified.
