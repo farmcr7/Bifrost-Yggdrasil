@@ -1261,3 +1261,12 @@ This section records design constraints only. It does not claim that any process
 - Regression tests cover a valid HTTPS URL and reject missing-host/malformed URLs, non-HTTPS schemes, and credential-bearing URLs.
 - This validates URL structure only; it does not establish that a website is official, reachable, or trusted. Catalogue provenance and publisher authenticity remain separate future trust requirements.
 - The dependency was added to the application manifest and lockfile.
+
+
+## Installation job event-history validation
+
+- Persisted installation job histories now validate event messages, chronological timestamps, job-lifetime bounds, transition continuity, and legal state-machine edges when loading the store.
+- Retained histories after the bounded 200-event truncation may begin with a legal transition from a prior state; complete histories must begin at Draft.
+- Added a regression test that corrupts a persisted event chain with a disconnected/illegal transition and verifies that the store rejects it.
+- This is integrity validation, not cryptographic tamper resistance; the FNV digest remains a stale-snapshot check only.
+- Latest-head CI is required before this change is considered verified.
