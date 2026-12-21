@@ -260,3 +260,11 @@ The main branch has not been changed by this UI milestone.
 - Added a regression test that checks the returned path is absolute and equals the canonical file path.
 - No package manager is invoked. A resolved path is not proof of publisher identity or trust; a future runner must revalidate it and apply trust policy immediately before process creation.
 - The change is committed as `0a6df374ae59183bc05c4477b524907e0cf6d7ed`; CI validation is pending.
+
+
+## Installation job-store atomic persistence follow-up
+- Commit `a810e125628597cbce526d2bbdceeba3767930f6` replaces the fixed `.json.tmp` path with an exclusive-create unique sibling temp file, writes and syncs it before rename, and removes temp files on failure.
+- The previous store is not deleted before the replacement is ready.
+- Added a repeated-replacement regression test (two saves, reload both jobs, assert no temp-file leftovers).
+- CI for this commit is pending. Validate Windows replacement semantics and Linux behavior from the new run before considering the persistence path verified.
+- This does not claim crash-proof durability, cross-process transaction locking, or cryptographic tamper resistance.
