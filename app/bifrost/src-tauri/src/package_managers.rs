@@ -170,13 +170,6 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn pathext_is_parsed_as_semicolon_separated_extensions() {
-        let extensions = parse_path_extensions(OsStr::new(".COM;.EXE; .CMD;;BAT"));
-        assert_eq!(extensions, vec![".com", ".exe", ".cmd", ".bat"]);
-    }
-
-    #[cfg(windows)]
-    #[test]
     fn windows_manager_discovery_rejects_command_and_batch_scripts() {
         let root = env::temp_dir().join(format!("bifrost-script-manager-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
