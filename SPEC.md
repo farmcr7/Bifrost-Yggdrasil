@@ -1008,3 +1008,8 @@ The package-plan response now exposes installation-method summaries as a public 
 ## 22.8 Dashboard JSX build regression correction
 
 The Windows/Linux CI run exposed a missing closing JSX fragment in the Dashboard System Status panel. The frontend build therefore failed with TypeScript JSX parse errors even though Linux Rust tests and compilation had passed. The Dashboard fragment boundary has been corrected by explicitly closing the inventory fragment before the System Status section ends. This is a structural JSX correction only; it does not change Dashboard behavior or system discovery. The corrected frontend build and the complete cross-platform CI run are pending re-execution.
+
+
+## 22.9 Package-manager detection platform correction
+
+Windows executable discovery now parses PATHEXT as a semicolon-delimited list of filename extensions, rather than incorrectly treating it as a PATH-style list of directories. Extensions are trimmed, normalized to lowercase, and accept values with or without a leading dot; empty entries are ignored and a conservative default list is used when PATHEXT is absent or empty. A Windows-specific regression test covers mixed whitespace, empty entries, and extension normalization. The Windows candidate list is limited to WinGet; Homebrew remains a supported catalogue manager for Linux but is not advertised as a native Windows package manager. This remains read-only executable-presence detection, not a manager health check. CI verification is pending.
