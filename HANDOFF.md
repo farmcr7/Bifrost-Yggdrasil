@@ -149,3 +149,12 @@ The main branch has not been changed by this UI milestone.
 - Added the missing fragment close in `app/bifrost/src/App.tsx`; this is a syntax-only correction and does not alter runtime behavior.
 - Recorded the failure and correction in SPEC.md Section 22.8.
 - The next PR CI run must confirm the frontend build and Windows/Linux jobs. No local Windows GUI verification has been performed by the remote GitHub workflow.
+
+
+## Package-manager detection portability fix
+
+- Corrected Windows PATHEXT parsing: PATHEXT is a semicolon-separated extension list, not a PATH-style directory list.
+- Added normalization for whitespace, optional leading dots, empty entries, and lowercase comparisons in the generated candidate suffixes.
+- Added a Windows-only regression test for mixed extension formatting.
+- Removed Homebrew from the native Windows candidate list; it remains a Linux candidate and a catalogue-supported manager where applicable.
+- No package manager is executed and no system state is modified. CI must validate this commit on Windows and Linux.
