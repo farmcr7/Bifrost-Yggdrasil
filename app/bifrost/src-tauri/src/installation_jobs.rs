@@ -366,9 +366,52 @@ fn validate_store(store: &JobStoreFile) -> Result<(), String> {
         if expected != job.plan_digest {
             return Err(format!("Installation job {} preview digest does not match its stored snapshot", job.id));
         }
-        if job.events.last().map(|event| event.to) != Some(job.status) {
-            return Err(format!("Installation job {} status does not match its event history", job.id));
+        validate_event_history(job)?;
+    }
+    Ok(())
+}
+
+fn validate_event_history(job: &InstallationJob) -> Result<(), String> {
+    let mut previous_status = None;
+    let mut previous_timestamp = None;
+
+    for (index, event) in job.events.iter().enumerate() {
+        validate_text(&event.message, "installation event message")?;
+        if previous_timestamp.is_some_and(|timestamp| event.timestamp_unix_ms < timestamp) {
+            return Err(format!("Installation job {} event timestamps are not chronological", job.id));
         }
+        if event.timestamp_unix_ms < job.created_at_unix_ms
+            || event.timestamp_unix_ms > job.updated_at_unix_ms
+        {
+            return Err(format!("Installation job {} has an event outside its lifetime", job.id));
+        }
+
+        match previous_status {
+            None if event.from.is_none() => {
+                if event.to != JobStatus::Draft {
+                    return Err(format!("Installation job {} does not begin in Draft", job.id));
+                }
+            }
+            None => {
+                let from = event.from.expect("checked above");
+                if !from.can_transition_to(event.to) {
+                    return Err(format!("Installation job {} begins with an illegal retained transition", job.id));
+                }
+            }
+            Some(previous) => {
+                if event.from != Some(previous) || !previous.can_transition_to(event.to) {
+                    return Err(format!("Installation job {} contains an illegal or disconnected event transition", job.id));
+                }
+            }
+        }
+
+        previous_status = Some(event.to);
+        previous_timestamp = Some(event.timestamp_unix_ms);
+        let _ = index;
+    }
+
+    if previous_status != Some(job.status) {
+        return Err(format!("Installation job {} status does not match its event history", job.id));
     }
     Ok(())
 }
@@ -439,6 +482,27 @@ mod tests {
 
     fn create(store: &JobStore) -> InstallationJob {
         store.create_draft("windows", "x86_64", &["git".into(), "node".into()], &snapshot("baseline")).unwrap()
+    }
+
+    #[test]
+    fn rejects_disconnected_or_illegal_event_history() {
+        let (path, store) = store("invalid-event-chain");
+        create(&store);
+        let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let events = data["jobs"][0]["events"].as_array_mut().unwrap();
+        events.push(serde_json::json!({
+            "timestampUnixMs": data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1,
+            "from": "draft",
+            "to": "succeeded",
+            "message": "forged transition"
+        }));
+        data["jobs"][0]["status"] = serde_json::json!("succeeded");
+        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(
+            events.last().unwrap()["timestampUnixMs"].as_u64().unwrap()
+        );
+        fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+
+        assert!(JobStore::new(path).list().is_err());
     }
 
     #[test]
