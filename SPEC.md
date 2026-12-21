@@ -262,7 +262,7 @@ GitHub is the intended shared remote, but a remote repository must not be assume
 
 ### Implementation status
 - Current application is an initial development scaffold, not a completed product.
-- Core system detection and analysis are not implemented yet.
+- Initial read-only system discovery for Windows and Linux has been implemented on the current feature branch; local compilation and runtime verification are pending. Broader system analysis and recommendations are not implemented yet.
 - Software catalogue and installation engine are not implemented yet.
 - CLI is not implemented yet.
 - Declarative plugin discovery, metadata catalogue contributions, enable/disable state, and plugin-to-plugin dependency resolution have an initial implementation; see Section 16 for exact scope and verification status.
@@ -826,7 +826,7 @@ Implemented in the current frontend branch:
 - Bifrost document title and page metadata.
 
 Not yet implemented or connected:
-- Real system discovery and hardware inventory.
+- Broader system analysis and recommendations beyond the initial read-only inventory.
 - Populated first-party software catalogue and search/filter experience.
 - Package-level software dependency resolver.
 - Installation planning, approval workflow, and execution engine.
@@ -834,7 +834,7 @@ Not yet implemented or connected:
 - Backup and restore operations.
 - Persistent user settings, full theme switching, and complete localization/RTL behavior.
 
-Verification: the UI changes have been written to the feature branch through GitHub. No local TypeScript build, Rust compilation, automated test run, or interactive desktop verification has been performed for this UI milestone. These checks remain pending and must be run before describing the interface as build-verified or fully working.
+Verification: the initial UI milestone was written to the feature branch through GitHub. Its local TypeScript build, Rust compilation, automated test run, and interactive desktop verification were pending at that milestone. The later system-discovery integration also remains unverified until the updated checks and local Windows run complete.
 
  
 ## 18. Read-Only System Discovery
