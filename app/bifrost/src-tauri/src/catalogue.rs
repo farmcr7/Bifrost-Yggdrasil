@@ -59,7 +59,7 @@ fn default_version_requirement() -> String {
     "*".into()
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueEntry {
     id: String,
@@ -427,4 +427,266 @@ mod tests {
         assert!(entries.is_empty());
         assert_eq!(errors.len(), 1);
     }
+}
+
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackagePlanItem {
+    pub id: String,
+    pub name: String,
+    pub version: Option<String>,
+    pub status: String,
+    pub reasons: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PackagePlan {
+    pub target_platform: String,
+    pub target_architecture: String,
+    pub selected_ids: Vec<String>,
+    pub install_order: Vec<String>,
+    pub items: Vec<PackagePlanItem>,
+    pub warnings: Vec<String>,
+    pub errors: Vec<String>,
+}
+
+/// Resolve selected package IDs and their required transitive dependencies.
+/// Optional dependencies are reported but are never silently added to the plan.
+pub fn resolve_package_plan(
+    entries: &[CatalogueEntry],
+    selected_ids: &[String],
+    target_platform: &str,
+    target_architecture: &str,
+) -> Result<PackagePlan, String> {
+    let platform = target_platform.to_ascii_lowercase();
+    let architecture = target_architecture.to_ascii_lowercase();
+    if !SUPPORTED_PLATFORMS.contains(&platform.as_str()) {
+        return Err(format!("Unsupported target platform: {target_platform}"));
+    }
+    if !SUPPORTED_ARCHITECTURES.contains(&architecture.as_str()) {
+        return Err(format!("Unsupported target architecture: {target_architecture}"));
+    }
+    if selected_ids.is_empty() {
+        return Err("Select at least one package to create an installation plan".into());
+    }
+
+    let mut by_id = BTreeMap::new();
+    for entry in entries {
+        if by_id.insert(entry.id.as_str(), entry).is_some() {
+            return Err(format!("Catalogue contains duplicate package ID: {}", entry.id));
+        }
+    }
+
+    let mut selected = selected_ids.to_vec();
+    selected.sort();
+    selected.dedup();
+    let mut errors = Vec::new();
+    for id in &selected {
+        if !by_id.contains_key(id.as_str()) {
+            errors.push(format!("Selected package does not exist: {id}"));
+        }
+    }
+    if !errors.is_empty() {
+        return Ok(PackagePlan {
+            target_platform: platform,
+            target_architecture: architecture,
+            selected_ids: selected,
+            install_order: vec![],
+            items: vec![],
+            warnings: vec![],
+            errors,
+        });
+    }
+
+    let mut included = BTreeSet::<String>::new();
+    let mut pending = selected.iter().cloned().collect::<BTreeSet<_>>();
+    let mut reasons = BTreeMap::<String, Vec<String>>::new();
+    let mut edges = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut warnings = BTreeSet::<String>::new();
+
+    while let Some(id) = pending.pop_first() {
+        if !included.insert(id.clone()) {
+            continue;
+        }
+        let entry = by_id[id.as_str()];
+        if !entry.platforms.is_empty() && !entry.platforms.contains(&platform) {
+            reasons.entry(id.clone()).or_default().push(format!(
+                "Package does not support target platform '{platform}'"
+            ));
+            continue;
+        }
+        if !entry.architectures.is_empty() && !entry.architectures.contains(&architecture) {
+            reasons.entry(id.clone()).or_default().push(format!(
+                "Package does not support target architecture '{architecture}'"
+            ));
+            continue;
+        }
+
+        for dependency in &entry.dependencies {
+            if dependency.optional {
+                match by_id.get(dependency.id.as_str()) {
+                    None => {
+                        warnings.insert(format!(
+                            "Optional dependency '{}' for '{}' is not present in the catalogue",
+                            dependency.id, id
+                        ));
+                    }
+                    Some(_) => {
+                        warnings.insert(format!(
+                            "Optional dependency '{}' for '{}' was not added automatically",
+                            dependency.id, id
+                        ));
+                    }
+                }
+                continue;
+            }
+
+            let Some(dependency_entry) = by_id.get(dependency.id.as_str()).copied() else {
+                reasons.entry(id.clone()).or_default().push(format!(
+                    "Required dependency '{}' is missing from the catalogue",
+                    dependency.id
+                ));
+                continue;
+            };
+
+            if !dependency_entry.platforms.is_empty()
+                && !dependency_entry.platforms.contains(&platform)
+            {
+                reasons.entry(id.clone()).or_default().push(format!(
+                    "Required dependency '{}' does not support target platform '{platform}'",
+                    dependency.id
+                ));
+                continue;
+            }
+            if !dependency_entry.architectures.is_empty()
+                && !dependency_entry.architectures.contains(&architecture)
+            {
+                reasons.entry(id.clone()).or_default().push(format!(
+                    "Required dependency '{}' does not support target architecture '{architecture}'",
+                    dependency.id
+                ));
+                continue;
+            }
+
+            let requirement = semver::VersionReq::parse(&dependency.version)
+                .map_err(|error| format!("Invalid dependency requirement in validated catalogue: {error}"))?;
+            let Some(version_text) = dependency_entry.version.as_deref() else {
+                reasons.entry(id.clone()).or_default().push(format!(
+                    "Required dependency '{}' has no catalogue version to verify '{}'",
+                    dependency.id, dependency.version
+                ));
+                continue;
+            };
+            let version = semver::Version::parse(version_text)
+                .map_err(|error| format!("Invalid package version in validated catalogue: {error}"))?;
+            if !requirement.matches(&version) {
+                reasons.entry(id.clone()).or_default().push(format!(
+                    "Required dependency '{}' version {} does not satisfy '{}'",
+                    dependency.id, version_text, dependency.version
+                ));
+                continue;
+            }
+
+            edges.entry(id.clone()).or_default().insert(dependency.id.clone());
+            pending.insert(dependency.id.clone());
+        }
+    }
+
+    // Only nodes whose complete required dependency closure is valid can be ordered.
+    let mut candidates = included.iter()
+        .filter(|id| !reasons.contains_key(*id))
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    loop {
+        let blocked = candidates.iter()
+            .filter(|id| edges.get(*id).into_iter().flatten().any(|dependency| !candidates.contains(dependency)))
+            .cloned()
+            .collect::<Vec<_>>();
+        if blocked.is_empty() { break; }
+        for id in blocked {
+            candidates.remove(&id);
+            reasons.entry(id).or_default().push(
+                "A required dependency is itself blocked".into()
+            );
+        }
+    }
+
+    let mut indegree = BTreeMap::<String, usize>::new();
+    let mut dependents = BTreeMap::<String, Vec<String>>::new();
+    for id in &candidates {
+        let dependencies = edges.get(id).cloned().unwrap_or_default()
+            .into_iter().filter(|dependency| candidates.contains(dependency)).collect::<Vec<_>>();
+        indegree.insert(id.clone(), dependencies.len());
+        for dependency in dependencies {
+            dependents.entry(dependency).or_default().push(id.clone());
+        }
+    }
+    for values in dependents.values_mut() { values.sort(); }
+    let mut ready = indegree.iter()
+        .filter(|(_, degree)| **degree == 0)
+        .map(|(id, _)| id.clone())
+        .collect::<BTreeSet<_>>();
+    let mut install_order = Vec::with_capacity(candidates.len());
+    while let Some(id) = ready.pop_first() {
+        install_order.push(id.clone());
+        if let Some(children) = dependents.get(&id) {
+            for child in children {
+                if let Some(degree) = indegree.get_mut(child) {
+                    *degree -= 1;
+                    if *degree == 0 { ready.insert(child.clone()); }
+                }
+            }
+        }
+    }
+
+    let ordered = install_order.iter().cloned().collect::<BTreeSet<_>>();
+    for id in candidates.difference(&ordered) {
+        reasons.entry(id.clone()).or_default().push(
+            "Package participates in a required dependency cycle".into()
+        );
+    }
+    // A cycle also blocks every package that depends on a cyclic package.
+    loop {
+        let newly_blocked = ordered.iter()
+            .filter(|id| edges.get(*id).into_iter().flatten().any(|dependency| {
+                reasons.contains_key(dependency)
+            }))
+            .cloned()
+            .collect::<Vec<_>>();
+        if newly_blocked.is_empty() { break; }
+        for id in newly_blocked {
+            reasons.entry(id.clone()).or_default().push(
+                "A required dependency is part of a blocked dependency chain".into()
+            );
+        }
+    }
+    let install_order = install_order.into_iter()
+        .filter(|id| !reasons.contains_key(id))
+        .collect::<Vec<_>>();
+
+    let mut item_ids = included.into_iter().collect::<Vec<_>>();
+    item_ids.sort();
+    let items = item_ids.into_iter().map(|id| {
+        let entry = by_id[id.as_str()];
+        let item_reasons = reasons.remove(&id).unwrap_or_default();
+        PackagePlanItem {
+            id,
+            name: entry.name.clone(),
+            version: entry.version.clone(),
+            status: if item_reasons.is_empty() { "ready" } else { "blocked" }.into(),
+            reasons: item_reasons,
+        }
+    }).collect();
+
+    Ok(PackagePlan {
+        target_platform: platform,
+        target_architecture: architecture,
+        selected_ids: selected,
+        install_order,
+        items,
+        warnings: warnings.into_iter().collect(),
+        errors,
+    })
 }
