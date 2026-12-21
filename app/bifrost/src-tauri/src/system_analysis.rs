@@ -19,7 +19,9 @@ pub struct SystemAnalysis {
     pub discovery_limitations: Vec<String>, pub analyzed_at_unix_ms: u128,
 }
 #[tauri::command]
-pub fn analyze_system(info: SystemInfo) -> SystemAnalysis { analyze(&info) }
+pub async fn analyze_system(info: SystemInfo) -> SystemAnalysis {
+    analyze(&info)
+}
 
 fn finding(id: &str, severity: FindingSeverity, category: &str, title: &str,
  message: &str, recommendation: &str, confidence: &str, evidence: String) -> AnalysisFinding {
