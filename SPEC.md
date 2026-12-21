@@ -1316,3 +1316,6 @@ This section records design constraints only. It does not claim that any process
 - Manual smoke-test path on Windows: open Software Catalogue, select Git, build a dependency plan; then open Installation Manager, select Git, prepare the host-specific preview, inspect the detected manager and command, and save the preview to local history.
 - Expected current behavior: the catalogue and plan preview work, but the app does not download or install Git. The install runner is intentionally disabled pending the documented trust, approval, process-supervision, cancellation, and verification safeguards.
 - Local development launch: from app/bifrost run npm.cmd run tauri dev after pulling the latest feature branch. This requires the existing Rust/Node development toolchain and is not a distributable installer.
+
+- Starter manifest and catalogue files are created with exclusive create-new semantics and synced before use, so a pre-existing file or symlink is not overwritten.
+- The first-run bootstrap is invoked only by app-facing catalogue/plugin/preview commands; the generic discovery routine remains a pure reader.
