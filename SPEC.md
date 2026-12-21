@@ -893,3 +893,21 @@ Verification update from the user's Windows machine:
 - Accuracy of hardware and installed-application inventory across different device configurations.
 
 This milestone must not be described as verified until the frontend build, Rust tests, and local Windows desktop run complete successfully.
+
+
+## 19. Read-Only System Analysis Engine
+
+### 19.1 Responsibility Boundary
+System Discovery collects platform facts. System Analysis consumes that inventory and produces explainable findings; it performs no installation, settings changes, or arbitrary command execution. It remains separate from the future package resolver and installation engine.
+
+### 19.2 Initial Baseline Rules
+The first implementation evaluates platform family and architecture, memory availability (advisory review below 8 GiB), CPU inventory completeness, storage inventory and low-space indicators (below 20 GiB free or below 10%), graphics inventory completeness, and installed-application inventory availability. Findings have stable identifiers, severity, category, explanation, recommendation, confidence, and evidence. These checks do not certify application compatibility.
+
+### 19.3 Output and Interface
+The Tauri `analyze_system` command accepts the latest `SystemInfo` inventory and returns readiness, findings, discovery limitations, and an analysis timestamp. The Dashboard will invoke it after discovery and display recommendations alongside raw inventory.
+
+### 19.4 Safety and Limitations
+Analysis is read-only. An application count is not used to infer which packages are installed. Missing inventory is reported as incomplete, not as an empty system. No findings means only that current baseline rules raised no flags. Package-specific requirements remain authoritative.
+
+### 19.5 Verification Status
+Nine Rust unit tests cover baseline readiness, memory, storage thresholds, platform and architecture, missing GPU/application inventory, and incomplete CPU/storage inventory. Tests and interactive verification are pending. GitHub source updates are not evidence of compilation or runtime success.
