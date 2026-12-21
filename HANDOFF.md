@@ -205,3 +205,8 @@ The main branch has not been changed by this UI milestone.
 - Installation Manager now saves previews to local history and displays each job's state and recent events.
 - The digest uses stable FNV-1a for stale-plan detection only; it is not cryptographic authentication.
 - No approval/execution UI, subprocess runner, installation, or system mutation was added. CI and local Windows runtime verification are pending.
+
+
+- Saving a plan now submits the displayed preview; the backend regenerates the current-host preview and rejects the save if any serialized field differs, preventing silent stale-plan recording.
+- History-load failures are isolated from catalogue loading so the installer can remain usable even when its local history file is damaged.
+- Preview steps and persisted snapshots include the catalogue package version.
