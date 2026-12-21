@@ -224,7 +224,7 @@ impl JobStore {
             job.attempt = job.attempt.saturating_add(1);
         }
 
-        let now = now_ms()?;
+        let now = next_event_timestamp(now_ms()?, job.events.last().map(|event| event.timestamp_unix_ms));
         let previous = job.status;
         job.status = next;
         job.updated_at_unix_ms = now;
@@ -429,6 +429,10 @@ fn validate_text(value: &str, field: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn next_event_timestamp(now: u128, previous: Option<u128>) -> u128 {
+    previous.map_or(now, |timestamp| now.max(timestamp))
+}
+
 fn now_ms() -> Result<u128, String> {
     SystemTime::now().duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis())
@@ -488,6 +492,13 @@ mod tests {
 
     fn create(store: &JobStore) -> InstallationJob {
         store.create_draft("windows", "x86_64", &["git".into(), "node".into()], &snapshot("baseline")).unwrap()
+    }
+
+    #[test]
+    fn event_timestamps_never_move_backwards_when_system_clock_moves_backwards() {
+        assert_eq!(next_event_timestamp(100, Some(101)), 101);
+        assert_eq!(next_event_timestamp(102, Some(101)), 102);
+        assert_eq!(next_event_timestamp(100, None), 100);
     }
 
     #[test]
