@@ -1083,3 +1083,11 @@ Windows CI caught a platform-specific compile error in PATH extension formatting
 ### 22.16 Package-manager executable path resolution
 
 Package-manager discovery now retains the canonicalized filesystem path of each executable found through PATH instead of returning only the bare command name. Unavailable managers retain their display command name but remain marked unavailable. Discovery remains read-only and does not execute the manager. A resolved path is not a trust verdict: any future process runner must revalidate the executable immediately before launch and apply an explicit trust/publisher policy. A regression test verifies that successful discovery returns an absolute canonical path. CI validation for this change is pending.
+
+
+### 22.15 Installation job-store persistence hardening
+- Replaced the shared fixed temporary filename with a uniquely created sibling temporary file using exclusive creation, preventing stale-file truncation and cross-process temp-name collisions.
+- Write the complete serialized store and sync the temporary file before attempting the same-directory rename; clean up the temporary file after write/rename failures.
+- The existing destination is never deleted before the replacement is ready. The replacement relies on the platform's same-volume rename semantics; Windows and Linux CI must verify repeated replacement behavior.
+- Added a regression test that persists twice to an existing store, reloads both jobs, and checks for leftover temporary files.
+- Commit: `a810e125628597cbce526d2bbdceeba3767930f6`. CI validation is pending; this is not yet a claim of runtime durability under power loss or multi-process application use.
