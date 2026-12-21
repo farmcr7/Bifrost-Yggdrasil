@@ -78,5 +78,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
-
-// Rust source formatting is enforced by the repository's rustfmt automation.
