@@ -20,6 +20,53 @@ const BUILTIN_EXAMPLE_MANIFEST: &str =
 const BUILTIN_EXAMPLE_CATALOGUE: &str =
     include_str!("../../../../examples/plugins/example/catalogue/packages.json");
 
+// Exact previous bundled catalogue. It is used only to migrate installations
+// that still contain the untouched one-entry starter file; customized data is kept.
+const LEGACY_STARTER_CATALOGUE: &str = r###"{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "developer.git.git",
+      "name": "Git",
+      "publisher": "Git project",
+      "summary": "Distributed version control.",
+      "category": "Developer",
+      "description": "A distributed version control system for tracking source changes.",
+      "version": "2.50.0",
+      "website": "https://git-scm.com",
+      "license": "GPL-2.0",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Git.Git"
+        },
+        {
+          "manager": "apt",
+          "packageId": "git"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "git"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "git"
+        }
+      ],
+      "dependencies": []
+    }
+  ]
+}
+"###;
+
 /// Installs the repository-shipped, data-only example catalogue into the user's
 /// plugin directory on first use. Existing plugin directories are never modified.
 pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
@@ -80,10 +127,23 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     // create_new makes this repair safe: an existing catalogue file, including a
     // user-edited one, is never replaced. It also recovers a seed interrupted after
     // the manifest was written but before the catalogue file was created.
-    match write_new_file(&catalogue_directory.join("packages.json"), BUILTIN_EXAMPLE_CATALOGUE) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(error) => return Err(format!("Could not write built-in example catalogue: {error}")),
+    let catalogue_path = catalogue_directory.join("packages.json");
+    match fs::read_to_string(&catalogue_path) {
+        Ok(existing) if existing == LEGACY_STARTER_CATALOGUE && existing != BUILTIN_EXAMPLE_CATALOGUE => {
+            // Migrate only the exact, untouched previous bundled starter. Custom edits
+            // are never replaced. If writing is interrupted, the missing file is seeded
+            // on the next launch from the bundled catalogue.
+            fs::remove_file(&catalogue_path)
+                .map_err(|error| format!("Could not migrate the built-in starter catalogue: {error}"))?;
+            write_new_file(&catalogue_path, BUILTIN_EXAMPLE_CATALOGUE)
+                .map_err(|error| format!("Could not write migrated starter catalogue: {error}"))?;
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            write_new_file(&catalogue_path, BUILTIN_EXAMPLE_CATALOGUE)
+                .map_err(|error| format!("Could not write built-in example catalogue: {error}"))?;
+        }
+        Err(error) => return Err(format!("Could not inspect built-in example catalogue: {error}")),
     }
 
     Ok(())
@@ -558,6 +618,30 @@ mod tests {
         assert_eq!(
             fs::read_to_string(root.join("example/plugin.json")).unwrap(),
             "user-owned"
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn migrates_only_the_untouched_legacy_starter_catalogue() {
+        let root = std::env::temp_dir().join(format!("bifrost-starter-migration-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_directory = root.join("example");
+        let catalogue_directory = plugin_directory.join("catalogue");
+        fs::create_dir_all(&catalogue_directory).unwrap();
+        fs::write(plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST).unwrap();
+        fs::write(catalogue_directory.join("packages.json"), LEGACY_STARTER_CATALOGUE).unwrap();
+
+        seed_builtin_example_plugin(&root).unwrap();
+        let migrated = fs::read_to_string(catalogue_directory.join("packages.json")).unwrap();
+        assert!(migrated.contains("developer.github.desktop"));
+        assert!(migrated.contains("gaming.platform.steam"));
+
+        fs::write(catalogue_directory.join("packages.json"), "customized catalogue").unwrap();
+        seed_builtin_example_plugin(&root).unwrap();
+        assert_eq!(
+            fs::read_to_string(catalogue_directory.join("packages.json")).unwrap(),
+            "customized catalogue"
         );
         let _ = fs::remove_dir_all(root);
     }
