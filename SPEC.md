@@ -1188,3 +1188,11 @@ This section records design constraints only. It does not claim that any process
 - The bounded reader caps actual bytes read to limit + 1 rather than trusting a prior metadata size check.
 - Added regression tests for oversized manifests/catalogues and excessive dependency/package declarations.
 - Commits: `400f575ca1f893764da0e8057d2957888939871f`, `8d33e0b166263ca176b75b379859fcf863dadc40`. CI pending.
+
+
+### 22.26 CI regression and test-import correction
+- CI Run #118 on commit `6c9f503d50872c46618b31cd586c2a7c76078cb5` failed on both Ubuntu and Windows during `cargo test --locked`.
+- The compiler identified a test-only unresolved `env` module in the oversized-plugin-manifest test. Production compilation had not yet been reached because the test command stopped first.
+- Corrected the test to call `std::env::temp_dir()` explicitly in commit `09585634a274df88cea00373409cecc9a4faaf58`.
+- The correction is awaiting a fresh CI run. Do not treat Run #118 as passing or infer that the full suite is currently green.
+- Run #118: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916142847
