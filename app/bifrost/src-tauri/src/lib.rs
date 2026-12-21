@@ -4,9 +4,56 @@ mod system_discovery;
 mod system_analysis;
 mod package_managers;
 mod installation_engine;
+mod installation_jobs;
 mod state;
 
 use tauri::Manager;
+
+
+fn installation_jobs_store(app: &tauri::AppHandle) -> Result<installation_jobs::JobStore, String> {
+    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    Ok(installation_jobs::JobStore::new(directory.join("installation-jobs.json")))
+}
+
+#[tauri::command]
+fn list_installation_jobs(
+    app: tauri::AppHandle,
+) -> Result<Vec<installation_jobs::InstallationJob>, String> {
+    installation_jobs_store(&app)?.list()
+}
+
+#[tauri::command]
+async fn create_installation_job(
+    app: tauri::AppHandle,
+    selected_ids: Vec<String>,
+    target_platform: String,
+    target_architecture: String,
+) -> Result<installation_jobs::InstallationJob, String> {
+    let preview = installation_engine::preview_installation(
+        app.clone(),
+        selected_ids.clone(),
+        target_platform.clone(),
+        target_architecture.clone(),
+    ).await?;
+    let snapshot = serde_json::to_vec(&preview).map_err(|error| error.to_string())?;
+    let fingerprint = installation_jobs::fingerprint_snapshot(&snapshot);
+    let store = installation_jobs_store(&app)?;
+    let job = store.create_draft(
+        &target_platform,
+        &target_architecture,
+        &selected_ids,
+        &fingerprint,
+    )?;
+    if !preview.blocked_packages.is_empty() {
+        return store.transition(
+            &job.id,
+            installation_jobs::JobStatus::Blocked,
+            None,
+            "Saved preview contains blocked packages; resolve the blockers and create a new plan.",
+        );
+    }
+    Ok(job)
+}
 
 fn state_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     let directory = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -75,7 +122,9 @@ pub fn run() {
             system_analysis::analyze_system,
             package_managers::detect_package_managers,
             resolve_package_plan,
-            installation_engine::preview_installation
+            installation_engine::preview_installation,
+            list_installation_jobs,
+            create_installation_job
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
