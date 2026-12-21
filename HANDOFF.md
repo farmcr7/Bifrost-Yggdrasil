@@ -83,3 +83,12 @@ The main branch has not been changed by this UI milestone.
 - Dashboard now shows availability and limitations and supports a manual recheck.
 - Three unit tests cover executable lookup, conservative reporting, and the manager allowlist.
 - Adapter selection and installation execution are not implemented. Local tests/build and interactive verification are pending.
+
+
+## Dashboard System Analysis presentation refinement
+
+- Reorganized analysis output into a collapsed-by-default details region so the System Status panel remains scannable.
+- Each finding now has a distinct card with severity, explanation, recommendation, evidence, and confidence.
+- Discovery limitations are grouped under a separate scope section rather than appearing as an uninterrupted block of text.
+- This is a frontend presentation change only; analysis behavior and its read-only guarantees are unchanged.
+- Pending verification: run `npm.cmd run build` and inspect the expanded/collapsed analysis section in the Windows Tauri app.
