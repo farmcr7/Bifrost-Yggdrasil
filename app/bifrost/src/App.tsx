@@ -76,6 +76,7 @@ type AnalysisFinding = { id: string; severity: string; title: string; message: s
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
 type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
+let cachedSystemScanError: string | null = null;
 let systemScanInFlight: Promise<SystemSnapshot> | null = null;
 
 async function loadSystemSnapshot(): Promise<SystemSnapshot> {
@@ -88,6 +89,7 @@ async function loadSystemSnapshot(): Promise<SystemSnapshot> {
     catch (reason) { analysisError = String(reason); }
     const snapshot = { inventory, analysis, analysisError };
     cachedSystemSnapshot = snapshot;
+    cachedSystemScanError = null;
     return snapshot;
   })();
   try { return await systemScanInFlight; }
@@ -165,6 +167,10 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
       finally { setScanning(false); }
       return;
     }
+    if (!force && cachedSystemScanError) {
+      setSystemError(cachedSystemScanError);
+      return;
+    }
     if (!force && cachedSystemSnapshot) {
       setSystem(cachedSystemSnapshot.inventory); setAnalysis(cachedSystemSnapshot.analysis); setAnalysisError(cachedSystemSnapshot.analysisError);
       return;
@@ -174,7 +180,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
     try {
       const snapshot = await loadSystemSnapshot();
       setSystem(snapshot.inventory); setAnalysis(snapshot.analysis); setAnalysisError(snapshot.analysisError); setSystemError("");
-    } catch (reason) { setSystemError(String(reason)); setAnalysis(null); setAnalysisError(""); }
+    } catch (reason) { const message = String(reason); cachedSystemScanError = message; setSystemError(message); setAnalysis(null); setAnalysisError(""); }
     finally { window.clearTimeout(slowTimer); setScanSlow(false); setScanning(false); }
   }, []);
   useEffect(() => { void scanSystem(); }, [scanSystem]);
