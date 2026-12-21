@@ -76,6 +76,36 @@ pub struct InstallationJob {
     pub events: Vec<JobEvent>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallationJobSummary {
+    pub id: String,
+    pub created_at_unix_ms: u128,
+    pub updated_at_unix_ms: u128,
+    pub target_platform: String,
+    pub target_architecture: String,
+    pub selected_package_ids: Vec<String>,
+    pub status: JobStatus,
+    pub attempt: u32,
+    pub events: Vec<JobEvent>,
+}
+
+impl From<&InstallationJob> for InstallationJobSummary {
+    fn from(job: &InstallationJob) -> Self {
+        Self {
+            id: job.id.clone(),
+            created_at_unix_ms: job.created_at_unix_ms,
+            updated_at_unix_ms: job.updated_at_unix_ms,
+            target_platform: job.target_platform.clone(),
+            target_architecture: job.target_architecture.clone(),
+            selected_package_ids: job.selected_package_ids.clone(),
+            status: job.status,
+            attempt: job.attempt,
+            events: job.events.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct JobStoreFile {
