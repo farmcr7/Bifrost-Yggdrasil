@@ -4,7 +4,7 @@ use std::{
     fs,
     io::ErrorKind,
     path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{atomic::{AtomicU64, Ordering}, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -12,6 +12,7 @@ const STORE_SCHEMA_VERSION: u32 = 1;
 const MAX_STORED_JOBS: usize = 100;
 const MAX_EVENTS_PER_JOB: usize = 200;
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+static STORE_LOCK: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -90,6 +91,7 @@ impl JobStore {
     }
 
     pub fn list(&self) -> Result<Vec<InstallationJob>, String> {
+        let _guard = STORE_LOCK.lock().map_err(|_| "Installation job store lock is poisoned".to_string())?;
         Ok(self.load()?.jobs)
     }
 
@@ -100,6 +102,7 @@ impl JobStore {
         selected_package_ids: &[String],
         preview_fingerprint: &str,
     ) -> Result<InstallationJob, String> {
+        let _guard = STORE_LOCK.lock().map_err(|_| "Installation job store lock is poisoned".to_string())?;
         validate_text(target_platform, "target platform")?;
         validate_text(target_architecture, "target architecture")?;
         if selected_package_ids.is_empty() {
@@ -157,6 +160,7 @@ impl JobStore {
         expected_plan_digest: Option<&str>,
         message: &str,
     ) -> Result<InstallationJob, String> {
+        let _guard = STORE_LOCK.lock().map_err(|_| "Installation job store lock is poisoned".to_string())?;
         validate_text(message, "event message")?;
         let mut store = self.load()?;
         let job = store.jobs.iter_mut().find(|job| job.id == job_id)
@@ -341,6 +345,12 @@ mod tests {
         fs::write(&path, "{").unwrap();
         assert!(store.list().is_err());
         assert_eq!(fs::read_to_string(path).unwrap(), "{");
+    }
+
+    #[test]
+    fn invalid_preview_fingerprints_are_rejected() {
+        let (_, store) = store("fingerprint");
+        assert!(store.create_draft("windows", "x86_64", &["git".into()], "not-a-digest").is_err());
     }
 
     #[test]
