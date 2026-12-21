@@ -1241,3 +1241,14 @@ This section records design constraints only. It does not claim that any process
 - `read_plugin_catalogue` now returns an empty catalogue immediately for an empty declaration list, without requiring a directory that the plugin never declared.
 - Added a regression test confirming a plugin with no catalogue files loads an empty catalogue without a spurious filesystem error.
 - This is a compatibility correction; symlink rejection remains enforced whenever a catalogue path is declared. Fresh CI required.
+
+
+## 22.30 CI Run #131 — Current PR Head Verification
+
+- Commit under test: `5580abd2e6d4da4e4737c8144724403341b78a2b`.
+- GitHub Actions Run #131 completed successfully on both `windows-latest` and `ubuntu-latest`.
+- On both platforms, the workflow completed Rust tests, Rust compilation check, frontend dependency installation, and frontend production build successfully.
+- The workflow formats Rust sources in its isolated CI checkout with `cargo fmt --all`; this is not a strict `cargo fmt --check` gate.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50919536414
+- This CI result verifies compilation/tests/build on hosted runners, not interactive desktop runtime behavior on the user's Windows device or on a real Linux distribution.
+- The PR remains Draft and unmerged pending final diff review and manual runtime validation.
