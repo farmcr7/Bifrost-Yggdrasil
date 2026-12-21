@@ -72,3 +72,5 @@ The main branch has not been changed by this UI milestone.
 - Added a Tauri command that resolves against the active plugin catalogue and disabled-plugin state.
 - The resolver is planning-only: it does not inspect installed software, invoke package managers, request elevation, or modify the host.
 - Local Rust/frontend verification remains pending; do not describe the new resolver as compiled or tested until the user runs the checks.
+
+- The Software Catalogue screen is now connected to live catalogue metadata. It supports package selection, target platform/architecture selection, dependency-plan generation, and visible ready/blocked reasons and warnings. It remains a non-executing preview.
