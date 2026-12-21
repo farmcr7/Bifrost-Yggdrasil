@@ -993,3 +993,8 @@ Verification status: frontend production build and interactive runtime checks ar
 ## 22.5 Tauri Content Security Policy
 
 The Tauri application now defines separate production and development Content Security Policies instead of leaving CSP disabled. Both policies default to same-origin resources, allow only the Tauri IPC endpoints required by the frontend, constrain image/font/style sources, and disallow objects and external form actions. The development policy additionally allows the local Vite HTTP and WebSocket endpoint for hot-module reload. No remote script or CDN source is permitted. The policy must be exercised in both development and packaged builds; runtime compatibility is not considered verified until local Windows testing confirms the UI and Tauri IPC continue to work.
+
+
+## 22.6 Installation source visibility in dependency plans
+
+Each resolved package-plan item now includes the validated installation-source mappings declared by its catalogue entry. The preview displays package-manager identifiers and package IDs, or explicitly states when no mapping is declared. This makes source metadata reviewable before an execution adapter is introduced. A mapping is declarative catalogue data only: it is not proof that the manager is installed, that a repository is configured, or that the package is installable. No process is launched and no installation is performed by this change.
