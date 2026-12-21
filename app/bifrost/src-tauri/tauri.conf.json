@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "bifrost",
+  "productName": "Bifrost",
   "version": "0.1.0",
   "identifier": "com.hugin.bifrost",
   "build": {
@@ -12,9 +12,11 @@
   "app": {
     "windows": [
       {
-        "title": "bifrost",
-        "width": 800,
-        "height": 600
+        "title": "Bifrost — One System. Every Possibility.",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 980,
+        "minHeight": 680
       }
     ],
     "security": {
