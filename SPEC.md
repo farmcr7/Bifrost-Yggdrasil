@@ -1165,3 +1165,10 @@ This section records design constraints only. It does not claim that any process
 - The workflow currently runs `cargo fmt --all` in the CI checkout; it does not enforce a strict `cargo fmt --check` gate.
 - CI success verifies these checks on hosted runners for this commit only. It does not replace interactive Windows runtime validation or real Linux distribution testing.
 - Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914988696
+
+
+### 22.23 Installation history bounded-read hardening
+- Installation job-store loading now opens the file once, checks metadata on that opened handle, and reads through a `MAX_STORE_FILE_BYTES + 1` limited reader.
+- The post-read byte-count check closes the allocation gap where a file could grow after the metadata pre-check. Oversized content is rejected before JSON parsing.
+- Added a regression test for a store larger than the 16 MiB limit.
+- Commit: `7c6348e35c8a59b4066d8ad8f050b9935f74c7fa`. Latest-head CI pending; no runtime claim.
