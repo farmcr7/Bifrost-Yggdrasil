@@ -982,3 +982,9 @@ The Bifrost CI workflow runs `cargo fmt --all` in its isolated checkout before R
 
 
 The Dashboard responsive layout now switches its system-status and quick-access panels to a single-column layout at compact desktop widths. Inventory labels, diagnostic notes, and quick-access controls use larger minimum text sizing at those widths to avoid the compressed two-column presentation observed during manual review.
+
+## 22.4 Searchable software catalogue browser
+
+The Software Catalogue view now supports case-insensitive search across package name, identifier, publisher, summary, and description; category filtering; visible-result selection; and clearing the current selection. The interface displays the number of matching packages and the total catalogue size. The dependency-plan preview includes evaluated, ready, blocked, and warning counts. Changing selection or target platform/architecture invalidates the previous plan so the displayed plan cannot be mistaken for a preview of newer inputs. This remains a planning-only feature: it does not download, install, update, or modify software.
+
+Verification status: frontend production build and interactive runtime checks are pending for this change.
