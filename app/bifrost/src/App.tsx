@@ -218,8 +218,15 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
           <div className="status-meta"><span>System analysis</span><b>{analysis ? (analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear") : "Unavailable"}</b></div>
           {analysisError && <p className="system-note">Analysis error: {analysisError}</p>}
-          {analysis && <details className="analysis-details">
-            <summary>Analysis details · {analysis.findings.length} finding{analysis.findings.length === 1 ? "" : "s"}</summary>
+          {analysis && <>
+            <div className="analysis-summary" aria-label="System analysis summary">
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "critical").length}</strong><span>Critical</span></div>
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "warning").length}</strong><span>Warnings</span></div>
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "info").length}</strong><span>Information</span></div>
+              <span className={analysis.readiness === "review_required" ? "analysis-state review" : "analysis-state clear"}>{analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear"}</span>
+            </div>
+            <details className="analysis-details">
+            <summary>View analysis details · {analysis.findings.length} finding{analysis.findings.length === 1 ? "" : "s"}</summary>
             <div className="analysis-findings">
               {analysis.findings.length === 0 && <p className="system-note">No baseline findings were reported.</p>}
               {analysis.findings.map((finding) => <article className="analysis-finding" key={finding.id}>
@@ -234,18 +241,22 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
               {analysis.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
             </div>}
           </details>
+          </>}
 
-        </>}
-        <div className="manager-panel">
-          <div className="manager-panel-heading"><div><span className="eyebrow">PACKAGE SOURCES</span><strong>Package managers</strong></div><button className="text-button" onClick={() => void detectManagers()} disabled={managerLoading}>{managerLoading ? "Checking…" : "↻ Check"}</button></div>
-          {managerError ? <p className="system-note">Detection failed: {managerError}</p> : managerLoading && !managerReport ? <p className="system-note">Checking executable availability…</p> : managerReport ? <>
-            <div className="manager-list">{managerReport.managers.map((manager) => <div className="manager-row" key={manager.id}><span className={manager.available ? "manager-indicator available" : "manager-indicator"} /><strong>{manager.name}</strong><span>{manager.available ? "Available" : "Not found"}</span></div>)}</div>
-            {managerReport.limitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
-          </> : <p className="system-note">Package manager availability has not been checked.</p>}
-        </div>
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
+    <section className="manager-panel manager-panel-standalone">
+      <div className="manager-panel-heading">
+        <div><span className="eyebrow">PACKAGE SOURCES</span><h3>Package managers</h3><p>Read-only detection of supported package manager executables on this device.</p></div>
+        <button className="text-button" onClick={() => void detectManagers()} disabled={managerLoading}>{managerLoading ? "Checking…" : "↻ Check again"}</button>
+      </div>
+      {managerError ? <div className="manager-feedback error" role="status"><strong>Detection could not complete</strong><p>{managerError}</p></div> : managerLoading && !managerReport ? <div className="manager-feedback"><span className="manager-pulse" /> Checking executable availability…</div> : managerReport ? <>
+        <div className="manager-overview"><span>{managerReport.managers.filter((manager) => manager.available).length} of {managerReport.managers.length} detected</span><span>{managerReport.platform} · {managerReport.architecture}</span></div>
+        <div className="manager-list">{managerReport.managers.map((manager) => <article className={manager.available ? "manager-row is-available" : "manager-row"} key={manager.id}><span className={manager.available ? "manager-indicator available" : "manager-indicator"} /><div><strong>{manager.name}</strong><small>{manager.executable}</small></div><span className="manager-status">{manager.available ? "Available" : "Not found"}</span></article>)}</div>
+        <details className="manager-limitations"><summary>Detection limitations</summary>{managerReport.limitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}</details>
+      </> : <div className="manager-feedback">Package manager availability has not been checked yet.</div>}
+    </section>
     <div className="dashboard-note"><span>✧</span><p><strong>A clear promise:</strong> Bifrost will always show you what it plans to change before anything is installed. You're in control.</p></div>
   </div>;
 }
