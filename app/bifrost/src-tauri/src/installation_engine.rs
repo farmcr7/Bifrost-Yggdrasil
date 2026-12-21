@@ -172,6 +172,7 @@ pub async fn preview_installation(
         limitations: vec![
             "This is a non-executing preview. No process is spawned and no software is installed.".into(),
             "Executable presence does not verify package availability, repository trust, permissions, or publisher identity.".into(),
+            "Declared catalogue versions are descriptive metadata; generated package-manager arguments do not pin an exact version yet.".into(),
             "Commands are represented as an executable plus argument vector; no shell command string is ever executed.".into(),
             "Execution, elevation, cancellation, logging, rollback policy, and explicit per-plan approval are not implemented yet.".into(),
         ],
