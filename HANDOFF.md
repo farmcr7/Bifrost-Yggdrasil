@@ -390,3 +390,12 @@ The main branch has not been changed by this UI milestone.
 - PR #1 remains Draft, open, and not merged. The main branch has not received this feature branch's changes.
 - Remaining release gates: complete final review of the 18-file PR diff, user-side Windows desktop runtime verification on the current head, and Linux runtime validation or an explicit initial-support limitation. CI does not substitute for those checks.
 - Installation remains preview-only: no package process runner, approval UI/command, elevation, cancellation, rollback, or post-install verification is implemented; `execution_enabled` remains false.
+
+
+## Catalogue URL validation hardening
+
+- Replaced the weak `https://` prefix check for catalogue website fields with structural parsing via the Rust `url` crate.
+- Enforces HTTPS, a host, no embedded credentials, and a 2048-character bound.
+- Added regression tests for valid HTTPS and malformed/missing-host, HTTP, non-HTTP, and credential-bearing URLs.
+- This is syntax validation only, not proof of official ownership or trusted publisher provenance.
+- New code is pending CI validation; do not claim the new tests pass until the latest head workflow completes.
