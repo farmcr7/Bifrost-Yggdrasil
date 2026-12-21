@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::{path::Path, process::Command};
+use std::process::Command;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -105,7 +105,7 @@ $result | ConvertTo-Json -Depth 5 -Compress
 #[cfg(target_os = "linux")]
 mod platform {
     use super::*;
-    use std::{fs, thread};
+    use std::{fs, path::Path, thread};
 
     pub fn discover() -> Result<SystemInfo, String> {
         let os_release = fs::read_to_string("/etc/os-release").unwrap_or_default();
