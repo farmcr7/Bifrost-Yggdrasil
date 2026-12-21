@@ -1411,3 +1411,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - The bundled starter catalogue is version-migrated only when the installed catalogue exactly matches the previous untouched one-entry starter file. Customized catalogue contents are preserved.
 - The four collection pages now load live catalogue entries and share selection state with Browse Software and My Setup. Backup and Settings remain planned/preview-only.
 - No install execution, downloading, elevation, or system mutation was introduced.
+
+
+## 16. Catalogue metadata provenance and review freshness
+
+- Catalogue package definitions may include the paired fields `metadataSource` and `metadataReviewedAt`.
+- `metadataSource` is an HTTPS publisher reference used by the metadata reviewer; `metadataReviewedAt` is a real calendar date in ISO `YYYY-MM-DD` form.
+- The fields are optional for backwards compatibility, but must either both be present or both be absent. Invalid URLs, malformed dates, and impossible calendar dates reject the package definition.
+- The UI exposes the review date and a clearly labelled publisher reference inside the progressive-disclosure technical details, not as a claim that the package manager repository is currently available.
+- A publisher reference does not prove a package-manager identifier, repository state, signature, or installability. Those require separate source-specific verification before execution is enabled.
+- The bundled starter catalogue records its current review date as 2026-12-22 and uses each publisher's official website as the reference. This is a review checkpoint, not a guarantee of current upstream state.
