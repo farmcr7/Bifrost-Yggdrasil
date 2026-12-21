@@ -1257,7 +1257,7 @@ This section records design constraints only. It does not claim that any process
 ## 22.31 Structural HTTPS URL validation
 
 - Catalogue website metadata is parsed with the Rust `url` crate rather than accepted by a string-prefix check.
-- Validation requires the parsed `https` scheme, a host, no embedded username/password credentials, and a bounded original input length.
+- Validation requires the parsed `https` scheme, a host, no embedded username/password credentials, no whitespace in the original value, and a bounded original input length. Regression cases include leading and embedded whitespace.
 - Regression tests cover a valid HTTPS URL and reject missing-host/malformed URLs, non-HTTPS schemes, and credential-bearing URLs.
 - This validates URL structure only; it does not establish that a website is official, reachable, or trusted. Catalogue provenance and publisher authenticity remain separate future trust requirements.
 - The dependency was added to the application manifest and lockfile.
