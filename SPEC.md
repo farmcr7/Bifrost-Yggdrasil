@@ -988,3 +988,8 @@ The Dashboard responsive layout now switches its system-status and quick-access 
 The Software Catalogue view now supports case-insensitive search across package name, identifier, publisher, summary, and description; category filtering; visible-result selection; and clearing the current selection. The interface displays the number of matching packages and the total catalogue size. The dependency-plan preview includes evaluated, ready, blocked, and warning counts. Changing selection or target platform/architecture invalidates the previous plan so the displayed plan cannot be mistaken for a preview of newer inputs. This remains a planning-only feature: it does not download, install, update, or modify software.
 
 Verification status: frontend production build and interactive runtime checks are pending for this change.
+
+
+## 22.5 Tauri Content Security Policy
+
+The Tauri application now defines separate production and development Content Security Policies instead of leaving CSP disabled. Both policies default to same-origin resources, allow only the Tauri IPC endpoints required by the frontend, constrain image/font/style sources, and disallow objects and external form actions. The development policy additionally allows the local Vite HTTP and WebSocket endpoint for hot-module reload. No remote script or CDN source is permitted. The policy must be exercised in both development and packaged builds; runtime compatibility is not considered verified until local Windows testing confirms the UI and Tauri IPC continue to work.
