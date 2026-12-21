@@ -16,7 +16,7 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 ## Verification status
 
 - UI changes were written to the feature branch using GitHub file updates.
-- User verification: `npm.cmd run build` passed; `cargo check` passed. After fixing the missing `Debug` derive, `cargo test` ran 14 tests: 13 passed and one failed because its assertion incorrectly excluded an independent dependency-free plugin when another dependency chain was blocked. The test expectation has been corrected; rerun `cargo test` and `cargo check`.
+- User verification: `npm.cmd run build` passed; latest `cargo test` passed all 14 tests (0 failed); latest `cargo check` passed with no warnings.
 - `npm.cmd run tauri dev` reached and started `bifrost.exe`. Confirm that the live Dashboard inventory values render correctly; successful process launch alone does not verify inventory accuracy.
 - Dependency-focused Rust tests were added in the earlier plugin work but their execution remains unverified in this environment.
 - The first local Tauri launch reached Rust compilation and exposed two errors in `plugins.rs` (duplicate-ID borrow conflict and missing `Ok(...)` around the `PluginList` return). Both have been fixed in commit `0b733ae`; a fresh local compile/test run is still required.
@@ -24,12 +24,11 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 
 ## Recommended next steps
 
-1. Pull the latest feature branch and rerun `cargo test` and `cargo check` after correcting the dependency-resolution test expectation.
-2. Confirm that the Dashboard displays real Windows system inventory and that manual refresh works.
-3. Review the UI and accessibility interactively, then fix any issues found.
-4. Expand and validate system discovery coverage across supported Windows/Linux configurations.
-5. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
-6. Keep SPEC.md synchronized with every meaningful implementation and verification result.
+1. Confirm that the Dashboard displays real Windows system inventory and that manual refresh works; review the reported values for accuracy.
+2. Review the UI and accessibility interactively, then fix any issues found.
+3. Expand and validate system discovery coverage across supported Windows/Linux configurations.
+4. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
+5. Keep SPEC.md synchronized with every meaningful implementation and verification result.
 
 ## Active development branch
 
