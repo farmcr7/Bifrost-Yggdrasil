@@ -2,6 +2,31 @@
   "schemaVersion": 1,
   "packages": [
     {
+      "id": "advanced.editor.notepadpp",
+      "name": "Notepad++",
+      "publisher": "Don Ho",
+      "summary": "A fast text and source-code editor for Windows.",
+      "category": "Advanced",
+      "description": "A free source-code editor with syntax highlighting and plugin support.",
+      "website": "https://notepad-plus-plus.org",
+      "license": "GPL-3.0-or-later",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Notepad++.Notepad++"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://notepad-plus-plus.org",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
       "id": "advanced.system.powertoys",
       "name": "Microsoft PowerToys",
       "publisher": "Microsoft",
@@ -23,30 +48,44 @@
           "packageId": "Microsoft.PowerToys"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://learn.microsoft.com/windows/powertoys",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
-      "id": "advanced.editor.notepadpp",
-      "name": "Notepad++",
-      "publisher": "Don Ho",
-      "summary": "A fast text and source-code editor for Windows.",
-      "category": "Advanced",
-      "description": "A free source-code editor with syntax highlighting and plugin support.",
-      "website": "https://notepad-plus-plus.org",
-      "license": "GPL-3.0-or-later",
+      "id": "developer.editor.vscode",
+      "name": "Visual Studio Code",
+      "publisher": "Microsoft",
+      "summary": "A source-code editor with extensions, debugging and integrated terminal.",
+      "category": "Developer",
+      "description": "A lightweight but capable editor for web, desktop, cloud and many other development workflows.",
+      "website": "https://code.visualstudio.com",
+      "license": "Microsoft software license",
       "platforms": [
-        "windows"
+        "windows",
+        "linux"
       ],
       "architectures": [
-        "x86_64"
+        "x86_64",
+        "aarch64"
       ],
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Notepad++.Notepad++"
+          "packageId": "Microsoft.VisualStudioCode"
+        },
+        {
+          "manager": "apt",
+          "packageId": "code"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "code"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://code.visualstudio.com",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "developer.git.git",
@@ -82,7 +121,9 @@
           "packageId": "git"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://git-scm.com",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "developer.github.cli",
@@ -119,7 +160,9 @@
           "packageId": "github-cli"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://cli.github.com",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "developer.github.desktop",
@@ -142,7 +185,9 @@
           "packageId": "GitHub.GitHubDesktop"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://desktop.github.com",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "developer.runtime.nodejs",
@@ -179,7 +224,9 @@
           "packageId": "nodejs"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://nodejs.org",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "developer.runtime.python",
@@ -216,40 +263,9 @@
           "packageId": "python"
         }
       ],
-      "dependencies": []
-    },
-    {
-      "id": "developer.editor.vscode",
-      "name": "Visual Studio Code",
-      "publisher": "Microsoft",
-      "summary": "A source-code editor with extensions, debugging and integrated terminal.",
-      "category": "Developer",
-      "description": "A lightweight but capable editor for web, desktop, cloud and many other development workflows.",
-      "website": "https://code.visualstudio.com",
-      "license": "Microsoft software license",
-      "platforms": [
-        "windows",
-        "linux"
-      ],
-      "architectures": [
-        "x86_64",
-        "aarch64"
-      ],
-      "installMethods": [
-        {
-          "manager": "winget",
-          "packageId": "Microsoft.VisualStudioCode"
-        },
-        {
-          "manager": "apt",
-          "packageId": "code"
-        },
-        {
-          "manager": "dnf",
-          "packageId": "code"
-        }
-      ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://www.python.org",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "essential.archive.7zip",
@@ -272,7 +288,9 @@
           "packageId": "7zip.7zip"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://www.7-zip.org",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "essential.browser.chrome",
@@ -295,7 +313,9 @@
           "packageId": "Google.Chrome"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://www.google.com/chrome",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "essential.browser.firefox",
@@ -318,7 +338,9 @@
           "packageId": "Mozilla.Firefox"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://www.mozilla.org/firefox",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "essential.media.vlc",
@@ -350,30 +372,9 @@
           "packageId": "vlc"
         }
       ],
-      "dependencies": []
-    },
-    {
-      "id": "gaming.chat.discord",
-      "name": "Discord",
-      "publisher": "Discord Inc.",
-      "summary": "Voice, video and text communication for gaming communities.",
-      "category": "Gaming",
-      "description": "Communicate with friends and communities while gaming or collaborating.",
-      "website": "https://discord.com",
-      "license": "Proprietary",
-      "platforms": [
-        "windows"
-      ],
-      "architectures": [
-        "x86_64"
-      ],
-      "installMethods": [
-        {
-          "manager": "winget",
-          "packageId": "Discord.Discord"
-        }
-      ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://www.videolan.org/vlc",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "gaming.capture.obs",
@@ -405,7 +406,34 @@
           "packageId": "obs-studio"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://obsproject.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.chat.discord",
+      "name": "Discord",
+      "publisher": "Discord Inc.",
+      "summary": "Voice, video and text communication for gaming communities.",
+      "category": "Gaming",
+      "description": "Communicate with friends and communities while gaming or collaborating.",
+      "website": "https://discord.com",
+      "license": "Proprietary",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Discord.Discord"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://discord.com",
+      "metadataReviewedAt": "2026-12-22"
     },
     {
       "id": "gaming.platform.steam",
@@ -437,7 +465,9 @@
           "packageId": "steam"
         }
       ],
-      "dependencies": []
+      "dependencies": [],
+      "metadataSource": "https://store.steampowered.com/about",
+      "metadataReviewedAt": "2026-12-22"
     }
   ]
 }
