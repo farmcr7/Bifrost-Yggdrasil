@@ -1,11 +1,12 @@
 use std::{
     collections::BTreeSet,
     fs::{self, OpenOptions},
-    io::{ErrorKind, Write},
+    io::{ErrorKind, Read, Write},
     path::Path,
     sync::{atomic::{AtomicU64, Ordering}, Mutex},
 };
 
+const MAX_STATE_FILE_BYTES: u64 = 1024 * 1024;
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(1);
 static STATE_WRITE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -13,11 +14,24 @@ static STATE_WRITE_LOCK: Mutex<()> = Mutex::new(());
 pub type Disabled = BTreeSet<String>;
 
 pub fn load(path: &Path) -> Result<Disabled, String> {
-    match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display())),
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(Disabled::new()),
-        Err(e) => Err(format!("{}: {e}", path.display())),
+    let file = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Disabled::new()),
+        Err(error) => return Err(format!("{}: {error}", path.display())),
+    };
+    let mut text = String::new();
+    file.take(MAX_STATE_FILE_BYTES + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if text.len() as u64 > MAX_STATE_FILE_BYTES {
+        return Err(format!("{}: plugin state file exceeds the 1 MiB safety limit", path.display()));
     }
+    let disabled: Disabled = serde_json::from_str(&text)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if disabled.iter().any(|id| !valid_plugin_id(id)) {
+        return Err(format!("{}: plugin state contains an invalid plugin ID", path.display()));
+    }
+    Ok(disabled)
 }
 
 fn valid_plugin_id(id: &str) -> bool {
@@ -146,6 +160,26 @@ mod tests {
         for index in 0..12 {
             assert!(disabled.contains(&format!("plugin-{index}")));
         }
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn rejects_invalid_ids_in_existing_state_file_without_rewriting_it() {
+        let path = temp("invalid-existing");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, r#"["../escape"]"#).unwrap();
+        assert!(load(&path).unwrap_err().contains("invalid plugin ID"));
+        assert!(set_enabled(&path, "valid.plugin", false).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), r#"["../escape"]"#);
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn rejects_oversized_plugin_state_files() {
+        let path = temp("oversized-state");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, vec![b' '; (MAX_STATE_FILE_BYTES + 1) as usize]).unwrap();
+        assert!(load(&path).unwrap_err().contains("1 MiB safety limit"));
         let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 
