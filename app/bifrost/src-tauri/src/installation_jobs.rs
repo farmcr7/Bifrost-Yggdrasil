@@ -372,6 +372,13 @@ fn validate_store(store: &JobStoreFile) -> Result<(), String> {
 }
 
 fn validate_event_history(job: &InstallationJob) -> Result<(), String> {
+    if job.updated_at_unix_ms < job.created_at_unix_ms {
+        return Err(format!("Installation job {} update time predates its creation", job.id));
+    }
+    if job.events.last().map(|event| event.timestamp_unix_ms) != Some(job.updated_at_unix_ms) {
+        return Err(format!("Installation job {} update time does not match its latest event", job.id));
+    }
+
     let mut previous_status = None;
     let mut previous_timestamp = None;
 
@@ -481,6 +488,30 @@ mod tests {
 
     fn create(store: &JobStore) -> InstallationJob {
         store.create_draft("windows", "x86_64", &["git".into(), "node".into()], &snapshot("baseline")).unwrap()
+    }
+
+    #[test]
+    fn rejects_job_update_time_that_does_not_match_latest_event() {
+        let (path, store) = store("event-update-time");
+        create(&store);
+        let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(
+            data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1
+        );
+        fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+
+        assert!(JobStore::new(path).list().is_err());
+    }
+
+    #[test]
+    fn rejects_update_time_before_creation_time() {
+        let (path, store) = store("update-before-create");
+        create(&store);
+        let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(0);
+        fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
+
+        assert!(JobStore::new(path).list().is_err());
     }
 
     #[test]
