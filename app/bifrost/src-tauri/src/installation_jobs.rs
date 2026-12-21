@@ -3,7 +3,7 @@ use std::{
     collections::BTreeSet,
     fs,
     io::ErrorKind,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -98,6 +98,7 @@ impl JobStore {
         target_platform: &str,
         target_architecture: &str,
         selected_package_ids: &[String],
+        preview_fingerprint: &str,
     ) -> Result<InstallationJob, String> {
         validate_text(target_platform, "target platform")?;
         validate_text(target_architecture, "target architecture")?;
@@ -117,7 +118,10 @@ impl JobStore {
         let id = format!("job-{now}-{}-{sequence}", std::process::id());
         let mut packages = selected_package_ids.to_vec();
         packages.sort();
-        let digest = plan_digest(target_platform, target_architecture, &packages);
+        if preview_fingerprint.len() != 16 || !preview_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err("Invalid preview fingerprint".into());
+        }
+        let digest = plan_digest(target_platform, target_architecture, &packages, preview_fingerprint);
         let event = JobEvent {
             timestamp_unix_ms: now,
             from: None,
@@ -231,7 +235,16 @@ fn now_ms() -> Result<u128, String> {
         .map_err(|error| error.to_string())
 }
 
-fn plan_digest(platform: &str, architecture: &str, packages: &[String]) -> String {
+pub fn fingerprint_snapshot(snapshot: &[u8]) -> String {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for byte in snapshot {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{hash:016x}")
+}
+
+fn plan_digest(platform: &str, architecture: &str, packages: &[String], preview_fingerprint: &str) -> String {
     // Stable FNV-1a digest for accidental/stale-plan detection, not a cryptographic signature.
     let mut hash: u64 = 0xcbf29ce484222325;
     for byte in platform.bytes()
@@ -239,16 +252,12 @@ fn plan_digest(platform: &str, architecture: &str, packages: &[String]) -> Strin
         .chain(architecture.bytes())
         .chain([0])
         .chain(packages.iter().flat_map(|package| package.bytes().chain([0])))
+        .chain(preview_fingerprint.bytes())
     {
         hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x100000001b3);
     }
     format!("{hash:016x}")
-}
-
-#[allow(dead_code)]
-fn _path_is_absolute(path: &Path) -> bool {
-    path.is_absolute()
 }
 
 #[cfg(test)]
@@ -265,7 +274,7 @@ mod tests {
     }
 
     fn create(store: &JobStore) -> InstallationJob {
-        store.create_draft("windows", "x86_64", &["git".into(), "node".into()]).unwrap()
+        store.create_draft("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef").unwrap()
     }
 
     #[test]
@@ -283,8 +292,8 @@ mod tests {
     #[test]
     fn rejects_empty_and_duplicate_package_selections() {
         let (_, store) = store("selection");
-        assert!(store.create_draft("windows", "x86_64", &[]).is_err());
-        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()]).is_err());
+        assert!(store.create_draft("windows", "x86_64", &[], "0123456789abcdef").is_err());
+        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()], "0123456789abcdef").is_err());
     }
 
     #[test]
@@ -336,8 +345,8 @@ mod tests {
 
     #[test]
     fn plan_digest_is_order_independent_for_package_selection() {
-        let first = plan_digest("windows", "x86_64", &["git".into(), "node".into()]);
-        let second = plan_digest("windows", "x86_64", &["git".into(), "node".into()]);
+        let first = plan_digest("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef");
+        let second = plan_digest("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef");
         assert_eq!(first, second);
     }
 }
