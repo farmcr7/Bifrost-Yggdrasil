@@ -353,7 +353,7 @@ mod tests {
     }
 
     #[test]
-    fn invalid_preview_fingerprints_are_rejected() {
+    fn oversized_preview_snapshots_are_rejected() {
         let (_, store) = store("fingerprint");
         assert!(store.create_draft("windows", "x86_64", &["git".into()], &"x".repeat(MAX_PREVIEW_SNAPSHOT_BYTES + 1)).is_err());
     }
