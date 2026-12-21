@@ -1078,3 +1078,8 @@ Windows CI caught a platform-specific compile error in PATH extension formatting
 - On both platforms, the workflow completed Rust formatting, Rust tests, `cargo check`, frontend dependency installation (`npm ci`), and frontend production build.
 - This confirms CI compilation/tests/build for this exact commit on the two hosted runner environments. It does not replace manual Windows application runtime verification, Linux runtime testing on real distributions, or broader hardware coverage.
 - Pull request #1 remains draft and unmerged; do not merge until the remaining runtime and code-review gates are satisfied.
+
+
+### 22.16 Package-manager executable path resolution
+
+Package-manager discovery now retains the canonicalized filesystem path of each executable found through PATH instead of returning only the bare command name. Unavailable managers retain their display command name but remain marked unavailable. Discovery remains read-only and does not execute the manager. A resolved path is not a trust verdict: any future process runner must revalidate the executable immediately before launch and apply an explicit trust/publisher policy. A regression test verifies that successful discovery returns an absolute canonical path. CI validation for this change is pending.
