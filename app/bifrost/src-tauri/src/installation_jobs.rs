@@ -119,6 +119,15 @@ impl JobStore {
             }
         }
 
+        let preview: crate::installation_engine::InstallationPreview = serde_json::from_str(preview_snapshot)
+            .map_err(|error| format!("Invalid installation preview snapshot: {error}"))?;
+        if preview.target_platform != target_platform
+            || preview.target_architecture != target_architecture
+            || preview.execution_enabled
+        {
+            return Err("Installation preview snapshot target or execution safety flag is invalid".into());
+        }
+
         let now = now_ms()?;
         let sequence = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let id = format!("job-{now}-{}-{sequence}", std::process::id());
@@ -339,8 +348,21 @@ mod tests {
         (path.clone(), JobStore::new(path))
     }
 
+    fn snapshot(note: &str) -> String {
+        serde_json::to_string(&crate::installation_engine::InstallationPreview {
+            target_platform: "windows".into(),
+            target_architecture: "x86_64".into(),
+            install_order: vec!["git".into(), "node".into()],
+            steps: Vec::new(),
+            blocked_packages: Vec::new(),
+            warnings: vec![note.into()],
+            limitations: Vec::new(),
+            execution_enabled: false,
+        }).unwrap()
+    }
+
     fn create(store: &JobStore) -> InstallationJob {
-        store.create_draft("windows", "x86_64", &["git".into(), "node".into()], "{\"preview\":true}").unwrap()
+        store.create_draft("windows", "x86_64", &["git".into(), "node".into()], &snapshot("baseline")).unwrap()
     }
 
     #[test]
