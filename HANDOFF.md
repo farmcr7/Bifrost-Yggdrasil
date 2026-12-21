@@ -99,6 +99,6 @@ The main branch has not been changed by this UI milestone.
 - Added a visible System Analysis summary row with separate critical, warning, and information counts plus the baseline readiness state.
 - Kept detailed finding cards and discovery limitations in an expandable region to reduce the default Dashboard density.
 - Moved Package Managers into a dedicated full-width Dashboard panel so it is not hidden below the system inventory. It displays the detected count, platform/architecture, executable names, availability, and expandable limitations.
-- Added a Rust formatting workflow that runs `cargo fmt --all` on development-branch Rust changes and pushes a formatting-only commit when required.
-- The Bifrost CI workflow is expected to validate `cargo fmt --check`, `cargo test --locked`, `cargo check --locked`, and `npm ci && npm run build` on Windows and Linux.
+- Updated Bifrost CI to run `cargo fmt --all` in its isolated checkout before `cargo test --locked`, `cargo check --locked`, and `npm ci && npm run build` on Windows and Linux.
+- CI formatting does not update the remote branch; run `cargo fmt` locally to persist formatting in the working tree.
 - Current verification is pending: the formatting and CI runs have been queued, not yet confirmed successful. The Windows UI must still be rebuilt and inspected locally after pulling these changes.
