@@ -76,6 +76,7 @@ type AnalysisFinding = { id: string; severity: string; title: string; message: s
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
 type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
 type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[] }[]; warnings: string[]; errors: string[] };
+type PackageManagerReport = { platform: string; architecture: string; managers: { id: string; name: string; available: boolean; executable: string; note: string }[]; limitations: string[] };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
 let cachedSystemScanError: string | null = null;
 let systemScanInFlight: Promise<SystemSnapshot> | null = null;
@@ -158,6 +159,16 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
   const [systemError, setSystemError] = useState("");
   const [scanning, setScanning] = useState(false);
   const [scanSlow, setScanSlow] = useState(false);
+  const [managerReport, setManagerReport] = useState<PackageManagerReport | null>(null);
+  const [managerError, setManagerError] = useState("");
+  const [managerLoading, setManagerLoading] = useState(false);
+  const detectManagers = useCallback(async () => {
+    setManagerLoading(true); setManagerError("");
+    try { setManagerReport(await invoke<PackageManagerReport>("detect_package_managers")); }
+    catch (reason) { setManagerError(String(reason)); }
+    finally { setManagerLoading(false); }
+  }, []);
+  useEffect(() => { void detectManagers(); }, [detectManagers]);
   const scanSystem = useCallback(async (force = false) => {
     if (systemScanInFlight) {
       setScanning(true);
@@ -211,6 +222,13 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           {analysis?.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
 
         </>}
+        <div className="manager-panel">
+          <div className="manager-panel-heading"><div><span className="eyebrow">PACKAGE SOURCES</span><strong>Package managers</strong></div><button className="text-button" onClick={() => void detectManagers()} disabled={managerLoading}>{managerLoading ? "Checking…" : "↻ Check"}</button></div>
+          {managerError ? <p className="system-note">Detection failed: {managerError}</p> : managerLoading && !managerReport ? <p className="system-note">Checking executable availability…</p> : managerReport ? <>
+            <div className="manager-list">{managerReport.managers.map((manager) => <div className="manager-row" key={manager.id}><span className={manager.available ? "manager-indicator available" : "manager-indicator"} /><strong>{manager.name}</strong><span>{manager.available ? "Available" : "Not found"}</span></div>)}</div>
+            {managerReport.limitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
+          </> : <p className="system-note">Package manager availability has not been checked.</p>}
+        </div>
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
