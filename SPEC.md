@@ -1069,3 +1069,12 @@ Windows CI caught a platform-specific compile error in PATH extension formatting
 - Removed the unrelated stale host-status fragment from Catalogue and replaced `replaceAll` with ES2020-compatible regular-expression replacement in the installer UI.
 - Windows job was still running when the Linux failure was inspected; no Windows result is inferred from that run.
 - The frontend correction is committed in `94e1765a3c2ebc77ceeff14fbdd019683dfd766c`. Fresh CI must verify both operating systems before the frontend is considered validated.
+
+
+### 22.15 Cross-platform CI verification — successful
+
+- GitHub Actions run `50912091706` completed with overall conclusion `success` on commit `311285f2f4059f4a29d8b5aa0ebe182a3546ac66`.
+- Both `ubuntu-latest` and `windows-latest` jobs completed successfully.
+- On both platforms, the workflow completed Rust formatting, Rust tests, `cargo check`, frontend dependency installation (`npm ci`), and frontend production build.
+- This confirms CI compilation/tests/build for this exact commit on the two hosted runner environments. It does not replace manual Windows application runtime verification, Linux runtime testing on real distributions, or broader hardware coverage.
+- Pull request #1 remains draft and unmerged; do not merge until the remaining runtime and code-review gates are satisfied.
