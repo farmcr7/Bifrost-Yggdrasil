@@ -4,7 +4,7 @@ import "./App.css";
 
 type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installer" | "backup" | "plugins" | "settings";
 type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
-type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string };
+type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
 type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
 type StorageInfo = { name: string; totalBytes: number; freeBytes: number };
 type SystemInfo = {
@@ -75,6 +75,7 @@ const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: 
 type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
 type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
+type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[] }[]; warnings: string[]; errors: string[] };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
 let cachedSystemScanError: string | null = null;
 let systemScanInFlight: Promise<SystemSnapshot> | null = null;
@@ -142,7 +143,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -214,6 +215,78 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
     <div className="dashboard-note"><span>✧</span><p><strong>A clear promise:</strong> Bifrost will always show you what it plans to change before anything is installed. You're in control.</p></div>
+  </div>;
+}
+
+
+function Catalogue() {
+  const [list, setList] = useState<PluginList | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [targetPlatform, setTargetPlatform] = useState("windows");
+  const [targetArchitecture, setTargetArchitecture] = useState("x86_64");
+  const [plan, setPlan] = useState<PackagePlan | null>(null);
+  const [planning, setPlanning] = useState(false);
+
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const result = await invoke<PluginList>("list_plugins");
+      setList(result);
+      setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
+      setPlan(null);
+    } catch (reason) { setError(String(reason)); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const toggle = (id: string) => {
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].sort());
+    setPlan(null);
+  };
+
+  const createPlan = async () => {
+    setPlanning(true); setError("");
+    try {
+      const result = await invoke<PackagePlan>("resolve_package_plan", {
+        selectedIds: selected,
+        targetPlatform,
+        targetArchitecture,
+      });
+      setPlan(result);
+    } catch (reason) { setError(String(reason)); }
+    finally { setPlanning(false); }
+  };
+
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> SOFTWARE MANAGEMENT</div><h1>Software Catalogue</h1><p>Browse validated software metadata and build a dependency-aware plan before any installation exists.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh catalogue"}</button></div>
+    <div className="catalogue-toolbar">
+      <div><span className="eyebrow">TARGET SYSTEM</span><div className="catalogue-targets">
+        <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
+        <label>Architecture<select value={targetArchitecture} onChange={(event) => { setTargetArchitecture(event.target.value); setPlan(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label>
+      </div></div>
+      <div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Resolving…" : "Build installation plan →"}</button></div>
+    </div>
+    {error && <div className="error-box" role="alert">{error}</div>}
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading trusted plugin catalogue metadata.</p></div> : !list?.catalogue.length ? <div className="empty-state"><span>▦</span><h3>No catalogue packages available</h3><p>Add a valid catalogue package through an enabled plugin, then refresh this page.</p></div> : <div className="catalogue-grid">{list.catalogue.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
+      <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Select package</span></label>
+      <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
+      {entry.description && <p className="catalogue-description">{entry.description}</p>}
+      <div className="catalogue-meta">{entry.publisher}{entry.version ? " · v" + entry.version : " · Version not declared"}</div>
+      <div className="catalogue-meta">{entry.platforms?.length ? entry.platforms.join(" / ") : "All supported platforms"} · {entry.architectures?.length ? entry.architectures.join(" / ") : "All supported architectures"}</div>
+      <div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation source mapped yet"}</div>
+      {!!entry.dependencies?.length && <div className="catalogue-meta">{entry.dependencies.length} declared dependencies</div>}
+    </article>)}</div>}
+    {plan && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">DEPENDENCY RESOLUTION</span><h2>Installation plan preview</h2></div><span className="muted-label">{plan.targetPlatform} · {plan.targetArchitecture}</span></div>
+      <p className="package-plan-note">This is a plan only. Bifrost has not downloaded, installed, or modified anything.</p>
+      {plan.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{plan.installOrder.join("  →  ")}</p></div>}
+      <div className="package-plan-items">{plan.items.map((item) => <article className="package-plan-item" key={item.id}><div><strong>{item.name}</strong><small>{item.id}{item.version ? " · v" + item.version : ""}</small></div><span className={item.status === "ready" ? "state-chip enabled" : "state-chip"}>{item.status}</span>{item.reasons.map((reason) => <p className="package-reason" key={reason}>{reason}</p>)}</article>)}</div>
+      {!!plan.warnings.length && <div className="package-warning"><strong>Optional dependency notes</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
+      {!!plan.errors.length && <div className="error-box">{plan.errors.map((item) => <p key={item}>{item}</p>)}</div>}
+    </section>}
+    {!!list?.errors.length && <div className="error-box"><strong>Catalogue diagnostics</strong>{list.errors.map((item, index) => <p key={index}>{item}</p>)}</div>}
   </div>;
 }
 
