@@ -61,6 +61,7 @@ pub struct PluginList {
     errors: Vec<String>,
 }
 
+#[derive(Debug)]
 struct DiscoveredPlugin {
     summary: PluginSummary,
     catalogue_files: Vec<String>,
