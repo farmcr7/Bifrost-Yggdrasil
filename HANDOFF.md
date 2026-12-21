@@ -180,3 +180,12 @@ The main branch has not been changed by this UI milestone.
 - Does not expose an execution button; backend response remains `executionEnabled=false`.
 - Added compact command-preview styling in `App.css`.
 - UI build and runtime verification pending latest CI.
+
+
+## Installation preview diagnostics and host targeting
+
+- Installer initial target is now populated from `detect_package_managers`, avoiding a hard-coded Windows x86_64 default.
+- Preview response now includes resolver warnings and per-package resolver reasons.
+- Packages rejected by the resolver now appear as explicit `blocked_by_plan` steps rather than disappearing from the step list.
+- UI renders resolver warnings and package-specific block reasons for diagnosis.
+- No execution capability was added. CI and local runtime verification are pending.
