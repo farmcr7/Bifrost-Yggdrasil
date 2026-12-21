@@ -11,6 +11,7 @@ use std::{
 const STORE_SCHEMA_VERSION: u32 = 1;
 const MAX_STORED_JOBS: usize = 100;
 const MAX_EVENTS_PER_JOB: usize = 200;
+const MAX_PREVIEW_SNAPSHOT_BYTES: usize = 64 * 1024;
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static STORE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -68,6 +69,7 @@ pub struct InstallationJob {
     pub target_architecture: String,
     pub selected_package_ids: Vec<String>,
     pub plan_digest: String,
+    pub preview_snapshot: String,
     pub status: JobStatus,
     pub attempt: u32,
     pub events: Vec<JobEvent>,
@@ -100,7 +102,7 @@ impl JobStore {
         target_platform: &str,
         target_architecture: &str,
         selected_package_ids: &[String],
-        preview_fingerprint: &str,
+        preview_snapshot: &str,
     ) -> Result<InstallationJob, String> {
         let _guard = STORE_LOCK.lock().map_err(|_| "Installation job store lock is poisoned".to_string())?;
         validate_text(target_platform, "target platform")?;
@@ -121,10 +123,11 @@ impl JobStore {
         let id = format!("job-{now}-{}-{sequence}", std::process::id());
         let mut packages = selected_package_ids.to_vec();
         packages.sort();
-        if preview_fingerprint.len() != 16 || !preview_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            return Err("Invalid preview fingerprint".into());
+        if preview_snapshot.len() > MAX_PREVIEW_SNAPSHOT_BYTES {
+            return Err("Installation preview snapshot exceeds the 64 KiB storage limit".into());
         }
-        let digest = plan_digest(target_platform, target_architecture, &packages, preview_fingerprint);
+        let preview_fingerprint = fingerprint_snapshot(preview_snapshot.as_bytes());
+        let digest = plan_digest(target_platform, target_architecture, &packages, &preview_fingerprint);
         let event = JobEvent {
             timestamp_unix_ms: now,
             from: None,
@@ -139,6 +142,7 @@ impl JobStore {
             target_architecture: target_architecture.into(),
             selected_package_ids: packages,
             plan_digest: digest,
+            preview_snapshot: preview_snapshot.into(),
             status: JobStatus::Draft,
             attempt: 0,
             events: vec![event],
@@ -278,7 +282,7 @@ mod tests {
     }
 
     fn create(store: &JobStore) -> InstallationJob {
-        store.create_draft("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef").unwrap()
+        store.create_draft("windows", "x86_64", &["git".into(), "node".into()], "{\"preview\":true}").unwrap()
     }
 
     #[test]
@@ -291,13 +295,14 @@ mod tests {
         assert_eq!(loaded[0].status, JobStatus::Draft);
         assert_eq!(loaded[0].selected_package_ids, vec!["git", "node"]);
         assert_eq!(loaded[0].events.len(), 1);
+        assert_eq!(loaded[0].preview_snapshot, "{\"preview\":true}");
     }
 
     #[test]
     fn rejects_empty_and_duplicate_package_selections() {
         let (_, store) = store("selection");
-        assert!(store.create_draft("windows", "x86_64", &[], "0123456789abcdef").is_err());
-        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()], "0123456789abcdef").is_err());
+        assert!(store.create_draft("windows", "x86_64", &[], "{\"preview\":true}").is_err());
+        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()], "{\"preview\":true}").is_err());
     }
 
     #[test]
@@ -350,7 +355,7 @@ mod tests {
     #[test]
     fn invalid_preview_fingerprints_are_rejected() {
         let (_, store) = store("fingerprint");
-        assert!(store.create_draft("windows", "x86_64", &["git".into()], "not-a-digest").is_err());
+        assert!(store.create_draft("windows", "x86_64", &["git".into()], &"x".repeat(MAX_PREVIEW_SNAPSHOT_BYTES + 1)).is_err());
     }
 
     #[test]
