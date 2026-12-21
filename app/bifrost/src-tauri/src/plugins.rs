@@ -15,6 +15,46 @@ const MAX_PLUGIN_MANIFEST_BYTES: u64 = 256 * 1024;
 const MAX_PLUGIN_DEPENDENCIES: usize = 128;
 const MAX_CATALOGUE_FILES_PER_PLUGIN: usize = 1;
 
+const BUILTIN_EXAMPLE_MANIFEST: &str =
+    include_str!("../../../../examples/plugins/example/plugin.json");
+const BUILTIN_EXAMPLE_CATALOGUE: &str =
+    include_str!("../../../../examples/plugins/example/catalogue/packages.json");
+
+/// Installs the repository-shipped, data-only example catalogue into the user's
+/// plugin directory on first use. Existing plugin directories are never modified.
+pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
+    if !directory.exists() {
+        fs::create_dir_all(directory).map_err(|error| {
+            format!("Could not create plugin directory {}: {error}", directory.display())
+        })?;
+    }
+    let metadata = fs::symlink_metadata(directory).map_err(|error| error.to_string())?;
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err("Plugin root must be a real directory; symbolic links are not permitted".into());
+    }
+
+    let plugin_directory = directory.join("example");
+    match fs::create_dir(&plugin_directory) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
+        Err(error) => return Err(format!("Could not create built-in example plugin: {error}")),
+    }
+
+    let catalogue_directory = plugin_directory.join("catalogue");
+    fs::create_dir(&catalogue_directory)
+        .map_err(|error| format!("Could not create built-in catalogue directory: {error}"))?;
+
+    fs::write(plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST)
+        .map_err(|error| format!("Could not write built-in plugin manifest: {error}"))?;
+    fs::write(
+        catalogue_directory.join("packages.json"),
+        BUILTIN_EXAMPLE_CATALOGUE,
+    )
+    .map_err(|error| format!("Could not write built-in example catalogue: {error}"))?;
+
+    Ok(())
+}
+
 fn read_bounded_plugin_text(root: &Path, path: &Path, limit: u64) -> Result<String, String> {
     let metadata = fs::symlink_metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
     if metadata.file_type().is_symlink() || !metadata.is_file() {
@@ -457,6 +497,42 @@ mod tests {
         assert!(result.errors.iter().any(|error| error.contains("escapes the plugin directory") || error.contains("symbolic links")));
         assert!(result.plugins.is_empty());
         let _ = fs::remove_dir_all(root);
+    }
+
+
+    #[test]
+    fn seeds_builtin_example_catalogue_without_overwriting_existing_plugin() {
+        let root = std::env::temp_dir().join(format!("bifrost-builtin-seed-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        seed_builtin_example_plugin(&root).unwrap();
+        let manifest = fs::read_to_string(root.join("example/plugin.json")).unwrap();
+        assert!(manifest.contains("\\"id\\": \\"example\\""));
+        let catalogue = fs::read_to_string(root.join("example/catalogue/packages.json")).unwrap();
+        assert!(catalogue.contains("developer.git.git"));
+
+        fs::write(root.join("example/plugin.json"), "user-owned").unwrap();
+        seed_builtin_example_plugin(&root).unwrap();
+        assert_eq!(
+            fs::read_to_string(root.join("example/plugin.json")).unwrap(),
+            "user-owned"
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_to_seed_through_a_symlinked_plugin_root() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("bifrost-builtin-root-{}", std::process::id()));
+        let outside = root.with_extension("outside");
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).unwrap();
+        symlink(&outside, &root).unwrap();
+        assert!(seed_builtin_example_plugin(&root).is_err());
+        assert!(!outside.join("example").exists());
+        let _ = fs::remove_file(&root);
+        let _ = fs::remove_dir_all(outside);
     }
 
     #[test]
