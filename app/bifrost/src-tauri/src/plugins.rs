@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 #[derive(Debug, Deserialize)]
@@ -64,6 +64,7 @@ pub struct PluginList {
 struct DiscoveredPlugin {
     summary: PluginSummary,
     catalogue_files: Vec<String>,
+    directory: PathBuf,
 }
 
 fn valid_plugin_id(id: &str) -> bool {
@@ -129,6 +130,7 @@ fn parse_manifest(text: &str, app_version: &str) -> Result<DiscoveredPlugin, Str
             dependencies,
         },
         catalogue_files: manifest.catalogue_files,
+        directory: PathBuf::new(),
     })
 }
 
@@ -312,6 +314,7 @@ pub fn discover_plugins(
         {
             Ok(mut plugin) => {
                 plugin.summary.enabled = !disabled.contains(&plugin.summary.id);
+                plugin.directory = entry.path();
                 plugins.push(plugin);
             }
             Err(error) => errors.push(format!("{}: {error}", path.display())),
@@ -325,7 +328,7 @@ pub fn discover_plugins(
         if loadable.contains(&plugin.summary.id) {
             // Duplicate IDs are excluded from load_order, so only unique plugin IDs contribute.
             match catalogue::read_plugin_catalogue(
-                &directory.join(&plugin.summary.id),
+                &plugin.directory,
                 &plugin.catalogue_files,
                 &plugin.summary.id,
             ) {
@@ -357,6 +360,7 @@ mod tests {
                 }).collect(),
             },
             catalogue_files: vec![],
+            directory: PathBuf::new(),
         }
     }
 
