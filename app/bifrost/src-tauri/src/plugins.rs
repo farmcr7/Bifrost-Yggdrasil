@@ -6,8 +6,26 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::Read,
     path::{Path, PathBuf},
 };
+
+const MAX_PLUGIN_DIRECTORIES: usize = 256;
+const MAX_PLUGIN_MANIFEST_BYTES: u64 = 256 * 1024;
+const MAX_PLUGIN_DEPENDENCIES: usize = 128;
+const MAX_CATALOGUE_FILES_PER_PLUGIN: usize = 1;
+
+fn read_bounded_text(path: &Path, limit: u64) -> Result<String, String> {
+    let file = fs::File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let mut text = String::new();
+    file.take(limit + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| format!("{}: {error}", path.display()))?;
+    if text.len() as u64 > limit {
+        return Err(format!("{}: file exceeds the {} byte safety limit", path.display(), limit));
+    }
+    Ok(text)
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,6 +101,12 @@ fn parse_manifest(text: &str, app_version: &str) -> Result<DiscoveredPlugin, Str
     let manifest: PluginManifest = serde_json::from_str(text).map_err(|e| e.to_string())?;
     if manifest.schema_version != 1 {
         return Err(format!("Unsupported manifest schema: {}", manifest.schema_version));
+    }
+    if manifest.dependencies.len() > MAX_PLUGIN_DEPENDENCIES {
+        return Err(format!("Plugin declares more than {MAX_PLUGIN_DEPENDENCIES} dependencies"));
+    }
+    if manifest.catalogue_files.len() > MAX_CATALOGUE_FILES_PER_PLUGIN {
+        return Err(format!("Plugin may declare at most {MAX_CATALOGUE_FILES_PER_PLUGIN} catalogue file"));
     }
     if !valid_plugin_id(&manifest.id) {
         return Err("Plugin ID must be dot-separated lowercase ASCII identifiers".into());
@@ -298,6 +322,9 @@ pub fn discover_plugins(
     let mut plugins = Vec::new();
     let mut errors = Vec::new();
     let mut directories = entries.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+    if directories.len() > MAX_PLUGIN_DIRECTORIES {
+        return Err(format!("Plugin directory exceeds the {MAX_PLUGIN_DIRECTORIES} entry safety limit"));
+    }
     directories.sort_by_key(|entry| entry.file_name());
 
     for entry in directories {
@@ -310,8 +337,7 @@ pub fn discover_plugins(
             }
         }
         let path = entry.path().join("plugin.json");
-        match fs::read_to_string(&path)
-            .map_err(|e| e.to_string())
+        match read_bounded_text(&path, MAX_PLUGIN_MANIFEST_BYTES)
             .and_then(|text| parse_manifest(&text, app_version))
         {
             Ok(mut plugin) => {
@@ -364,6 +390,25 @@ mod tests {
             catalogue_files: vec![],
             directory: PathBuf::new(),
         }
+    }
+
+    #[test]
+    fn rejects_oversized_plugin_manifests() {
+        let root = env::temp_dir().join(format!("bifrost-plugin-manifest-limit-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("plugin")).unwrap();
+        fs::write(root.join("plugin/plugin.json"), vec![b' '; (MAX_PLUGIN_MANIFEST_BYTES + 1) as usize]).unwrap();
+        let result = discover_plugins(&root, "0.1.0", &Disabled::new()).unwrap();
+        assert!(result.errors.iter().any(|error| error.contains("safety limit")));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn rejects_manifests_with_too_many_dependencies_or_catalogue_files() {
+        let manifest = format!(r#"{{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":[],"dependencies":[{}]}}"#, vec![r#"{"id":"base","version":"*"}"#; MAX_PLUGIN_DEPENDENCIES + 1].join(","));
+        assert!(parse_manifest(&manifest, "0.1.0").unwrap_err().contains("dependencies"));
+        let manifest = r#"{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":["catalogue/packages.json","catalogue/packages.json"]}"#;
+        assert!(parse_manifest(manifest, "0.1.0").unwrap_err().contains("catalogue file"));
     }
 
     #[test]
