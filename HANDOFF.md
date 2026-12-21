@@ -419,3 +419,11 @@ The main branch has not been changed by this UI milestone.
 - This matches the write path, which updates the job timestamp whenever it appends an event, and prevents internally inconsistent histories from being accepted.
 - Added regression tests for mismatched latest-event timestamps and update times preceding creation.
 - Validation is structural integrity checking only; local JSON remains editable by the local account and the FNV digest is not a cryptographic integrity mechanism.
+
+
+### Monotonic installation event timestamps
+
+- Job transition events now use the greater of the current system timestamp and the previous retained event timestamp.
+- This prevents a local wall-clock adjustment backwards from causing a valid transition to make the persisted event history fail chronological validation.
+- Added a deterministic unit test for forward, equal/backward clock cases.
+- This is ordering protection, not a trusted time source.
