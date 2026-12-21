@@ -510,7 +510,7 @@ pub fn resolve_package_plan(
         if !included.insert(id.clone()) {
             continue;
         }
-        let entry = by_id[id.as_str()];
+        let entry = *by_id.get(id.as_str()).expect("included package must exist in catalogue");
         if !entry.platforms.is_empty() && !entry.platforms.contains(&platform) {
             reasons.entry(id.clone()).or_default().push(format!(
                 "Package does not support target platform '{platform}'"
@@ -669,7 +669,7 @@ pub fn resolve_package_plan(
     let mut item_ids = included.into_iter().collect::<Vec<_>>();
     item_ids.sort();
     let items = item_ids.into_iter().map(|id| {
-        let entry = by_id[id.as_str()];
+        let entry = *by_id.get(id.as_str()).expect("planned package must exist in catalogue");
         let item_reasons = reasons.remove(&id).unwrap_or_default();
         PackagePlanItem {
             id,
