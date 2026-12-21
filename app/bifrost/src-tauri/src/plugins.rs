@@ -16,6 +16,10 @@ const MAX_PLUGIN_DEPENDENCIES: usize = 128;
 const MAX_CATALOGUE_FILES_PER_PLUGIN: usize = 1;
 
 fn read_bounded_plugin_text(root: &Path, path: &Path, limit: u64) -> Result<String, String> {
+    let metadata = fs::symlink_metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
+        return Err(format!("{}: symbolic links and non-regular manifest files are not permitted", path.display()));
+    }
     let canonical_root = root.canonicalize().map_err(|error| format!("{}: {error}", root.display()))?;
     let canonical_path = path.canonicalize().map_err(|error| format!("{}: {error}", path.display()))?;
     if !canonical_path.starts_with(&canonical_root) {
@@ -414,6 +418,24 @@ mod tests {
         assert!(parse_manifest(&manifest, "0.1.0").unwrap_err().contains("dependencies"));
         let manifest = r#"{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":["catalogue/packages.json","catalogue/packages.json"]}"#;
         assert!(parse_manifest(manifest, "0.1.0").unwrap_err().contains("catalogue file"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_plugin_manifest_symlink_even_when_target_is_inside_plugin_directory() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("bifrost-plugin-internal-symlink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_dir = root.join("plugins/addon");
+        fs::create_dir_all(&plugin_dir).unwrap();
+        fs::write(
+            plugin_dir.join("manifest.json"),
+            r#"{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":[]}"#,
+        ).unwrap();
+        symlink(plugin_dir.join("manifest.json"), plugin_dir.join("plugin.json")).unwrap();
+        let result = discover_plugins(&root.join("plugins"), "0.1.0", &Disabled::new()).unwrap();
+        assert!(result.errors.iter().any(|error| error.contains("symbolic links")), "{:?}", result.errors);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[cfg(unix)]
