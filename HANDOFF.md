@@ -140,3 +140,12 @@ The main branch has not been changed by this UI milestone.
 - Frontend PackagePlan type now includes installMethods and displays source manager/package IDs.
 - CI now runs for main pushes and pull-request changes, avoiding redundant feature-branch push runs during PR verification.
 - Latest branch commits have not yet completed CI or local GUI verification.
+
+
+## CI-discovered Dashboard JSX correction
+
+- Inspected the Linux CI job logs: Rust tests passed, `cargo check` passed, and `npm ci` completed with zero reported vulnerabilities.
+- The frontend build failed because the Dashboard System Status panel's outer JSX fragment was missing its closing tag.
+- Added the missing fragment close in `app/bifrost/src/App.tsx`; this is a syntax-only correction and does not alter runtime behavior.
+- Recorded the failure and correction in SPEC.md Section 22.8.
+- The next PR CI run must confirm the frontend build and Windows/Linux jobs. No local Windows GUI verification has been performed by the remote GitHub workflow.
