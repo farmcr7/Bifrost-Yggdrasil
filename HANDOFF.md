@@ -16,20 +16,20 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 ## Verification status
 
 - UI changes were written to the feature branch using GitHub file updates.
-- No local TypeScript production build, Rust compilation, automated test run, or interactive desktop verification has yet been performed for the current system-discovery integration.
+- User verification: `npm.cmd run build` passed; `cargo check` passed with an unused-import warning; `cargo test` initially failed to compile because `DiscoveredPlugin` lacked `Debug` for `unwrap_err`. The derive fix and Windows/Linux import cleanup have now been committed; rerun `cargo test` and `cargo check`.
+- `npm.cmd run tauri dev` reached and started `bifrost.exe`. Confirm that the live Dashboard inventory values render correctly; successful process launch alone does not verify inventory accuracy.
 - Dependency-focused Rust tests were added in the earlier plugin work but their execution remains unverified in this environment.
 - The first local Tauri launch reached Rust compilation and exposed two errors in `plugins.rs` (duplicate-ID borrow conflict and missing `Ok(...)` around the `PluginList` return). Both have been fixed in commit `0b733ae`; a fresh local compile/test run is still required.
 - Do not interpret successful GitHub file updates as evidence that the project compiles or passes tests.
 
 ## Recommended next steps
 
-1. Pull the feature branch locally and run the frontend production build.
-2. Run Rust tests and compilation checks; fix any compile or type errors before expanding functionality.
-3. Launch the Tauri app and review the new navigation, layout, and plugin view interactively.
-4. Refine the interface based on actual desktop rendering and accessibility checks.
-5. Pull the latest feature branch, run the frontend build and Rust tests, then verify the Windows system discovery output in the running desktop app. Fix any compile/runtime issues before expanding inventory coverage.
-6. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
-7. Keep SPEC.md synchronized with every meaningful implementation and verification result.
+1. Pull the latest feature branch and rerun `cargo test` and `cargo check` after the test-compilation fix.
+2. Confirm that the Dashboard displays real Windows system inventory and that manual refresh works.
+3. Review the UI and accessibility interactively, then fix any issues found.
+4. Expand and validate system discovery coverage across supported Windows/Linux configurations.
+5. Build the first-party catalogue and package resolver before implementing the installation planning and execution workflow.
+6. Keep SPEC.md synchronized with every meaningful implementation and verification result.
 
 ## Active development branch
 
