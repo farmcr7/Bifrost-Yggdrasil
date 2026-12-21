@@ -1091,3 +1091,10 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - The existing destination is never deleted before the replacement is ready. The replacement relies on the platform's same-volume rename semantics; Windows and Linux CI must verify repeated replacement behavior.
 - Added a regression test that persists twice to an existing store, reloads both jobs, and checks for leftover temporary files.
 - Commit: `a810e125628597cbce526d2bbdceeba3767930f6`. CI validation is pending; this is not yet a claim of runtime durability under power loss or multi-process application use.
+
+
+### 22.16 Installation history ordering and retry semantics
+- The Installation Manager now returns saved plans newest-first, with a deterministic job-ID tie-breaker when timestamps match.
+- The history UI labels the persisted `attempt` field as a retry count. A newly saved draft correctly shows zero retries; the counter advances only when a failed job is returned to the approval queue.
+- These are presentation and ordering corrections only; they do not enable approval or process execution.
+- Commits: backend `6b61cb5d029dcd630510b81106ce90b0c115a71b`; frontend `0712939357766f211671cbdfb28373e648fb0d20`. CI validation pending.
