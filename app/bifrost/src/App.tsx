@@ -1,135 +1,156 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-type PluginSummary = {
-  id: string;
-  name: string;
-  version: string;
-  description: string;
-  status: "compatible" | "incompatible";
-  catalogueFileCount: number;
-  enabled: boolean;
-  dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate";
-  dependencies: { id: string; requirement: string; status: string }[];
-};
+type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installer" | "backup" | "plugins" | "settings";
+type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
+type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string };
+type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
 
-type CatalogueEntry = {
-  id: string;
-  name: string;
-  publisher: string;
-  summary: string;
-  category: string;
-  pluginId: string;
-};
+const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
+  { id: "dashboard", label: "Dashboard", icon: "⌂", group: "WORKSPACE" },
+  { id: "essential", label: "Essential Apps", icon: "✦", group: "ENVIRONMENTS" },
+  { id: "developer", label: "Developer", icon: "⌘", group: "ENVIRONMENTS" },
+  { id: "gaming", label: "Gaming", icon: "◈", group: "ENVIRONMENTS" },
+  { id: "advanced", label: "Advanced Tools", icon: "⚙", group: "ENVIRONMENTS" },
+  { id: "catalogue", label: "Software Catalogue", icon: "▦", group: "MANAGEMENT" },
+  { id: "installer", label: "Installation Manager", icon: "⇩", group: "MANAGEMENT" },
+  { id: "backup", label: "Backup & Restore", icon: "◫", group: "MANAGEMENT" },
+  { id: "plugins", label: "Plugins", icon: "⌬", group: "MANAGEMENT" },
+  { id: "settings", label: "Settings", icon: "☷", group: "PREFERENCES" },
+];
 
-type PluginList = {
-  plugins: PluginSummary[];
-  catalogue: CatalogueEntry[];
-  loadOrder: string[];
-  errors: string[];
+const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: string; description: string; status: string; groups: { title: string; description: string; items: string[] }[] }> = {
+  essential: { title: "Essential Applications", description: "The everyday tools that make a fresh system feel like yours.", status: "Catalogue integration in progress", groups: [
+    { title: "Web & Communication", description: "Browse, connect and collaborate.", items: ["Web browsers", "Messaging & meetings", "Email clients"] },
+    { title: "Productivity", description: "Get work done with a clean toolkit.", items: ["Documents & PDF", "Notes & knowledge", "File management"] },
+    { title: "Utilities", description: "Small tools that make a big difference.", items: ["Archive managers", "Media players", "System utilities"] },
+  ]},
+  developer: { title: "Developer Environment", description: "Build the development setup that matches the way you work.", status: "Profiles and package resolver planned", groups: [
+    { title: "Development profiles", description: "Curated starting points. Every selection will remain customizable.", items: ["Full Stack Developer", "Flutter Developer", "Python Developer", "AI Engineer"] },
+    { title: "Build & ship", description: "Tools for the complete development lifecycle.", items: ["Frontend & Web", "Backend & APIs", "Databases", "DevOps & Cloud"] },
+    { title: "More disciplines", description: "Specialized toolchains for different projects.", items: ["Desktop Development", "Game Development", "Mobile Development", "Machine Learning"] },
+  ]},
+  gaming: { title: "Gaming Environment", description: "Gaming platforms, runtimes and useful companion tools.", status: "Hardware-aware recommendations planned", groups: [
+    { title: "Gaming platforms", description: "Your libraries and launchers in one place.", items: ["Steam", "Epic Games", "GOG", "Xbox app"] },
+    { title: "Runtimes & components", description: "Common components used by games.", items: ["Visual C++ Redistributables", ".NET Desktop Runtime", "DirectX components", "Vulkan components"] },
+    { title: "Gaming utilities", description: "Capture, communicate and monitor.", items: ["Discord", "OBS Studio", "MSI Afterburner", "RivaTuner Statistics Server"] },
+  ]},
+  advanced: { title: "Advanced Tools", description: "A carefully curated toolbox for users who want more control.", status: "Tool catalogue planned", groups: [
+    { title: "System & diagnostics", description: "Understand and maintain your system.", items: ["Hardware information", "System monitoring", "Disk analysis"] },
+    { title: "Network", description: "Inspect and troubleshoot connectivity.", items: ["Network diagnostics", "Connection tools", "DNS utilities"] },
+    { title: "Power tools", description: "More capable tools for advanced workflows.", items: ["Backup utilities", "Virtualization tools", "Security utilities"] },
+  ]},
+  catalogue: { title: "Software Catalogue", description: "Explore software definitions from trusted publishers and package sources.", status: "Metadata catalogue foundation in progress", groups: [
+    { title: "Browse categories", description: "Software will be organized into clear, searchable collections.", items: ["Essential", "Development", "Gaming", "Advanced"] },
+    { title: "Trust comes first", description: "Every supported package needs clear provenance and compatibility.", items: ["Official publisher sources", "Operating-system repositories", "Compatibility details", "Verification rules"] },
+  ]},
+  installer: { title: "Installation Manager", description: "Review planned changes and follow every operation from start to finish.", status: "Installation engine not connected", groups: [
+    { title: "Your operations", description: "This area will show live activity once the engine is implemented.", items: ["Installation queue", "Progress and logs", "Retry and safe cancellation", "Completed history"] },
+    { title: "User control", description: "Nothing should modify your system without your approval.", items: ["Review before execution", "Permission explanations", "Clear success and failure results"] },
+  ]},
+  backup: { title: "Backup & Restore", description: "Keep your Bifrost setup portable and recoverable.", status: "Backup engine planned", groups: [
+    { title: "Create a backup", description: "Choose what Bifrost should preserve.", items: ["Bifrost preferences", "Selected software lists", "Environment profiles", "Plugin state"] },
+    { title: "Restore safely", description: "Review backup contents before restoring.", items: ["Inspect backup", "Validate data", "Choose what to restore"] },
+  ]},
+  settings: { title: "Settings", description: "Shape Bifrost around your workflow.", status: "Settings panel planned", groups: [
+    { title: "Appearance", description: "Make the workspace comfortable.", items: ["Dark and light themes", "Language: English / العربية", "Motion preferences"] },
+    { title: "Application", description: "Manage how Bifrost behaves.", items: ["Startup preferences", "Storage locations", "Privacy & diagnostics"] },
+  ]},
 };
 
 function App() {
-  const [list, setList] = useState<PluginList | null>(null);
-  const [error, setError] = useState("");
+  const [active, setActive] = useState<SectionId>("dashboard");
+  const [pluginList, setPluginList] = useState<PluginList | null>(null);
+  const [pluginError, setPluginError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setList(await invoke<PluginList>("list_plugins"));
-    } catch (reason) {
-      setError(String(reason));
-    } finally {
-      setLoading(false);
-    }
+  const refreshPlugins = useCallback(async () => {
+    setLoading(true); setPluginError("");
+    try { setPluginList(await invoke<PluginList>("list_plugins")); }
+    catch (reason) { setPluginError(String(reason)); }
+    finally { setLoading(false); }
   }, []);
 
-  const toggle = async (plugin: PluginSummary) => {
-    setLoading(true);
-    try {
-      await invoke("set_plugin_enabled", { id: plugin.id, enabled: !plugin.enabled });
-      await refresh();
-    } catch (reason) {
-      setError(String(reason));
-      setLoading(false);
-    }
+  useEffect(() => { if (active === "plugins") void refreshPlugins(); }, [active, refreshPlugins]);
+
+  const togglePlugin = async (plugin: PluginSummary) => {
+    setLoading(true); setPluginError("");
+    try { await invoke("set_plugin_enabled", { id: plugin.id, enabled: !plugin.enabled }); await refreshPlugins(); }
+    catch (reason) { setPluginError(String(reason)); setLoading(false); }
   };
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const title = useMemo(() => nav.find((item) => item.id === active)?.label ?? "Dashboard", [active]);
+  const groups = [...new Set(nav.map((item) => item.group))];
 
-  return (
-    <main className="workspace">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow">Bifrost Yggdrasil</p>
-          <h1>Plugins</h1>
-          <p>View local catalogue plugin manifests.</p>
-        </div>
-        <button onClick={() => void refresh()} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh"}
-        </button>
-      </header>
-      <section aria-label="Plugin list" aria-live="polite">
-        {error && <p role="alert">Could not list plugins: {error}</p>}
-        {!error && list?.plugins.length === 0 && (
-          <p className="empty">No plugin manifests found.</p>
-        )}
-        {list?.plugins.map((plugin, index) => (
-          <article className="plugin" key={`${plugin.id}-${index}`}>
-            <div className="plugin-heading">
-              <h2>{plugin.name}</h2>
-              <span>{plugin.status} · dependencies: {plugin.dependencyStatus}</span>
-            </div>
-            <p>{plugin.description}</p>
-            <small>{plugin.id} · {plugin.version} · {plugin.catalogueFileCount} catalogue files</small>
-            {plugin.dependencies.length > 0 && (
-              <div className="dependencies">
-                <strong>Dependencies</strong>
-                <ul>
-                  {plugin.dependencies.map((dependency) => (
-                    <li key={dependency.id}>
-                      {dependency.id} {dependency.requirement} — {dependency.status}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <button onClick={() => void toggle(plugin)} disabled={loading}>
-              {plugin.enabled ? "Disable" : "Enable"}
-            </button>
-          </article>
-        ))}
-        {!!list?.errors.length && (
-          <div role="alert">
-            <h2>Plugin and catalogue errors</h2>
-            <ul>{list.errors.map((message, index) => <li key={index}>{message}</li>)}</ul>
-          </div>
-        )}
-      </section>
-      <section className="catalogue" aria-label="Plugin catalogue" aria-live="polite">
-        <h2>Plugin catalogue</h2>
-        {!!list?.loadOrder.length && (
-          <p className="load-order">Dependency load order: {list.loadOrder.join(" → ")}</p>
-        )}
-        {list?.catalogue.length === 0 && <p className="empty">No catalogue entries found.</p>}
-        {list?.catalogue.map((entry) => (
-          <article className="plugin" key={entry.id}>
-            <div className="plugin-heading">
-              <h3>{entry.name}</h3>
-              <span>{entry.category}</span>
-            </div>
-            <p>{entry.summary}</p>
-            <small>{entry.publisher} · {entry.id} · {entry.pluginId}</small>
-          </article>
-        ))}
-      </section>
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <button className="brand" onClick={() => setActive("dashboard")} aria-label="Bifrost dashboard">
+        <span className="brand-mark">B<span>✦</span></span><span className="brand-copy"><strong>BIFROST</strong><small>YGGDRASIL</small></span>
+      </button>
+      <div className="sidebar-caption">YOUR WORKSPACE</div>
+      <nav className="main-nav" aria-label="Main navigation">
+        {groups.map((group) => <div className="nav-group" key={group}>
+          <div className="nav-group-title">{group}</div>
+          {nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={active === item.id ? "nav-item active" : "nav-item"} onClick={() => { setActive(item.id); setNotice(""); }}>
+            <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.id === "plugins" && <span className="nav-dot" />}
+          </button>)}
+        </div>)}
+      </nav>
+      <div className="sidebar-bottom"><div className="hugin-mark">H</div><div><strong>Hugin</strong><small>One System. Every Possibility.</small></div><span className="version-tag">0.1.0</span></div>
+    </aside>
+
+    <main className="main-area">
+      <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
+      <div className="page-content">
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : <SectionPage section={active} onAction={(message) => setNotice(message)} />}
+        {notice && <div className="notice" role="status">{notice}</div>}
+        <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
+      </div>
     </main>
-  );
+  </div>;
+}
+
+function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+  return <div className="dashboard-page">
+    <div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SYSTEM, YOUR WAY</div><h1>Welcome to <span>Bifrost.</span></h1><p className="lead">One place to prepare, personalize and power up your system.</p></div><div className="welcome-orb"><div className="orb-core">B</div><span className="orb-ring ring-one" /><span className="orb-ring ring-two" /><span className="orb-spark">✦</span></div></div>
+    <section className="hero-panel"><div className="hero-copy"><span className="hero-kicker">THE SETUP EXPERIENCE</span><h2>Make this system<br />feel like <em>yours.</em></h2><p>Choose your environment. Discover the tools you need. Build a setup that works for you — without losing control.</p><button className="primary-button" onClick={() => onNavigate("essential")}>Explore environments <span>→</span></button></div><div className="hero-art" aria-hidden="true"><div className="hero-arch arch-back" /><div className="hero-arch arch-front" /><div className="hero-star">✦</div><div className="hero-glow" /><div className="hero-caption">ONE SYSTEM<br /><b>EVERY POSSIBILITY</b></div></div></section>
+    <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h2>Your workspace</h2></div><span className="muted-label">A quick way to get started</span></div>
+    <div className="overview-grid">
+      <button className="overview-card" onClick={() => onNavigate("essential")}><span className="card-icon icon-blue">✦</span><span className="card-arrow">↗</span><strong>Essential Apps</strong><small>Everyday tools for your system</small><span className="card-bottom">Explore collection <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("developer")}><span className="card-icon icon-violet">⌘</span><span className="card-arrow">↗</span><strong>Developer</strong><small>Build your perfect toolchain</small><span className="card-bottom">Explore profiles <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("gaming")}><span className="card-icon icon-cyan">◈</span><span className="card-arrow">↗</span><strong>Gaming</strong><small>Platforms, runtimes & utilities</small><span className="card-bottom">Explore gaming <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("advanced")}><span className="card-icon icon-amber">⚙</span><span className="card-arrow">↗</span><strong>Advanced Tools</strong><small>Go further with more control</small><span className="card-bottom">Explore tools <b>→</b></span></button>
+    </div>
+    <div className="dashboard-bottom">
+      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><span className="status-badge"><i /> Preview mode</span></div><div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>System discovery is not connected yet</strong><p>Hardware details and installed software will appear here after the discovery service is implemented.</p></div></div><div className="status-meta"><span>Operating system</span><b>Awaiting system scan</b></div><div className="status-meta"><span>Installed applications</span><b>Not scanned</b></div></section>
+      <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
+    </div>
+    <div className="dashboard-note"><span>✧</span><p><strong>A clear promise:</strong> Bifrost will always show you what it plans to change before anything is installed. You're in control.</p></div>
+  </div>;
+}
+
+function SectionPage({ section, onAction }: { section: Exclude<SectionId, "dashboard" | "plugins">; onAction: (message: string) => void }) {
+  const data = sectionCopy[section];
+  return <div className="section-page"><div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> BIFROST WORKSPACE</div><h1>{data.title}</h1><p>{data.description}</p></div><span className="planned-pill"><i /> {data.status}</span></div>
+    <div className="section-banner"><div><span className="hero-kicker">BUILT AROUND YOUR WORKFLOW</span><h2>Everything in its<br /><em>right place.</em></h2><p>This section is part of the Bifrost experience. Its catalogue and system integrations will be connected in upcoming development stages.</p></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
+    <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>What you'll find here</h2></div><span className="muted-label">Preview of the planned experience</span></div>
+    <div className="content-grid">{data.groups.map((group, index) => <article className="content-card" key={group.title}><div className="content-card-top"><span className="content-number">0{index + 1}</span><span className="content-decoration">{["✧", "⌘", "◈"][index % 3]}</span></div><h3>{group.title}</h3><p>{group.description}</p><ul>{group.items.map((item) => <li key={item}><span>✦</span>{item}</li>)}</ul><span className="coming-label">PLANNED CAPABILITY</span></article>)}</div>
+    <div className="implementation-callout"><span className="callout-icon">◷</span><div><strong>This area is a UI preview, not an active installer.</strong><p>These categories describe the intended product experience. No software is being scanned, downloaded or installed from this screen yet.</p></div><button onClick={() => onAction("Thanks — this section is part of the planned Bifrost interface. Its live functionality will be connected in a later development stage.")}>Got it</button></div>
+  </div>;
+}
+
+function Plugins({ list, error, loading, onRefresh, onToggle }: { list: PluginList | null; error: string; loading: boolean; onRefresh: () => void; onToggle: (plugin: PluginSummary) => void }) {
+  return <div className="section-page"><div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> MANAGEMENT</div><h1>Plugins</h1><p>Manage local catalogue extensions and inspect their dependency status.</p></div><button className="secondary-button" onClick={onRefresh} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button></div>
+    <div className="plugin-summary-strip"><div><strong>{list?.plugins.length ?? "—"}</strong><span>Discovered plugins</span></div><div><strong>{list?.catalogue.length ?? "—"}</strong><span>Catalogue entries</span></div><div><strong>{list?.loadOrder.length ?? "—"}</strong><span>Loadable plugins</span></div><div className="plugin-strip-caption">Live data from the local Rust plugin service</div></div>
+    {error && <div className="error-box" role="alert">Could not load plugins: {error}</div>}
+    {!error && list?.plugins.length === 0 && <div className="empty-state"><span>⌬</span><h3>No plugins found</h3><p>Add a compatible declarative plugin to your local plugins directory, then refresh.</p></div>}
+    <div className="plugin-grid">{list?.plugins.map((plugin, index) => <article className="plugin-card" key={plugin.id + index}><div className="plugin-card-head"><span className="plugin-glyph">⌬</span><span className={plugin.enabled ? "state-chip enabled" : "state-chip"}>{plugin.enabled ? "Enabled" : "Disabled"}</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="plugin-meta">{plugin.id} · v{plugin.version}</div><div className="plugin-dependency">Dependencies <b>{plugin.dependencyStatus}</b></div>{plugin.dependencies.map((dep) => <div className="dependency-row" key={dep.id}>{dep.id} <span>{dep.requirement} · {dep.status}</span></div>)}<button className="secondary-button full-button" disabled={loading} onClick={() => onToggle(plugin)}>{plugin.enabled ? "Disable plugin" : "Enable plugin"}</button></article>)}</div>
+    {!!list?.errors.length && <div className="error-box"><strong>Plugin diagnostics</strong>{list.errors.map((item, index) => <p key={index}>{item}</p>)}</div>}
+    {!!list?.loadOrder.length && <div className="load-order-panel"><span className="eyebrow">RESOLVED LOAD ORDER</span><p>{list.loadOrder.join("  →  ")}</p></div>}
+    {!!list?.catalogue.length && <><div className="section-heading"><div><span className="eyebrow">EXTENSIONS</span><h2>Contributed catalogue</h2></div></div><div className="content-grid">{list.catalogue.map((entry) => <article className="content-card" key={entry.id}><span className="coming-label">{entry.category}</span><h3>{entry.name}</h3><p>{entry.summary}</p><small>{entry.publisher} · {entry.id}</small></article>)}</div></>}
+  </div>;
 }
 
 export default App;
