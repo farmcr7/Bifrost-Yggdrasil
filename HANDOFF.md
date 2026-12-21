@@ -131,3 +131,12 @@ The main branch has not been changed by this UI milestone.
 - The plan preview displays each manager/package ID mapping, or an explicit no-mapping state.
 - This remains declarative metadata only. Manager availability, repository readiness, and real installation are not implied or executed.
 - CI and local frontend/runtime verification are pending for this latest change.
+
+
+## Latest installation-plan and CI refinement
+
+- Package-plan items include validated install-method mappings.
+- Install-method summary is public in the Rust response contract; deterministic mapping-order regression test added.
+- Frontend PackagePlan type now includes installMethods and displays source manager/package IDs.
+- CI now runs for main pushes and pull-request changes, avoiding redundant feature-branch push runs during PR verification.
+- Latest branch commits have not yet completed CI or local GUI verification.
