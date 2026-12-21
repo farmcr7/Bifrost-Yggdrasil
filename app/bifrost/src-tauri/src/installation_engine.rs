@@ -61,6 +61,12 @@ pub async fn preview_installation(
     }
 
     let report = package_managers::detect_package_managers().await?;
+    if plan.target_platform != report.platform || plan.target_architecture != report.architecture {
+        return Err(format!(
+            "Installation previews are restricted to the current host ({} / {}), not {} / {}",
+            report.platform, report.architecture, plan.target_platform, plan.target_architecture
+        ));
+    }
     let mut steps = Vec::new();
     let mut blocked_packages = Vec::new();
 
@@ -83,21 +89,37 @@ pub async fn preview_installation(
         }
 
         if let Some((method, manager)) = selected_method {
-            let arguments = adapter_arguments(&method.manager, &method.package_id)?;
-            let command_preview = std::iter::once(manager.executable.clone())
-                .chain(arguments.iter().map(|argument| display_argument(argument)))
-                .collect::<Vec<_>>()
-                .join(" ");
-            steps.push(InstallationStepPreview {
-                package_id: item.id.clone(),
-                package_name: item.name.clone(),
-                manager: method.manager.clone(),
-                executable: manager.executable.clone(),
-                arguments,
-                command_preview,
-                status: "preview_ready".into(),
-                note: "Preview only. This command has not been executed.".into(),
-            });
+            match adapter_arguments(&method.manager, &method.package_id) {
+                Ok(arguments) => {
+                    let command_preview = std::iter::once(manager.executable.clone())
+                        .chain(arguments.iter().map(|argument| display_argument(argument)))
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    steps.push(InstallationStepPreview {
+                        package_id: item.id.clone(),
+                        package_name: item.name.clone(),
+                        manager: method.manager.clone(),
+                        executable: manager.executable.clone(),
+                        arguments,
+                        command_preview,
+                        status: "preview_ready".into(),
+                        note: "Preview only. This command has not been executed.".into(),
+                    });
+                }
+                Err(reason) => {
+                    blocked_packages.push(item.id.clone());
+                    steps.push(InstallationStepPreview {
+                        package_id: item.id.clone(),
+                        package_name: item.name.clone(),
+                        manager: method.manager.clone(),
+                        executable: manager.executable.clone(),
+                        arguments: Vec::new(),
+                        command_preview: String::new(),
+                        status: "blocked_unsupported_adapter".into(),
+                        note: reason,
+                    });
+                }
+            }
         } else {
             blocked_packages.push(item.id.clone());
             steps.push(InstallationStepPreview {
