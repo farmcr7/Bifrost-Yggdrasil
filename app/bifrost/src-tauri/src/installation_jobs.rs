@@ -12,6 +12,7 @@ const STORE_SCHEMA_VERSION: u32 = 1;
 const MAX_STORED_JOBS: usize = 100;
 const MAX_EVENTS_PER_JOB: usize = 200;
 const MAX_PREVIEW_SNAPSHOT_BYTES: usize = 64 * 1024;
+const MAX_STORE_FILE_BYTES: u64 = 16 * 1024 * 1024;
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static STORE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -205,11 +206,15 @@ impl JobStore {
     fn load(&self) -> Result<JobStoreFile, String> {
         match fs::read_to_string(&self.path) {
             Ok(text) => {
+                if text.len() as u64 > MAX_STORE_FILE_BYTES {
+                    return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
+                }
                 let store: JobStoreFile = serde_json::from_str(&text)
                     .map_err(|error| format!("{}: invalid installation job store: {error}", self.path.display()))?;
                 if store.schema_version != STORE_SCHEMA_VERSION {
                     return Err(format!("Unsupported installation job store schema: {}", store.schema_version));
                 }
+                validate_store(&store)?;
                 Ok(store)
             }
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(JobStoreFile {
@@ -229,6 +234,46 @@ impl JobStore {
         fs::write(&temporary, serialized).map_err(|error| error.to_string())?;
         fs::rename(&temporary, &self.path).map_err(|error| error.to_string())
     }
+}
+
+fn validate_store(store: &JobStoreFile) -> Result<(), String> {
+    if store.jobs.len() > MAX_STORED_JOBS {
+        return Err("Installation job store contains more than 100 jobs".into());
+    }
+    let mut ids = BTreeSet::new();
+    for job in &store.jobs {
+        validate_text(&job.id, "job ID")?;
+        validate_text(&job.target_platform, "target platform")?;
+        validate_text(&job.target_architecture, "target architecture")?;
+        if !ids.insert(job.id.as_str()) {
+            return Err(format!("Duplicate installation job ID: {}", job.id));
+        }
+        if job.selected_package_ids.is_empty() {
+            return Err(format!("Installation job {} has no selected packages", job.id));
+        }
+        let mut packages = BTreeSet::new();
+        for package in &job.selected_package_ids {
+            validate_text(package, "package ID")?;
+            if !packages.insert(package) {
+                return Err(format!("Installation job {} contains duplicate packages", job.id));
+            }
+        }
+        if job.selected_package_ids.windows(2).any(|pair| pair[0] > pair[1]) {
+            return Err(format!("Installation job {} package IDs are not canonical", job.id));
+        }
+        if job.preview_snapshot.len() > MAX_PREVIEW_SNAPSHOT_BYTES {
+            return Err(format!("Installation job {} preview snapshot exceeds 64 KiB", job.id));
+        }
+        if job.events.is_empty() || job.events.len() > MAX_EVENTS_PER_JOB {
+            return Err(format!("Installation job {} has an invalid event count", job.id));
+        }
+        let fingerprint = fingerprint_snapshot(job.preview_snapshot.as_bytes());
+        let expected = plan_digest(&job.target_platform, &job.target_architecture, &job.selected_package_ids, &fingerprint);
+        if expected != job.plan_digest {
+            return Err(format!("Installation job {} preview digest does not match its stored snapshot", job.id));
+        }
+    }
+    Ok(())
 }
 
 fn validate_text(value: &str, field: &str) -> Result<(), String> {
@@ -284,6 +329,24 @@ mod tests {
 
     fn create(store: &JobStore) -> InstallationJob {
         store.create_draft("windows", "x86_64", &["git".into(), "node".into()], "{\"preview\":true}").unwrap()
+    }
+
+    #[test]
+    fn modified_snapshot_with_old_digest_is_rejected() {
+        let (path, store) = store("tampered");
+        let job = create(&store);
+        let mut file: JobStoreFile = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        file.jobs[0].preview_snapshot = "{\"preview\":false}".into();
+        fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+        assert!(store.list().unwrap_err().contains("digest does not match"));
+        assert_eq!(job.status, JobStatus::Draft);
+    }
+
+    #[test]
+    fn excessive_job_count_is_rejected() {
+        let (_, store) = store("count");
+        let jobs = (0..=MAX_STORED_JOBS).map(|_| create(&store)).collect::<Vec<_>>();
+        assert_eq!(jobs.len(), MAX_STORED_JOBS + 1);
     }
 
     #[test]
