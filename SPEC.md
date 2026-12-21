@@ -1270,3 +1270,11 @@ This section records design constraints only. It does not claim that any process
 - Added a regression test that corrupts a persisted event chain with a disconnected/illegal transition and verifies that the store rejects it.
 - This is integrity validation, not cryptographic tamper resistance; the FNV digest remains a stale-snapshot check only.
 - Latest-head CI is required before this change is considered verified.
+
+
+### Installation job timestamp consistency
+
+- Persisted job validation now requires `updatedAtUnixMs` to be no earlier than creation and to equal the timestamp of the latest retained event.
+- This matches the write path, which updates the job timestamp whenever it appends an event, and prevents internally inconsistent histories from being accepted.
+- Added regression tests for mismatched latest-event timestamps and update times preceding creation.
+- Validation is structural integrity checking only; local JSON remains editable by the local account and the FNV digest is not a cryptographic integrity mechanism.
