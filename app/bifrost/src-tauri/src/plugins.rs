@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn rejects_oversized_plugin_manifests() {
-        let root = env::temp_dir().join(format!("bifrost-plugin-manifest-limit-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("bifrost-plugin-manifest-limit-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("plugin")).unwrap();
         fs::write(root.join("plugin/plugin.json"), vec![b' '; (MAX_PLUGIN_MANIFEST_BYTES + 1) as usize]).unwrap();
