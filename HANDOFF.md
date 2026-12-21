@@ -53,3 +53,12 @@ The main branch has not been changed by this UI milestone.
 ## Latest user verification
 - User confirmed the complete local verification sequence finished successfully, including `cargo fmt --check`, `cargo test` (23 passed, 0 failed), `cargo check`, `npm.cmd run build`, and `npm.cmd run tauri dev`.
 - User also confirmed the startup behavior is satisfactory. This verifies the current Windows development-machine workflow only; Linux runtime and broader hardware coverage remain unverified.
+
+
+## Software Catalogue Engine — metadata foundation
+- Expanded the existing plugin catalogue parser while preserving schema version 1 compatibility for existing minimal package entries.
+- Added optional package description/version/official HTTPS website/license/platform/architecture/install-method/dependency metadata.
+- Added validation for IDs, required text, field lengths, semantic versions, HTTPS-only website values, supported platform and architecture identifiers, package-manager allowlist, duplicate mappings/dependencies, and self-dependencies.
+- Added deterministic ordering and unit tests covering legacy and extended records, malformed schemas, duplicate IDs, unsafe metadata, and dependency metadata.
+- Updated the example Git package to demonstrate WinGet, APT, DNF, and Pacman mappings. These are metadata only; no command execution or installation path is implemented.
+- Local Rust/frontend verification for this catalogue change is pending.
