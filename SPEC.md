@@ -911,3 +911,11 @@ Analysis is read-only. An application count is not used to infer which packages 
 
 ### 19.5 Verification Status
 Nine Rust unit tests cover baseline readiness, memory, storage thresholds, platform and architecture, missing GPU/application inventory, and incomplete CPU/storage inventory. Tests and interactive verification are pending. GitHub source updates are not evidence of compilation or runtime success.
+
+### 18.6 Non-Blocking Startup and Scan Lifecycle
+
+The discovery Tauri command now runs the platform inventory operation on Tauri's blocking worker pool instead of performing synchronous PowerShell/CIM work on the application command thread. The Dashboard can therefore render and remain navigable while the read-only inventory is collected.
+
+The Dashboard reports scanning progress locally in the System Status panel. If the scan exceeds eight seconds, the panel changes to a slower-scan explanation; this is informational and does not cancel the underlying operation. Discovery results are cached in the frontend for the lifetime of the application process. Returning to the Dashboard reuses the latest successful snapshot rather than automatically repeating discovery. Concurrent requests share the in-flight scan. A failed scan is retained as an error state to avoid automatic retry loops; the user can explicitly retry with Refresh scan. Analysis failures are reported separately and do not discard a successfully discovered inventory.
+
+Verification: the user reports `cargo test` passed 23 tests and `cargo check` passed after System Analysis integration. `cargo fmt --check` reported formatting differences in existing Rust files; formatting has not yet been applied. The asynchronous startup changes have been committed to the feature branch but still require a fresh local frontend build, Rust tests/check, and interactive Windows startup verification. Do not claim that the new startup behavior is runtime-verified until those checks are completed.
