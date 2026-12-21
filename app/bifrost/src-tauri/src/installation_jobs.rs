@@ -489,17 +489,18 @@ mod tests {
         let (path, store) = store("invalid-event-chain");
         create(&store);
         let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        let events = data["jobs"][0]["events"].as_array_mut().unwrap();
-        events.push(serde_json::json!({
-            "timestampUnixMs": data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1,
-            "from": "draft",
-            "to": "succeeded",
-            "message": "forged transition"
-        }));
+        let timestamp = data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1;
+        {
+            let events = data["jobs"][0]["events"].as_array_mut().unwrap();
+            events.push(serde_json::json!({
+                "timestampUnixMs": timestamp,
+                "from": "draft",
+                "to": "succeeded",
+                "message": "forged transition"
+            }));
+        }
         data["jobs"][0]["status"] = serde_json::json!("succeeded");
-        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(
-            events.last().unwrap()["timestampUnixMs"].as_u64().unwrap()
-        );
+        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(timestamp);
         fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
 
         assert!(JobStore::new(path).list().is_err());
