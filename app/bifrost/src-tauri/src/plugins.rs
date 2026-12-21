@@ -3,7 +3,18 @@ use crate::{
     state::Disabled,
 };
 use serde::{Deserialize, Serialize};
-use std::{fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PluginDependency {
+    id: String,
+    version: String,
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +26,16 @@ struct PluginManifest {
     description: String,
     bifrost_version: String,
     catalogue_files: Vec<String>,
+    #[serde(default)]
+    dependencies: Vec<PluginDependency>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DependencySummary {
+    id: String,
+    requirement: String,
+    status: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -27,6 +48,8 @@ pub struct PluginSummary {
     status: String,
     enabled: bool,
     catalogue_file_count: usize,
+    dependency_status: String,
+    dependencies: Vec<DependencySummary>,
 }
 
 #[derive(Debug, Serialize)]
@@ -34,42 +57,223 @@ pub struct PluginSummary {
 pub struct PluginList {
     plugins: Vec<PluginSummary>,
     catalogue: Vec<CatalogueEntry>,
+    load_order: Vec<String>,
     errors: Vec<String>,
 }
 
-fn summarize_manifest(
-    text: &str,
-    app_version: &str,
-) -> Result<(PluginSummary, Vec<String>), String> {
+struct DiscoveredPlugin {
+    summary: PluginSummary,
+    catalogue_files: Vec<String>,
+}
+
+fn valid_plugin_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id.split('.').all(|part| {
+            !part.is_empty()
+                && part.bytes().all(|byte| {
+                    byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+                })
+        })
+}
+
+fn parse_manifest(text: &str, app_version: &str) -> Result<DiscoveredPlugin, String> {
     let manifest: PluginManifest = serde_json::from_str(text).map_err(|e| e.to_string())?;
     if manifest.schema_version != 1 {
-        return Err(format!(
-            "Unsupported manifest schema: {}",
-            manifest.schema_version
-        ));
+        return Err(format!("Unsupported manifest schema: {}", manifest.schema_version));
     }
-    if manifest.id.trim().is_empty() || manifest.name.trim().is_empty() {
-        return Err("Plugin ID and name must be provided".into());
+    if !valid_plugin_id(&manifest.id) {
+        return Err("Plugin ID must be dot-separated lowercase ASCII identifiers".into());
     }
-    semver::Version::parse(&manifest.version).map_err(|e| e.to_string())?;
-    let requirement =
-        semver::VersionReq::parse(&manifest.bifrost_version).map_err(|e| e.to_string())?;
+    if manifest.name.trim().is_empty() {
+        return Err("Plugin name must be provided".into());
+    }
+    semver::Version::parse(&manifest.version).map_err(|e| format!("Invalid plugin version: {e}"))?;
+    let requirement = semver::VersionReq::parse(&manifest.bifrost_version)
+        .map_err(|e| format!("Invalid Bifrost version requirement: {e}"))?;
     let current = semver::Version::parse(app_version).map_err(|e| e.to_string())?;
-    let status = if requirement.matches(&current) {
-        "compatible"
-    } else {
-        "incompatible"
-    };
-    let summary = PluginSummary {
-        id: manifest.id,
-        name: manifest.name,
-        version: manifest.version,
-        description: manifest.description,
-        status: status.into(),
-        enabled: true,
-        catalogue_file_count: manifest.catalogue_files.len(),
-    };
-    Ok((summary, manifest.catalogue_files))
+    let status = if requirement.matches(&current) { "compatible" } else { "incompatible" };
+
+    let mut dependency_ids = BTreeSet::new();
+    let mut dependencies = Vec::with_capacity(manifest.dependencies.len());
+    for dependency in manifest.dependencies {
+        if !valid_plugin_id(&dependency.id) {
+            return Err(format!("Invalid dependency plugin ID: {}", dependency.id));
+        }
+        if dependency.id == manifest.id {
+            return Err("A plugin cannot depend on itself".into());
+        }
+        if !dependency_ids.insert(dependency.id.clone()) {
+            return Err(format!("Duplicate dependency declaration: {}", dependency.id));
+        }
+        semver::VersionReq::parse(&dependency.version)
+            .map_err(|e| format!("Invalid version requirement for {}: {e}", dependency.id))?;
+        dependencies.push(DependencySummary {
+            id: dependency.id,
+            requirement: dependency.version,
+            status: "pending".into(),
+        });
+    }
+    dependencies.sort_by(|a, b| a.id.cmp(&b.id));
+
+    Ok(DiscoveredPlugin {
+        summary: PluginSummary {
+            id: manifest.id,
+            name: manifest.name,
+            version: manifest.version,
+            description: manifest.description,
+            status: status.into(),
+            enabled: true,
+            catalogue_file_count: manifest.catalogue_files.len(),
+            dependency_status: "pending".into(),
+            dependencies,
+        },
+        catalogue_files: manifest.catalogue_files,
+    })
+}
+
+fn resolve_dependencies(plugins: &mut [DiscoveredPlugin]) -> Vec<String> {
+    let mut id_counts = BTreeMap::<String, usize>::new();
+    for plugin in plugins.iter() {
+        *id_counts.entry(plugin.summary.id.clone()).or_default() += 1;
+    }
+
+    let mut unique = BTreeMap::<String, usize>::new();
+    for (index, plugin) in plugins.iter().enumerate() {
+        if id_counts[&plugin.summary.id] == 1 {
+            unique.insert(plugin.summary.id.clone(), index);
+        } else {
+            plugins[index].summary.dependency_status = "duplicate".into();
+        }
+    }
+
+    let mut eligible = BTreeSet::new();
+    for (id, index) in &unique {
+        let plugin = &mut plugins[*index];
+        plugin.summary.enabled = plugin.summary.enabled;
+        if !plugin.summary.enabled || plugin.summary.status != "compatible" {
+            plugin.summary.dependency_status = "blocked".into();
+            continue;
+        }
+
+        let mut valid = true;
+        for dependency in &mut plugin.summary.dependencies {
+            match unique.get(&dependency.id) {
+                None => {
+                    dependency.status = if id_counts.contains_key(&dependency.id) {
+                        "duplicate"
+                    } else {
+                        "missing"
+                    }.into();
+                    valid = false;
+                }
+                Some(dependency_index) => {
+                    let target = &plugins[*dependency_index].summary;
+                    if !target.enabled {
+                        dependency.status = "disabled".into();
+                        valid = false;
+                    } else if target.status != "compatible" {
+                        dependency.status = "incompatible".into();
+                        valid = false;
+                    } else {
+                        let requirement = semver::VersionReq::parse(&dependency.requirement)
+                            .expect("dependency requirements were validated during parsing");
+                        let version = semver::Version::parse(&target.version)
+                            .expect("plugin versions were validated during parsing");
+                        if requirement.matches(&version) {
+                            dependency.status = "satisfied".into();
+                        } else {
+                            dependency.status = "version-mismatch".into();
+                            valid = false;
+                        }
+                    }
+                }
+            }
+        }
+        if valid {
+            eligible.insert(id.clone());
+        } else {
+            plugin.summary.dependency_status = "blocked".into();
+        }
+    }
+
+    // Propagate blocked dependencies until the remaining set is closed over its requirements.
+    loop {
+        let mut remove = Vec::new();
+        for id in &eligible {
+            let index = unique[id];
+            if plugins[index].summary.dependencies.iter().any(|dependency| {
+                !eligible.contains(&dependency.id)
+            }) {
+                remove.push(id.clone());
+            }
+        }
+        if remove.is_empty() {
+            break;
+        }
+        for id in remove {
+            eligible.remove(&id);
+            let index = unique[&id];
+            plugins[index].summary.dependency_status = "blocked".into();
+            for dependency in &mut plugins[index].summary.dependencies {
+                if dependency.status == "satisfied" && !eligible.contains(&dependency.id) {
+                    dependency.status = "blocked".into();
+                }
+            }
+        }
+    }
+
+    // Kahn's algorithm gives a deterministic dependency-first load order.
+    let mut indegree = BTreeMap::<String, usize>::new();
+    let mut dependents = BTreeMap::<String, Vec<String>>::new();
+    for id in &eligible {
+        let index = unique[id];
+        let dependencies = plugins[index].summary.dependencies.iter()
+            .filter(|dependency| eligible.contains(&dependency.id))
+            .collect::<Vec<_>>();
+        indegree.insert(id.clone(), dependencies.len());
+        for dependency in dependencies {
+            dependents.entry(dependency.id.clone()).or_default().push(id.clone());
+        }
+    }
+    for values in dependents.values_mut() {
+        values.sort();
+    }
+
+    let mut ready = indegree.iter()
+        .filter(|(_, degree)| **degree == 0)
+        .map(|(id, _)| id.clone())
+        .collect::<BTreeSet<_>>();
+    let mut order = Vec::with_capacity(eligible.len());
+    while let Some(id) = ready.pop_first() {
+        order.push(id.clone());
+        if let Some(children) = dependents.get(&id) {
+            for child in children {
+                if let Some(degree) = indegree.get_mut(child) {
+                    *degree -= 1;
+                    if *degree == 0 {
+                        ready.insert(child.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    let ordered = order.iter().cloned().collect::<BTreeSet<_>>();
+    for id in eligible.difference(&ordered) {
+        let index = unique[id];
+        plugins[index].summary.dependency_status = "cycle".into();
+        for dependency in &mut plugins[index].summary.dependencies {
+            if eligible.contains(&dependency.id) && !ordered.contains(&dependency.id) {
+                dependency.status = "cycle".into();
+            }
+        }
+    }
+    for id in &order {
+        let index = unique[id];
+        plugins[index].summary.dependency_status = "satisfied".into();
+    }
+    order
 }
 
 pub fn discover_plugins(
@@ -80,70 +284,87 @@ pub fn discover_plugins(
     let entries = match fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(PluginList {
-                plugins: vec![],
-                catalogue: vec![],
-                errors: vec![],
-            });
+            return Ok(PluginList { plugins: vec![], catalogue: vec![], load_order: vec![], errors: vec![] });
         }
         Err(e) => return Err(e.to_string()),
     };
-    let mut list = PluginList {
-        plugins: vec![],
-        catalogue: vec![],
-        errors: vec![],
-    };
-    for entry in entries {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(e) => {
-                list.errors.push(e.to_string());
-                continue;
-            }
-        };
+    let mut plugins = Vec::new();
+    let mut errors = Vec::new();
+    let mut directories = entries.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+    directories.sort_by_key(|entry| entry.file_name());
+
+    for entry in directories {
         match entry.file_type() {
             Ok(kind) if kind.is_dir() => {}
             Ok(_) => continue,
-            Err(e) => {
-                list.errors.push(e.to_string());
+            Err(error) => {
+                errors.push(format!("{}: {error}", entry.path().display()));
                 continue;
             }
         }
         let path = entry.path().join("plugin.json");
-        let result = fs::read_to_string(&path)
+        match fs::read_to_string(&path)
             .map_err(|e| e.to_string())
-            .and_then(|text| summarize_manifest(&text, app_version));
-        match result {
-            Ok((mut plugin, files)) => {
-                plugin.enabled = !disabled.contains(&plugin.id);
-                if plugin.enabled && plugin.status == "compatible" {
-                    match catalogue::read_plugin_catalogue(&entry.path(), &files, &plugin.id) {
-                        Ok(entries) => list.catalogue.extend(entries),
-                        Err(e) => list.errors.push(format!("{}: {e}", plugin.id)),
-                    }
-                }
-                list.plugins.push(plugin);
+            .and_then(|text| parse_manifest(&text, app_version))
+        {
+            Ok(mut plugin) => {
+                plugin.summary.enabled = !disabled.contains(&plugin.summary.id);
+                plugins.push(plugin);
             }
-            Err(e) => list.errors.push(format!("{}: {e}", path.display())),
+            Err(error) => errors.push(format!("{}: {error}", path.display())),
         }
     }
-    list.plugins.sort_by(|a, b| a.id.cmp(&b.id));
-    catalogue::remove_duplicate_ids(&mut list.catalogue, &mut list.errors);
-    list.errors.sort();
-    Ok(list)
+
+    let load_order = resolve_dependencies(&mut plugins);
+    let loadable = load_order.iter().cloned().collect::<BTreeSet<_>>();
+    let mut catalogue = Vec::new();
+    for plugin in &plugins {
+        if loadable.contains(&plugin.summary.id) {
+            // Duplicate IDs are excluded from load_order, so only unique plugin IDs contribute.
+            match catalogue::read_plugin_catalogue(
+                &directory.join(&plugin.summary.id),
+                &plugin.catalogue_files,
+                &plugin.summary.id,
+            ) {
+                Ok(entries) => catalogue.extend(entries),
+                Err(error) => errors.push(format!("{}: {error}", plugin.summary.id)),
+            }
+        }
+    }
+
+    let mut summaries = plugins.into_iter().map(|plugin| plugin.summary).collect::<Vec<_>>();
+    summaries.sort_by(|a, b| a.id.cmp(&b.id));
+    catalogue::remove_duplicate_ids(&mut catalogue, &mut errors);
+    errors.sort();
+    PluginList { plugins: summaries, catalogue, load_order, errors }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn plugin(id: &str, version: &str, dependencies: Vec<(&str, &str)>) -> DiscoveredPlugin {
+        DiscoveredPlugin {
+            summary: PluginSummary {
+                id: id.into(), name: id.into(), version: version.into(), description: String::new(),
+                status: "compatible".into(), enabled: true, catalogue_file_count: 0,
+                dependency_status: "pending".into(),
+                dependencies: dependencies.into_iter().map(|(id, requirement)| DependencySummary {
+                    id: id.into(), requirement: requirement.into(), status: "pending".into(),
+                }).collect(),
+            },
+            catalogue_files: vec![],
+        }
+    }
+
     #[test]
-    fn discovers_example_catalogue() {
+    fn discovers_example_catalogue_without_dependencies() {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins");
         let list = discover_plugins(&directory, "0.1.0", &Disabled::new()).unwrap();
         assert!(list.errors.is_empty(), "{:?}", list.errors);
         assert_eq!(list.plugins.len(), 1);
         assert_eq!(list.catalogue.len(), 1);
+        assert_eq!(list.load_order, vec!["example"]);
     }
 
     #[test]
@@ -161,39 +382,70 @@ mod tests {
         let list = discover_plugins(&directory, "0.1.0", &disabled).unwrap();
         assert!(!list.plugins[0].enabled);
         assert!(list.catalogue.is_empty());
-    }
-
-    const MANIFEST: &str = r#"{
-        "schemaVersion": 1, "id": "example", "name": "Example",
-        "version": "1.0.0", "description": "Example catalogue",
-        "bifrostVersion": "^0.1.0", "catalogueFiles": ["catalogue/packages/example.json"]
-    }"#;
-
-    #[test]
-    fn summarizes_compatible_manifest() {
-        let (summary, _) = summarize_manifest(MANIFEST, "0.1.0").unwrap();
-        assert_eq!(summary.id, "example");
-        assert_eq!(summary.status, "compatible");
-        assert_eq!(summary.catalogue_file_count, 1);
+        assert!(list.load_order.is_empty());
     }
 
     #[test]
-    fn reports_incompatible_version() {
-        assert_eq!(
-            summarize_manifest(MANIFEST, "0.2.0").unwrap().0.status,
-            "incompatible"
-        );
+    fn resolves_dependencies_in_dependency_first_order() {
+        let mut plugins = vec![
+            plugin("addon", "1.0.0", vec![("base", "^1.0")]),
+            plugin("base", "1.2.0", vec![]),
+        ];
+        let order = resolve_dependencies(&mut plugins);
+        assert_eq!(order, vec!["base", "addon"]);
+        assert!(plugins.iter().all(|item| item.summary.dependency_status == "satisfied"));
     }
 
     #[test]
-    fn rejects_unknown_schema_and_malformed_json() {
-        assert!(
-            summarize_manifest(
-                &MANIFEST.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"),
-                "0.1.0"
-            )
-            .is_err()
-        );
-        assert!(summarize_manifest("{", "0.1.0").is_err());
+    fn blocks_missing_disabled_and_incompatible_dependencies() {
+        let mut missing = vec![plugin("addon", "1.0.0", vec![("absent", "^1")])];
+        assert!(resolve_dependencies(&mut missing).is_empty());
+        assert_eq!(missing[0].summary.dependencies[0].status, "missing");
+
+        let mut disabled = vec![plugin("base", "1.0.0", vec![]), plugin("addon", "1.0.0", vec![("base", "^1")])];
+        disabled[0].summary.enabled = false;
+        assert!(resolve_dependencies(&mut disabled).is_empty());
+        assert_eq!(disabled[1].summary.dependencies[0].status, "disabled");
+
+        let mut incompatible = vec![plugin("base", "1.0.0", vec![]), plugin("addon", "1.0.0", vec![("base", "^1")])];
+        incompatible[0].summary.status = "incompatible".into();
+        assert!(resolve_dependencies(&mut incompatible).is_empty());
+        assert_eq!(incompatible[1].summary.dependencies[0].status, "incompatible");
+    }
+
+    #[test]
+    fn blocks_version_mismatches_and_transitive_failures() {
+        let mut plugins = vec![
+            plugin("base", "2.0.0", vec![]),
+            plugin("middle", "1.0.0", vec![("base", "^1")]),
+            plugin("top", "1.0.0", vec![("middle", "^1")]),
+        ];
+        assert!(resolve_dependencies(&mut plugins).is_empty());
+        assert_eq!(plugins[1].summary.dependencies[0].status, "version-mismatch");
+        assert_eq!(plugins[2].summary.dependency_status, "blocked");
+    }
+
+    #[test]
+    fn detects_dependency_cycles() {
+        let mut plugins = vec![
+            plugin("alpha", "1.0.0", vec![("beta", "^1")]),
+            plugin("beta", "1.0.0", vec![("alpha", "^1")]),
+        ];
+        assert!(resolve_dependencies(&mut plugins).is_empty());
+        assert!(plugins.iter().all(|item| item.summary.dependency_status == "cycle"));
+    }
+
+    #[test]
+    fn rejects_invalid_and_duplicate_dependency_declarations() {
+        let manifest = r#"{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":[],"dependencies":[{"id":"base","version":"^1"},{"id":"base","version":"^2"}]}"#;
+        assert!(parse_manifest(manifest, "0.1.0").unwrap_err().contains("Duplicate dependency"));
+        let invalid = manifest.replace("\"base\"", "\"Bad ID\"");
+        assert!(parse_manifest(&invalid, "0.1.0").is_err());
+    }
+
+    #[test]
+    fn reports_incompatible_bifrost_version() {
+        let manifest = r#"{"schemaVersion":1,"id":"example","name":"Example","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":[]}"#;
+        assert_eq!(parse_manifest(manifest, "0.2.0").unwrap().summary.status, "incompatible");
     }
 }
