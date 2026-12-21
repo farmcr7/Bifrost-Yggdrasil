@@ -348,3 +348,17 @@ The main branch has not been changed by this UI milestone.
 - The PR description now records this result accurately. PR #1 remains Draft and unmerged.
 - Hosted CI does not verify the interactive Windows Tauri app or a real Linux distribution runtime.
 - https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916895857
+
+
+## CI Run #122 — verified
+- Run #122 passed on both Ubuntu and Windows for exact commit `d2f68cce5711699db5e16c9edf64018d42a625c3`.
+- Rust tests, Rust compilation checks, npm install, and frontend build succeeded on both runners.
+- This validates the state before the subsequent symlink-containment code changes; the new security commits still require a fresh CI run.
+- Formatting remains a non-strict `cargo fmt --all` CI step, not `cargo fmt --check`.
+- https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50917430852
+
+## Plugin manifest and catalogue path containment
+- Plugin manifest and catalogue reads now canonicalize their resolved paths and reject targets outside the owning plugin directory.
+- Added Unix regression tests covering a manifest symlink to an external file and a catalogue directory symlink to an external directory.
+- This reduces accidental/malicious path escape but is not race-free against concurrent filesystem replacement between canonicalization and open. A stronger future activation model should use platform-specific no-follow/handle-based validation and immutable plugin directories.
+- Commits: `215513f0ac6a7b8571f5af1b704782752daa8579`, `6ff97bce68e44a5474d216a2be97a13b8cca0d34`, `a8488dad672dbd7ff12834036636025f64ace274`, `644c758f77340ed0ec81064c0dbca85ec7de2cdf`. Latest CI pending.
