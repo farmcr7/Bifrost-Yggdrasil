@@ -74,6 +74,26 @@ const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: 
 
 type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
+type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
+let cachedSystemSnapshot: SystemSnapshot | null = null;
+let systemScanInFlight: Promise<SystemSnapshot> | null = null;
+
+async function loadSystemSnapshot(): Promise<SystemSnapshot> {
+  if (systemScanInFlight) return systemScanInFlight;
+  systemScanInFlight = (async () => {
+    const inventory = await invoke<SystemInfo>("discover_system");
+    let analysis: SystemAnalysis | null = null;
+    let analysisError = "";
+    try { analysis = await invoke<SystemAnalysis>("analyze_system", { info: inventory }); }
+    catch (reason) { analysisError = String(reason); }
+    const snapshot = { inventory, analysis, analysisError };
+    cachedSystemSnapshot = snapshot;
+    return snapshot;
+  })();
+  try { return await systemScanInFlight; }
+  finally { systemScanInFlight = null; }
+}
+
 
 function App() {
   const [active, setActive] = useState<SectionId>("dashboard");
@@ -129,16 +149,33 @@ function App() {
 }
 
 function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
-  const [system, setSystem] = useState<SystemInfo | null>(null);
-  const [analysis, setAnalysis] = useState<SystemAnalysis | null>(null);
-  const [analysisError, setAnalysisError] = useState("");
+  const [system, setSystem] = useState<SystemInfo | null>(cachedSystemSnapshot?.inventory ?? null);
+  const [analysis, setAnalysis] = useState<SystemAnalysis | null>(cachedSystemSnapshot?.analysis ?? null);
+  const [analysisError, setAnalysisError] = useState(cachedSystemSnapshot?.analysisError ?? "");
   const [systemError, setSystemError] = useState("");
   const [scanning, setScanning] = useState(false);
-  const scanSystem = useCallback(async () => {
-    setScanning(true); setSystemError("");
-    try { const inventory = await invoke<SystemInfo>("discover_system"); setSystem(inventory); setAnalysis(await invoke<SystemAnalysis>("analyze_system", { info: inventory })); setAnalysisError(""); }
-    catch (reason) { setSystemError(String(reason)); setAnalysis(null); setAnalysisError(String(reason)); }
-    finally { setScanning(false); }
+  const [scanSlow, setScanSlow] = useState(false);
+  const scanSystem = useCallback(async (force = false) => {
+    if (systemScanInFlight) {
+      setScanning(true);
+      try {
+        const snapshot = await systemScanInFlight;
+        setSystem(snapshot.inventory); setAnalysis(snapshot.analysis); setAnalysisError(snapshot.analysisError);
+      } catch (reason) { setSystemError(String(reason)); }
+      finally { setScanning(false); }
+      return;
+    }
+    if (!force && cachedSystemSnapshot) {
+      setSystem(cachedSystemSnapshot.inventory); setAnalysis(cachedSystemSnapshot.analysis); setAnalysisError(cachedSystemSnapshot.analysisError);
+      return;
+    }
+    setScanning(true); setScanSlow(false); setSystemError("");
+    const slowTimer = window.setTimeout(() => setScanSlow(true), 8000);
+    try {
+      const snapshot = await loadSystemSnapshot();
+      setSystem(snapshot.inventory); setAnalysis(snapshot.analysis); setAnalysisError(snapshot.analysisError); setSystemError("");
+    } catch (reason) { setSystemError(String(reason)); setAnalysis(null); setAnalysisError(""); }
+    finally { window.clearTimeout(slowTimer); setScanSlow(false); setScanning(false); }
   }, []);
   useEffect(() => { void scanSystem(); }, [scanSystem]);
   return <div className="dashboard-page">
@@ -152,8 +189,8 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
       <button className="overview-card" onClick={() => onNavigate("advanced")}><span className="card-icon icon-amber">⚙</span><span className="card-arrow">↗</span><strong>Advanced Tools</strong><small>Go further with more control</small><span className="card-bottom">Explore tools <b>→</b></span></button>
     </div>
     <div className="dashboard-bottom">
-      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem()} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
-        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? "Discovering your system…" : "Waiting for system information"}</strong><p>Bifrost is performing a read-only inventory. No settings or installed applications are being changed.</p></div></div> : <>
+      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem(true)} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
+        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? (scanSlow ? "System scan is taking longer than expected…" : "Discovering your system…") : "Waiting for system information"}</strong><p>{scanning && scanSlow ? "The system query is still running. You can continue using Bifrost; this panel will update when it finishes." : "Bifrost is performing a read-only inventory. No settings or installed applications are being changed."}</p></div></div> : <>
           <div className="status-placeholder"><span className="status-symbol">✓</span><div><strong>{system.operatingSystem} · {system.osVersion}</strong><p>{system.computerName} · {system.architecture} · {system.logicalProcessors || "—"} logical processors</p></div></div>
           <div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
           <div className="status-meta"><span>Installed memory</span><b>{formatBytes(system.totalMemoryBytes)}</b></div>
