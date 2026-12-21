@@ -243,3 +243,12 @@ The main branch has not been changed by this UI milestone.
 - Removed the stale conditional and changed underscore formatting to `replace(/_/g, " ")`.
 - Commit: `94e1765a3c2ebc77ceeff14fbdd019683dfd766c`.
 - Windows job had not completed at inspection time. Fresh CI is required; do not claim cross-platform frontend success yet.
+
+
+## Cross-platform CI verification — complete
+
+- GitHub Actions run #95 / `50912091706` completed successfully for commit `311285f2f4059f4a29d8b5aa0ebe182a3546ac66`.
+- Both Ubuntu and Windows jobs passed every configured step: Rust formatting, Rust tests, `cargo check`, `npm ci`, and frontend production build.
+- The workflow's cleanup steps also completed successfully; overall run conclusion is `success`.
+- This is CI verification only. Windows interactive runtime and Linux runtime on supported distributions still require separate validation.
+- PR #1 remains draft/open and has not been merged.
