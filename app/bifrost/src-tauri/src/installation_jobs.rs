@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
-    fs,
-    io::ErrorKind,
+    fs::{self, OpenOptions},
+    io::{ErrorKind, Write},
     path::PathBuf,
     sync::{atomic::{AtomicU64, Ordering}, Mutex},
     time::{SystemTime, UNIX_EPOCH},
@@ -270,9 +270,46 @@ impl JobStore {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
         let serialized = serde_json::to_vec_pretty(store).map_err(|error| error.to_string())?;
-        let temporary = self.path.with_extension("json.tmp");
-        fs::write(&temporary, serialized).map_err(|error| error.to_string())?;
-        fs::rename(&temporary, &self.path).map_err(|error| error.to_string())
+        let file_name = self.path.file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| "Installation job store path has no valid file name".to_string())?;
+        let parent = self.path.parent().unwrap_or_else(|| std::path::Path::new("."));
+
+        // Create a unique sibling file so concurrent processes or a stale temp file
+        // cannot truncate one another's data. The final rename stays on the same volume.
+        let mut temporary = None;
+        for _ in 0..16 {
+            let sequence = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+            let candidate = parent.join(format!(
+                ".{file_name}.{}.{}.tmp",
+                std::process::id(),
+                sequence
+            ));
+            match OpenOptions::new().write(true).create_new(true).open(&candidate) {
+                Ok(file) => {
+                    temporary = Some((candidate, file));
+                    break;
+                }
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(format!("{}: {error}", candidate.display())),
+            }
+        }
+        let (temporary_path, mut temporary_file) = temporary
+            .ok_or_else(|| "Could not allocate a unique installation job store temp file".to_string())?;
+
+        let write_result = temporary_file.write_all(&serialized)
+            .and_then(|()| temporary_file.sync_all());
+        drop(temporary_file);
+        if let Err(error) = write_result {
+            let _ = fs::remove_file(&temporary_path);
+            return Err(format!("{}: {error}", temporary_path.display()));
+        }
+
+        if let Err(error) = fs::rename(&temporary_path, &self.path) {
+            let _ = fs::remove_file(&temporary_path);
+            return Err(format!("Could not atomically replace {}: {error}", self.path.display()));
+        }
+        Ok(())
     }
 }
 
@@ -405,6 +442,22 @@ mod tests {
         assert_eq!(loaded[0].status, JobStatus::Draft);
         assert_eq!(loaded[0].selected_package_ids, vec!["git", "node"]);
         assert_eq!(loaded[0].preview_snapshot, snapshot("baseline"));
+    }
+
+    #[test]
+    fn repeated_persistence_replaces_the_store_and_cleans_temporary_files() {
+        let (path, store) = store("replace-existing");
+        create(&store);
+        create(&store);
+
+        let loaded = JobStore::new(path.clone()).list().unwrap();
+        assert_eq!(loaded.len(), 2);
+
+        let parent = path.parent().unwrap();
+        let leftovers = fs::read_dir(parent).unwrap().filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(leftovers, 0);
     }
 
     #[test]
