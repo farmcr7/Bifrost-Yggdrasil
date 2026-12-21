@@ -62,3 +62,13 @@ The main branch has not been changed by this UI milestone.
 - Added deterministic ordering and unit tests covering legacy and extended records, malformed schemas, duplicate IDs, unsafe metadata, and dependency metadata.
 - Updated the example Git package to demonstrate WinGet, APT, DNF, and Pacman mappings. These are metadata only; no command execution or installation path is implemented.
 - Local Rust/frontend verification for this catalogue change is pending.
+
+
+## Package Dependency Resolver — current development
+- Added a pure catalogue resolver that expands required dependencies transitively and produces a deterministic dependency-first installation plan.
+- Validates target platform/architecture, semantic-version constraints, missing required dependencies, and dependency cycles.
+- Optional dependencies are warnings and are never silently auto-selected.
+- Blocked dependencies propagate to dependent packages; each item reports ready/blocked status and explanatory reasons.
+- Added a Tauri command that resolves against the active plugin catalogue and disabled-plugin state.
+- The resolver is planning-only: it does not inspect installed software, invoke package managers, request elevation, or modify the host.
+- Local Rust/frontend verification remains pending; do not describe the new resolver as compiled or tested until the user runs the checks.
