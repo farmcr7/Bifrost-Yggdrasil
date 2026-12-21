@@ -268,3 +268,9 @@ The main branch has not been changed by this UI milestone.
 - Added a repeated-replacement regression test (two saves, reload both jobs, assert no temp-file leftovers).
 - CI for this commit is pending. Validate Windows replacement semantics and Linux behavior from the new run before considering the persistence path verified.
 - This does not claim crash-proof durability, cross-process transaction locking, or cryptographic tamper resistance.
+
+
+## Installation history UX correction
+- Backend history listing sorts records newest-first, with deterministic ID tie-breaking for equal timestamps (commit `6b61cb5d029dcd630510b81106ce90b0c115a71b`).
+- UI now labels `attempt` as `Retries`; new drafts show zero, and the counter only increments when a failed job is re-queued for approval (commit `0712939357766f211671cbdfb28373e648fb0d20`).
+- No installation lifecycle transition or execution capability was added. CI for the updated head is pending.
