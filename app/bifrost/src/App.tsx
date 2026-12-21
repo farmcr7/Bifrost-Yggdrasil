@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
@@ -263,7 +264,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
 }
 
 
-function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
+function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
   const [list, setList] = useState<PluginList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -327,8 +328,8 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
         <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
         <label>Architecture<select value={targetArchitecture} onChange={(event) => { setTargetArchitecture(event.target.value); setPlan(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label>
       </div></div>
-      <div className="catalogue-plan-action"><span>{selected.length} chosen</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Checking choices…" : `Review ${selected.length} ${selected.length === 1 ? "app" : "apps"} →`}</button></div>
     </div></details>
+    <div className="catalogue-review-action"><span>{selected.length === 0 ? "Choose at least one app to continue" : `${selected.length} ${selected.length === 1 ? "app" : "apps"} selected`}</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Checking choices…" : `Review ${selected.length} ${selected.length === 1 ? "app" : "apps"} →`}</button></div>
     <div className="catalogue-browser-tools">
       <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search software, publisher, ID…" aria-label="Search software catalogue" /></label>
       <label className="catalogue-category-filter">Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
@@ -382,7 +383,7 @@ type InstallationPreview = {
   executionEnabled: boolean;
 };
 
-function Installer({ selected, setSelected }: { selected: string[]; setSelected: React.Dispatch<React.SetStateAction<string[]>> }) {
+function Installer({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
   const [catalogue, setCatalogue] = useState<PluginList | null>(null);
   const [preview, setPreview] = useState<InstallationPreview | null>(null);
   const [jobs, setJobs] = useState<InstallationJob[]>([]);
