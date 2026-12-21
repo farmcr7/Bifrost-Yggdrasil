@@ -1172,3 +1172,10 @@ This section records design constraints only. It does not claim that any process
 - The post-read byte-count check closes the allocation gap where a file could grow after the metadata pre-check. Oversized content is rejected before JSON parsing.
 - Added a regression test for a store larger than the 16 MiB limit.
 - Commit: `7c6348e35c8a59b4066d8ad8f050b9935f74c7fa`. Latest-head CI pending; no runtime claim.
+
+
+### 22.24 Windows package-manager discovery excludes command scripts
+- Windows package-manager discovery now searches only for `.exe` binaries and rejects `.cmd`/`.bat` script candidates. The current native Windows manager is WinGet, whose executable is `winget.exe`.
+- This avoids treating command-interpreter scripts found earlier on PATH as eligible native executables and reinforces the no-shell/no-script execution boundary for any future runner.
+- Added a Windows regression test proving `winget.cmd` and `winget.bat` are not discovered as the manager executable.
+- Commits: `6ac838d18cce2c2a14c38adde56a3bd73623cabc`, `72bcca6037f33e61adbcc0b717e44245beabcf45`. CI pending.
