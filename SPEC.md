@@ -1179,3 +1179,12 @@ This section records design constraints only. It does not claim that any process
 - This avoids treating command-interpreter scripts found earlier on PATH as eligible native executables and reinforces the no-shell/no-script execution boundary for any future runner.
 - Added a Windows regression test proving `winget.cmd` and `winget.bat` are not discovered as the manager executable.
 - Commits: `6ac838d18cce2c2a14c38adde56a3bd73623cabc`, `72bcca6037f33e61adbcc0b717e44245beabcf45`. CI pending.
+
+
+### 22.25 Bounded plugin and catalogue input hardening
+- Plugin discovery reads each `plugin.json` through a bounded reader (256 KiB) and rejects oversized input before JSON parsing.
+- Plugin directory enumeration is capped at 256 entries. A manifest may declare at most 128 dependencies and one catalogue file; the existing allowlist still requires the exact supported catalogue path.
+- Catalogue files are read through a bounded reader (4 MiB), with a maximum of 2,000 package records per catalogue, 128 dependencies per package, and 32 install methods per package.
+- The bounded reader caps actual bytes read to limit + 1 rather than trusting a prior metadata size check.
+- Added regression tests for oversized manifests/catalogues and excessive dependency/package declarations.
+- Commits: `400f575ca1f893764da0e8057d2957888939871f`, `8d33e0b166263ca176b75b379859fcf863dadc40`. CI pending.
