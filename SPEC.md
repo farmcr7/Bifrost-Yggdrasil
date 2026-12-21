@@ -1113,3 +1113,10 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - Added tests for invalid IDs and 12 concurrent updates preserving every distinct disabled plugin ID.
 - Commit: `c8753e877d5c86f25215bb4351dace46d062978a`. CI validation pending.
 - The lock coordinates writers within one process only. Cross-process coordination is not claimed; application single-instance enforcement remains a separate future decision.
+
+
+### 22.19 Plugin state input bounds and persisted-data validation
+- Plugin state reads are now bounded to 1 MiB using a limited reader; oversized state files are rejected before JSON parsing can consume unbounded input.
+- Every persisted disabled-plugin ID is revalidated against the manifest identifier policy. Invalid existing state is reported and left untouched rather than silently normalized or overwritten.
+- Added regression tests for oversized state files and malformed IDs in existing state data.
+- Commit: `1dfdeb442b47d8f2dd1fd4b84b5582a6d2cfa4c1`. CI validation pending.
