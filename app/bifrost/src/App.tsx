@@ -285,6 +285,7 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const entries = list?.catalogue ?? [];
+  const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
   const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))].sort((a, b) => a.localeCompare(b)), [entries]);
   const categoryCounts = useMemo(() => entries.reduce<Record<string, number>>((counts, entry) => { counts[entry.category] = (counts[entry.category] ?? 0) + 1; return counts; }, {}), [entries]);
   const selectedEntries = useMemo(() => entries.filter((entry) => selected.includes(entry.id)), [entries, selected]);
@@ -300,8 +301,15 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const result = await invoke<PluginList>("list_plugins");
+      const [result, host] = await Promise.all([
+        invoke<PluginList>("list_plugins"),
+        invoke<{ platform: string; architecture: string }>("detect_package_managers").catch(() => null),
+      ]);
       setList(result);
+      if (host) {
+        setTargetPlatform(host.platform);
+        setTargetArchitecture(host.architecture);
+      }
       setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
       setPlan(null);
     } catch (reason) { setError(String(reason)); }
@@ -349,7 +357,7 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
     </div>
     {selectedEntries.length > 0 && <section className="selected-apps-strip" aria-label="Your selected apps"><div><strong>Your setup ({selectedEntries.length})</strong><span>{selectedEntries.map((entry) => entry.name).join(" · ")}</span></div><button type="button" onClick={clearSelection}>Clear</button></section>}
     {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>Your app collection is just getting started</h3><p>This preview currently includes Git. More everyday, developer, and gaming apps will be added as their trusted package definitions are reviewed.</p></div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && <button className="secondary-button" onClick={() => onNavigate("plugins")}>Review software sources →</button>}</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
       <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Add to my setup</span></label>
       <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
       {entry.description && <p className="catalogue-description">{entry.description}</p>}
