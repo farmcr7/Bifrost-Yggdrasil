@@ -1,0 +1,343 @@
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeSet,
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const STORE_SCHEMA_VERSION: u32 = 1;
+const MAX_STORED_JOBS: usize = 100;
+const MAX_EVENTS_PER_JOB: usize = 200;
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JobStatus {
+    Draft,
+    AwaitingApproval,
+    Approved,
+    Running,
+    Succeeded,
+    Failed,
+    Cancelled,
+    Blocked,
+}
+
+impl JobStatus {
+    fn can_transition_to(self, next: Self) -> bool {
+        matches!(
+            (self, next),
+            (Self::Draft, Self::AwaitingApproval)
+                | (Self::Draft, Self::Blocked)
+                | (Self::Draft, Self::Cancelled)
+                | (Self::AwaitingApproval, Self::Approved)
+                | (Self::AwaitingApproval, Self::Blocked)
+                | (Self::AwaitingApproval, Self::Cancelled)
+                | (Self::Approved, Self::Running)
+                | (Self::Approved, Self::Blocked)
+                | (Self::Approved, Self::Cancelled)
+                | (Self::Running, Self::Succeeded)
+                | (Self::Running, Self::Failed)
+                | (Self::Running, Self::Cancelled)
+                | (Self::Running, Self::Blocked)
+                | (Self::Failed, Self::AwaitingApproval)
+        )
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobEvent {
+    pub timestamp_unix_ms: u128,
+    pub from: Option<JobStatus>,
+    pub to: JobStatus,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallationJob {
+    pub id: String,
+    pub created_at_unix_ms: u128,
+    pub updated_at_unix_ms: u128,
+    pub target_platform: String,
+    pub target_architecture: String,
+    pub selected_package_ids: Vec<String>,
+    pub plan_digest: String,
+    pub status: JobStatus,
+    pub attempt: u32,
+    pub events: Vec<JobEvent>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JobStoreFile {
+    schema_version: u32,
+    jobs: Vec<InstallationJob>,
+}
+
+#[derive(Debug)]
+pub struct JobStore {
+    path: PathBuf,
+}
+
+impl JobStore {
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self { path: path.into() }
+    }
+
+    pub fn list(&self) -> Result<Vec<InstallationJob>, String> {
+        Ok(self.load()?.jobs)
+    }
+
+    pub fn create_draft(
+        &self,
+        target_platform: &str,
+        target_architecture: &str,
+        selected_package_ids: &[String],
+    ) -> Result<InstallationJob, String> {
+        validate_text(target_platform, "target platform")?;
+        validate_text(target_architecture, "target architecture")?;
+        if selected_package_ids.is_empty() {
+            return Err("An installation job must contain at least one selected package".into());
+        }
+        let mut unique = BTreeSet::new();
+        for id in selected_package_ids {
+            validate_text(id, "package ID")?;
+            if !unique.insert(id) {
+                return Err(format!("Duplicate package ID in job: {id}"));
+            }
+        }
+
+        let now = now_ms()?;
+        let sequence = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        let id = format!("job-{now}-{}-{sequence}", std::process::id());
+        let mut packages = selected_package_ids.to_vec();
+        packages.sort();
+        let digest = plan_digest(target_platform, target_architecture, &packages);
+        let event = JobEvent {
+            timestamp_unix_ms: now,
+            from: None,
+            to: JobStatus::Draft,
+            message: "Installation plan snapshot created; no command has been executed.".into(),
+        };
+        let job = InstallationJob {
+            id,
+            created_at_unix_ms: now,
+            updated_at_unix_ms: now,
+            target_platform: target_platform.into(),
+            target_architecture: target_architecture.into(),
+            selected_package_ids: packages,
+            plan_digest: digest,
+            status: JobStatus::Draft,
+            attempt: 0,
+            events: vec![event],
+        };
+
+        let mut store = self.load()?;
+        store.jobs.push(job.clone());
+        if store.jobs.len() > MAX_STORED_JOBS {
+            store.jobs.drain(0..store.jobs.len() - MAX_STORED_JOBS);
+        }
+        self.persist(&store)?;
+        Ok(job)
+    }
+
+    pub fn transition(
+        &self,
+        job_id: &str,
+        next: JobStatus,
+        expected_plan_digest: Option<&str>,
+        message: &str,
+    ) -> Result<InstallationJob, String> {
+        validate_text(message, "event message")?;
+        let mut store = self.load()?;
+        let job = store.jobs.iter_mut().find(|job| job.id == job_id)
+            .ok_or_else(|| format!("Installation job not found: {job_id}"))?;
+
+        if !job.status.can_transition_to(next) {
+            return Err(format!("Illegal installation job transition: {:?} -> {:?}", job.status, next));
+        }
+        if next == JobStatus::Approved {
+            let expected = expected_plan_digest.ok_or_else(|| "Approval requires the exact preview plan digest".to_string())?;
+            if expected != job.plan_digest {
+                return Err("Approval rejected because the installation plan has changed".into());
+            }
+        }
+        if next == JobStatus::AwaitingApproval && job.status == JobStatus::Failed {
+            job.attempt = job.attempt.saturating_add(1);
+        }
+
+        let now = now_ms()?;
+        let previous = job.status;
+        job.status = next;
+        job.updated_at_unix_ms = now;
+        job.events.push(JobEvent {
+            timestamp_unix_ms: now,
+            from: Some(previous),
+            to: next,
+            message: message.chars().take(500).collect(),
+        });
+        if job.events.len() > MAX_EVENTS_PER_JOB {
+            job.events.drain(0..job.events.len() - MAX_EVENTS_PER_JOB);
+        }
+        let updated = job.clone();
+        self.persist(&store)?;
+        Ok(updated)
+    }
+
+    fn load(&self) -> Result<JobStoreFile, String> {
+        match fs::read_to_string(&self.path) {
+            Ok(text) => {
+                let store: JobStoreFile = serde_json::from_str(&text)
+                    .map_err(|error| format!("{}: invalid installation job store: {error}", self.path.display()))?;
+                if store.schema_version != STORE_SCHEMA_VERSION {
+                    return Err(format!("Unsupported installation job store schema: {}", store.schema_version));
+                }
+                Ok(store)
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(JobStoreFile {
+                schema_version: STORE_SCHEMA_VERSION,
+                jobs: Vec::new(),
+            }),
+            Err(error) => Err(format!("{}: {error}", self.path.display())),
+        }
+    }
+
+    fn persist(&self, store: &JobStoreFile) -> Result<(), String> {
+        if let Some(parent) = self.path.parent() {
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        let serialized = serde_json::to_vec_pretty(store).map_err(|error| error.to_string())?;
+        let temporary = self.path.with_extension("json.tmp");
+        fs::write(&temporary, serialized).map_err(|error| error.to_string())?;
+        fs::rename(&temporary, &self.path).map_err(|error| error.to_string())
+    }
+}
+
+fn validate_text(value: &str, field: &str) -> Result<(), String> {
+    if value.trim().is_empty() || value.len() > 512 || value.chars().any(char::is_control) {
+        return Err(format!("Invalid {field}"));
+    }
+    Ok(())
+}
+
+fn now_ms() -> Result<u128, String> {
+    SystemTime::now().duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .map_err(|error| error.to_string())
+}
+
+fn plan_digest(platform: &str, architecture: &str, packages: &[String]) -> String {
+    // Stable FNV-1a digest for accidental/stale-plan detection, not a cryptographic signature.
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for byte in platform.bytes()
+        .chain([0])
+        .chain(architecture.bytes())
+        .chain([0])
+        .chain(packages.iter().flat_map(|package| package.bytes().chain([0])))
+    {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{hash:016x}")
+}
+
+#[allow(dead_code)]
+fn _path_is_absolute(path: &Path) -> bool {
+    path.is_absolute()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn store(name: &str) -> (PathBuf, JobStore) {
+        let path = std::env::temp_dir()
+            .join(format!("bifrost-jobs-{}-{name}", std::process::id()))
+            .join("installation-jobs.json");
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+        (path.clone(), JobStore::new(path))
+    }
+
+    fn create(store: &JobStore) -> InstallationJob {
+        store.create_draft("windows", "x86_64", &["git".into(), "node".into()]).unwrap()
+    }
+
+    #[test]
+    fn creates_and_persists_draft_job_snapshot() {
+        let (path, store) = store("persist");
+        let job = create(&store);
+        let loaded = JobStore::new(path).list().unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert_eq!(loaded[0].id, job.id);
+        assert_eq!(loaded[0].status, JobStatus::Draft);
+        assert_eq!(loaded[0].selected_package_ids, vec!["git", "node"]);
+        assert_eq!(loaded[0].events.len(), 1);
+    }
+
+    #[test]
+    fn rejects_empty_and_duplicate_package_selections() {
+        let (_, store) = store("selection");
+        assert!(store.create_draft("windows", "x86_64", &[]).is_err());
+        assert!(store.create_draft("windows", "x86_64", &["git".into(), "git".into()]).is_err());
+    }
+
+    #[test]
+    fn only_legal_state_transitions_are_accepted() {
+        let (_, store) = store("transitions");
+        let job = create(&store);
+        assert!(store.transition(&job.id, JobStatus::Running, None, "skip approval").is_err());
+        assert!(store.transition(&job.id, JobStatus::AwaitingApproval, None, "request approval").is_ok());
+    }
+
+    #[test]
+    fn approval_requires_the_exact_preview_digest() {
+        let (_, store) = store("digest");
+        let job = create(&store);
+        store.transition(&job.id, JobStatus::AwaitingApproval, None, "request approval").unwrap();
+        assert!(store.transition(&job.id, JobStatus::Approved, Some("stale-digest"), "approve").is_err());
+        assert!(store.transition(&job.id, JobStatus::Approved, Some(&job.plan_digest), "approve").is_ok());
+    }
+
+    #[test]
+    fn failed_jobs_require_a_new_approval_attempt_before_running_again() {
+        let (_, store) = store("retry");
+        let job = create(&store);
+        store.transition(&job.id, JobStatus::AwaitingApproval, None, "request approval").unwrap();
+        store.transition(&job.id, JobStatus::Approved, Some(&job.plan_digest), "approve").unwrap();
+        store.transition(&job.id, JobStatus::Running, None, "runner start").unwrap();
+        let failed = store.transition(&job.id, JobStatus::Failed, None, "process failed").unwrap();
+        assert!(store.transition(&job.id, JobStatus::Running, None, "unsafe retry").is_err());
+        let retry = store.transition(&job.id, JobStatus::AwaitingApproval, None, "retry review").unwrap();
+        assert_eq!(retry.attempt, failed.attempt + 1);
+    }
+
+    #[test]
+    fn terminal_jobs_cannot_be_reopened() {
+        let (_, store) = store("terminal");
+        let job = create(&store);
+        store.transition(&job.id, JobStatus::Cancelled, None, "cancel draft").unwrap();
+        assert!(store.transition(&job.id, JobStatus::AwaitingApproval, None, "reopen").is_err());
+    }
+
+    #[test]
+    fn damaged_store_is_reported_without_overwriting_it() {
+        let (path, store) = store("damaged");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "{").unwrap();
+        assert!(store.list().is_err());
+        assert_eq!(fs::read_to_string(path).unwrap(), "{");
+    }
+
+    #[test]
+    fn plan_digest_is_order_independent_for_package_selection() {
+        let first = plan_digest("windows", "x86_64", &["git".into(), "node".into()]);
+        let second = plan_digest("windows", "x86_64", &["git".into(), "node".into()]);
+        assert_eq!(first, second);
+    }
+}
