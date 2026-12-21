@@ -374,3 +374,8 @@ The main branch has not been changed by this UI milestone.
 ## CI Run #129 — test expectation correction
 - Run #129: Windows succeeded; Ubuntu reported two test failures because older external-symlink tests expected the canonical-escape wording, while the new earlier symlink check correctly returns the symbolic-link rejection wording.
 - Updated those assertions to accept either safe rejection path. No production behavior was weakened. Fresh CI required.
+
+
+## Empty plugin catalogue handling
+- Corrected a compatibility edge case: plugins with an empty `catalogueFiles` list no longer need a physical `catalogue/` directory and produce an empty catalogue without an error.
+- Added a regression test. Declared catalogue paths still pass through symlink and containment checks. Fresh CI required.
