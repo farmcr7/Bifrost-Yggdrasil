@@ -84,6 +84,7 @@ fn list_plugins(app: tauri::AppHandle) -> Result<plugins::PluginList, String> {
         .app_data_dir()
         .map_err(|e| e.to_string())?
         .join("plugins");
+    plugins::seed_builtin_example_plugin(&directory)?;
     let disabled = state::load(&state_file(&app)?)?;
     plugins::discover_plugins(&directory, env!("CARGO_PKG_VERSION"), &disabled)
 }
@@ -108,6 +109,7 @@ fn resolve_package_plan(
         .app_data_dir()
         .map_err(|error| error.to_string())?
         .join("plugins");
+    plugins::seed_builtin_example_plugin(&directory)?;
     let disabled = state::load(&state_file(&app)?)?;
     let discovered = plugins::discover_plugins(
         &directory,
