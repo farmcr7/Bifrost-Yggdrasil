@@ -268,10 +268,21 @@ fn validate_store(store: &JobStoreFile) -> Result<(), String> {
         if job.events.is_empty() || job.events.len() > MAX_EVENTS_PER_JOB {
             return Err(format!("Installation job {} has an invalid event count", job.id));
         }
+        let preview: crate::installation_engine::InstallationPreview = serde_json::from_str(&job.preview_snapshot)
+            .map_err(|error| format!("Installation job {} has an invalid preview snapshot: {error}", job.id))?;
+        if preview.target_platform != job.target_platform
+            || preview.target_architecture != job.target_architecture
+            || preview.execution_enabled
+        {
+            return Err(format!("Installation job {} preview target or execution safety flag is invalid", job.id));
+        }
         let fingerprint = fingerprint_snapshot(job.preview_snapshot.as_bytes());
         let expected = plan_digest(&job.target_platform, &job.target_architecture, &job.selected_package_ids, &fingerprint);
         if expected != job.plan_digest {
             return Err(format!("Installation job {} preview digest does not match its stored snapshot", job.id));
+        }
+        if job.events.last().map(|event| event.to) != Some(job.status) {
+            return Err(format!("Installation job {} status does not match its event history", job.id));
         }
     }
     Ok(())
