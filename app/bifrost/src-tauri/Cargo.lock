@@ -221,6 +221,7 @@ name = "bifrost"
 version = "0.1.0"
 dependencies = [
  "semver",
+ "url",
  "serde",
  "serde_json",
  "tauri",
