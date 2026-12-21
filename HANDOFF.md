@@ -224,3 +224,7 @@ The main branch has not been changed by this UI milestone.
 
 
 - Added a compact history summary DTO; the UI no longer downloads up to 100 full preview snapshots on every history refresh. Full snapshots remain local to the Rust store for integrity checks.
+
+
+- CI surfaced a Windows-only compile error in PATHEXT candidate construction (String has no to_string_lossy); corrected the conversion to use as_str().
+- The affected Windows run failed at Rust compilation, so no Windows tests/build are claimed. A new CI run for the fix is pending; Linux/frontend results from the interrupted run are not yet claimed.
