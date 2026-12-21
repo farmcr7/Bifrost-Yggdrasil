@@ -9,6 +9,7 @@ type PluginSummary = {
   description: string;
   status: "compatible" | "incompatible";
   catalogueFileCount: number;
+  enabled: boolean;
 };
 
 type CatalogueEntry = {
@@ -43,6 +44,17 @@ function App() {
     }
   }, []);
 
+  const toggle = async (plugin: PluginSummary) => {
+    setLoading(true);
+    try {
+      await invoke("set_plugin_enabled", { id: plugin.id, enabled: !plugin.enabled });
+      await refresh();
+    } catch (reason) {
+      setError(String(reason));
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -72,6 +84,9 @@ function App() {
             </div>
             <p>{plugin.description}</p>
             <small>{plugin.id} · {plugin.version} · {plugin.catalogueFileCount} catalogue files</small>
+            <button onClick={() => void toggle(plugin)} disabled={loading}>
+              {plugin.enabled ? "Disable" : "Enable"}
+            </button>
           </article>
         ))}
         {!!list?.errors.length && (

@@ -1,4 +1,7 @@
-use crate::catalogue::{self, CatalogueEntry};
+use crate::{
+    catalogue::{self, CatalogueEntry},
+    state::Disabled,
+};
 use serde::{Deserialize, Serialize};
 use std::{fs, path::Path};
 
@@ -22,6 +25,7 @@ pub struct PluginSummary {
     version: String,
     description: String,
     status: String,
+    enabled: bool,
     catalogue_file_count: usize,
 }
 
@@ -62,12 +66,17 @@ fn summarize_manifest(
         version: manifest.version,
         description: manifest.description,
         status: status.into(),
+        enabled: true,
         catalogue_file_count: manifest.catalogue_files.len(),
     };
     Ok((summary, manifest.catalogue_files))
 }
 
-pub fn discover_plugins(directory: &Path, app_version: &str) -> Result<PluginList, String> {
+pub fn discover_plugins(
+    directory: &Path,
+    app_version: &str,
+    disabled: &Disabled,
+) -> Result<PluginList, String> {
     let entries = match fs::read_dir(directory) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -105,8 +114,9 @@ pub fn discover_plugins(directory: &Path, app_version: &str) -> Result<PluginLis
             .map_err(|e| e.to_string())
             .and_then(|text| summarize_manifest(&text, app_version));
         match result {
-            Ok((plugin, files)) => {
-                if plugin.status == "compatible" {
+            Ok((mut plugin, files)) => {
+                plugin.enabled = !disabled.contains(&plugin.id);
+                if plugin.enabled && plugin.status == "compatible" {
                     match catalogue::read_plugin_catalogue(&entry.path(), &files, &plugin.id) {
                         Ok(entries) => list.catalogue.extend(entries),
                         Err(e) => list.errors.push(format!("{}: {e}", plugin.id)),
@@ -130,7 +140,7 @@ mod tests {
     #[test]
     fn discovers_example_catalogue() {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins");
-        let list = discover_plugins(&directory, "0.1.0").unwrap();
+        let list = discover_plugins(&directory, "0.1.0", &Disabled::new()).unwrap();
         assert!(list.errors.is_empty(), "{:?}", list.errors);
         assert_eq!(list.plugins.len(), 1);
         assert_eq!(list.catalogue.len(), 1);
@@ -139,8 +149,17 @@ mod tests {
     #[test]
     fn skips_catalogue_for_incompatible_plugin() {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins");
-        let list = discover_plugins(&directory, "0.2.0").unwrap();
+        let list = discover_plugins(&directory, "0.2.0", &Disabled::new()).unwrap();
         assert_eq!(list.plugins[0].status, "incompatible");
+        assert!(list.catalogue.is_empty());
+    }
+
+    #[test]
+    fn skips_catalogue_for_disabled_plugin() {
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins");
+        let disabled = Disabled::from(["example".to_string()]);
+        let list = discover_plugins(&directory, "0.1.0", &disabled).unwrap();
+        assert!(!list.plugins[0].enabled);
         assert!(list.catalogue.is_empty());
     }
 

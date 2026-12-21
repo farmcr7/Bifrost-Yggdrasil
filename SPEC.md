@@ -749,7 +749,9 @@ An example manifest is available at `examples/plugins/example/plugin.json` for t
 
 Compatible plugins can now contribute package metadata through the initial `catalogue/packages.json` format. The file contains `schemaVersion: 1` and a `packages` array with `id`, `name`, `publisher`, `summary`, and `category` fields. The read-only view displays the originating plugin ID. Duplicate package IDs are reported and omitted from the combined list.
 
-This is a metadata-only catalogue subset. Installation methods, bundles, and the full catalogue schema remain future work. Enabling, disabling, updating, and persistence remain future work. Existing project requirements for plugin metadata and software sources continue to apply.
+This is a metadata-only catalogue subset. Installation methods, bundles, and the full catalogue schema remain future work. Updating remains future work.
+
+Users can enable or disable a plugin. Disabled plugin IDs are stored in `plugin-state.json` in the application data directory; new plugins are enabled by default. A disabled plugin stays listed but contributes no catalogue entries. A damaged state file is reported and not overwritten. Explaining the effect on saved selections remains future work, because saved selections do not exist yet. Existing project requirements for plugin metadata and software sources continue to apply.
 
 ### 16.7 Verification
 
