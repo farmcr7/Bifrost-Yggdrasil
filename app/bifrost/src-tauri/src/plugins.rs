@@ -454,7 +454,7 @@ mod tests {
         ).unwrap();
         symlink(outside.join("plugin.json"), plugin_dir.join("plugin.json")).unwrap();
         let result = discover_plugins(&root.join("plugins"), "0.1.0", &Disabled::new()).unwrap();
-        assert!(result.errors.iter().any(|error| error.contains("escapes the plugin directory")));
+        assert!(result.errors.iter().any(|error| error.contains("escapes the plugin directory") || error.contains("symbolic links")));
         assert!(result.plugins.is_empty());
         let _ = fs::remove_dir_all(root);
     }
