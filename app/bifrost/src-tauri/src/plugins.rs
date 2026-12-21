@@ -688,7 +688,9 @@ mod tests {
         let list = discover_plugins(&directory, "0.1.0", &Disabled::new()).unwrap();
         assert!(list.errors.is_empty(), "{:?}", list.errors);
         assert_eq!(list.plugins.len(), 1);
-        assert_eq!(list.catalogue.len(), 1);
+        assert_eq!(list.catalogue.len(), 15);
+        assert!(list.catalogue.iter().any(|entry| entry.id == "developer.github.desktop"));
+        assert!(list.catalogue.iter().any(|entry| entry.id == "developer.github.cli"));
         assert_eq!(list.load_order, vec!["example"]);
     }
 
