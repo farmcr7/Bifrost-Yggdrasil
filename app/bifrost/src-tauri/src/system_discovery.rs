@@ -9,7 +9,7 @@ pub struct StorageInfo {
     pub free_bytes: u64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemInfo {
     pub operating_system: String,
