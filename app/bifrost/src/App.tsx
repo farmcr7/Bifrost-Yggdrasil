@@ -14,7 +14,7 @@ type SystemInfo = {
 };
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "Unavailable";
-  const units = ["B", "GB", "TB", "PB"];
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
   let value = bytes; let unit = 0;
   while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
