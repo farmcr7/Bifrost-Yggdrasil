@@ -158,3 +158,15 @@ The main branch has not been changed by this UI milestone.
 - Added a Windows-only regression test for mixed extension formatting.
 - Removed Homebrew from the native Windows candidate list; it remains a Linux candidate and a catalogue-supported manager where applicable.
 - No package manager is executed and no system state is modified. CI must validate this commit on Windows and Linux.
+
+
+## Safe installation preview foundation
+
+- Added `installation_engine.rs` with a Tauri `preview_installation` command, registered in `lib.rs`.
+- Resolves the catalogue dependency plan and creates deterministic package steps in dependency-first order.
+- Each step contains a fixed executable and a distinct argument vector; no shell is used or invoked.
+- Uses current-host manager detection and rejects target platform/architecture combinations that do not match the host.
+- Explicitly blocks missing manager mappings and unsupported adapters; Flatpak is held until trusted remote/source selection is designed.
+- Response explicitly reports `executionEnabled=false`; no subprocess, download, elevation, or system mutation exists in this milestone.
+- Tests added for adapter argument vectors, hostile shell metacharacters remaining a single argument, whitespace/control rejection, and unsupported adapters.
+- CI and local Windows runtime verification are pending. Do not describe this as an operational installer.
