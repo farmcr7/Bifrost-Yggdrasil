@@ -365,7 +365,6 @@ type InstallationJob = {
   targetPlatform: string;
   targetArchitecture: string;
   selectedPackageIds: string[];
-  planDigest: string;
   status: "draft" | "awaiting_approval" | "approved" | "running" | "succeeded" | "failed" | "cancelled" | "blocked";
   attempt: number;
   events: { timestampUnixMs: number; from: string | null; to: string; message: string }[];
