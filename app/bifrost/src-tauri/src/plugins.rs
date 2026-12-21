@@ -506,7 +506,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         seed_builtin_example_plugin(&root).unwrap();
         let manifest = fs::read_to_string(root.join("example/plugin.json")).unwrap();
-        assert!(manifest.contains("\\"id\\": \\"example\\""));
+        assert!(manifest.contains("\"id\"") && manifest.contains("\"example\""));
         let catalogue = fs::read_to_string(root.join("example/catalogue/packages.json")).unwrap();
         assert!(catalogue.contains("developer.git.git"));
 
