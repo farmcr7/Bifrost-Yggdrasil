@@ -375,7 +375,7 @@ fn validate_event_history(job: &InstallationJob) -> Result<(), String> {
     let mut previous_status = None;
     let mut previous_timestamp = None;
 
-    for (index, event) in job.events.iter().enumerate() {
+    for event in &job.events {
         validate_text(&event.message, "installation event message")?;
         if previous_timestamp.is_some_and(|timestamp| event.timestamp_unix_ms < timestamp) {
             return Err(format!("Installation job {} event timestamps are not chronological", job.id));
@@ -407,7 +407,6 @@ fn validate_event_history(job: &InstallationJob) -> Result<(), String> {
 
         previous_status = Some(event.to);
         previous_timestamp = Some(event.timestamp_unix_ms);
-        let _ = index;
     }
 
     if previous_status != Some(job.status) {
