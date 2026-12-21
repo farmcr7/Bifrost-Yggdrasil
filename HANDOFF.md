@@ -362,3 +362,10 @@ The main branch has not been changed by this UI milestone.
 - Added Unix regression tests covering a manifest symlink to an external file and a catalogue directory symlink to an external directory.
 - This reduces accidental/malicious path escape but is not race-free against concurrent filesystem replacement between canonicalization and open. A stronger future activation model should use platform-specific no-follow/handle-based validation and immutable plugin directories.
 - Commits: `215513f0ac6a7b8571f5af1b704782752daa8579`, `6ff97bce68e44a5474d216a2be97a13b8cca0d34`, `a8488dad672dbd7ff12834036636025f64ace274`, `644c758f77340ed0ec81064c0dbca85ec7de2cdf`. Latest CI pending.
+
+
+## Plugin filesystem symlink policy hardening
+- Following successful CI Run #127, plugin manifest and catalogue entry points now reject symbolic links even when their targets remain inside the plugin directory, and reject non-regular filesystem objects.
+- Canonical path containment is retained as an additional boundary. Unix regression tests cover internal-target manifest and catalogue-file symlinks.
+- This is not a race-free no-follow open; TOCTOU remains documented pending immutable plugin directories and platform-specific handle-based validation.
+- New hardening commit requires fresh CI.
