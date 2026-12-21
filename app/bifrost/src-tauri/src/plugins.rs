@@ -416,6 +416,27 @@ mod tests {
         assert!(parse_manifest(manifest, "0.1.0").unwrap_err().contains("catalogue file"));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn rejects_plugin_manifest_symlink_escaping_plugin_directory() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("bifrost-plugin-symlink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_dir = root.join("plugins/addon");
+        let outside = root.join("outside");
+        fs::create_dir_all(&plugin_dir).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(
+            outside.join("plugin.json"),
+            r#"{"schemaVersion":1,"id":"addon","name":"Addon","version":"1.0.0","description":"","bifrostVersion":"^0.1.0","catalogueFiles":[]}"#,
+        ).unwrap();
+        symlink(outside.join("plugin.json"), plugin_dir.join("plugin.json")).unwrap();
+        let result = discover_plugins(&root.join("plugins"), "0.1.0", &Disabled::new()).unwrap();
+        assert!(result.errors.iter().any(|error| error.contains("escapes the plugin directory")));
+        assert!(result.plugins.is_empty());
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     fn discovers_example_catalogue_without_dependencies() {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/plugins");
