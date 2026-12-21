@@ -192,3 +192,16 @@ The main branch has not been changed by this UI milestone.
 
 
 - Host target selectors are read-only; unsupported platform/architecture combinations disable preview generation while leaving catalogue browsing available.
+
+
+## Persistent installation job lifecycle foundation
+
+- Added `installation_jobs.rs` with a typed job state machine and explicit legal transition rules.
+- States: Draft, AwaitingApproval, Approved, Running, Succeeded, Failed, Cancelled, Blocked.
+- Approval requires the exact preview digest; failed jobs require a new approval phase before another run; terminal jobs cannot be reopened.
+- JSON persistence under app data stores the full serialized preview snapshot, target, package IDs, digest, timestamps, retry attempt, and event history.
+- Storage bounds: 100 retained jobs, 64 KiB per preview snapshot, 200 events per job. Store operations are serialized in-process; damaged files are reported without overwrite.
+- Added Tauri commands to list jobs and save a newly regenerated host-specific preview. Blocked previews are recorded as Blocked.
+- Installation Manager now saves previews to local history and displays each job's state and recent events.
+- The digest uses stable FNV-1a for stale-plan detection only; it is not cryptographic authentication.
+- No approval/execution UI, subprocess runner, installation, or system mutation was added. CI and local Windows runtime verification are pending.
