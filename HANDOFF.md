@@ -469,3 +469,12 @@ The main branch has not been changed by this UI milestone.
 - Implemented in this milestone: renamed key navigation items; simplified Browse Software and My Setup headings and action labels; moved target overrides and package metadata into disclosure panels; shared selected package IDs at the application root; added a direct continue-to-review action after plan resolution; improved spacing, control sizing, and text hierarchy.
 - No installation execution capability was added. This remains a usability milestone, not a release-ready redesign.
 - Next UX work: redesign first-run Dashboard around user goals, make empty states actionable, add proper app category/filter discovery, review keyboard/focus behavior, and conduct a novice-user walkthrough.
+
+
+## Dashboard onboarding UX milestone
+
+- Added a three-step beginner explanation and routed the main Dashboard action directly to Browse Software, the currently functional flow.
+- Clarified that the current build supports planning and saving only, not installation.
+- Reduced first-screen technical density by grouping detailed system inventory and analysis data into a disclosure.
+- Updated collection card names and descriptions to user-goal language.
+- Remaining: real user walkthrough, accessibility/focus audit, full app catalogue, and future installer execution safety design.

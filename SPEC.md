@@ -1344,3 +1344,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - The catalogue review step links directly to My Setup.
 - The preview-only boundary is stated in plain language.
 - This is an initial usability correction, not completion of the full UX redesign. Dashboard onboarding, category discovery, accessibility review, and user testing remain open.
+
+
+## Dashboard onboarding UX milestone
+
+- The Dashboard primary action now leads to the currently functional Browse Software flow instead of an unfinished environment page.
+- Added a plain-language three-step introduction: choose apps, review choices, save a setup plan. It explicitly states that installation is not enabled.
+- Renamed overview cards to familiar user goals and added descriptions that do not assume technical knowledge.
+- Grouped detailed hardware, storage, and analysis data under a technical-details disclosure while retaining a concise system overview.
+- This improves first-use guidance but does not claim the full product is ready for novice users; further usability and accessibility review remains required.

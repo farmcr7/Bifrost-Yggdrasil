@@ -200,19 +200,28 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
   useEffect(() => { void scanSystem(); }, [scanSystem]);
   return <div className="dashboard-page">
     <div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SYSTEM, YOUR WAY</div><h1>Welcome to <span>Bifrost.</span></h1><p className="lead">One place to prepare, personalize and power up your system.</p></div><div className="welcome-orb"><div className="orb-core">B</div><span className="orb-ring ring-one" /><span className="orb-ring ring-two" /><span className="orb-spark">✦</span></div></div>
-    <section className="hero-panel"><div className="hero-copy"><span className="hero-kicker">THE SETUP EXPERIENCE</span><h2>Make this system<br />feel like <em>yours.</em></h2><p>Choose your environment. Discover the tools you need. Build a setup that works for you — without losing control.</p><button className="primary-button" onClick={() => onNavigate("essential")}>Explore environments <span>→</span></button></div><div className="hero-art" aria-hidden="true"><div className="hero-arch arch-back" /><div className="hero-arch arch-front" /><div className="hero-star">✦</div><div className="hero-glow" /><div className="hero-caption">ONE SYSTEM<br /><b>EVERY POSSIBILITY</b></div></div></section>
-    <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h2>Your workspace</h2></div><span className="muted-label">A quick way to get started</span></div>
+    <section className="hero-panel"><div className="hero-copy"><span className="hero-kicker">THE SETUP EXPERIENCE</span><h2>Make this system<br />feel like <em>yours.</em></h2><p>Choose your environment. Discover the tools you need. Build a setup that works for you — without losing control.</p><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse available apps <span>→</span></button></div><div className="hero-art" aria-hidden="true"><div className="hero-arch arch-back" /><div className="hero-arch arch-front" /><div className="hero-star">✦</div><div className="hero-glow" /><div className="hero-caption">ONE SYSTEM<br /><b>EVERY POSSIBILITY</b></div></div></section>
+    <section className="getting-started">
+      <div className="getting-started-heading"><span className="eyebrow">GET STARTED</span><h2>Set up your computer in 3 simple steps</h2><p>No technical knowledge needed. You choose the apps; Bifrost prepares a review.</p></div>
+      <div className="getting-started-steps">
+        <article><span className="step-number">1</span><div><strong>Choose your apps</strong><p>Browse the available software and add what you want.</p></div></article>
+        <article><span className="step-number">2</span><div><strong>Review your choices</strong><p>See what Bifrost has prepared before taking any action.</p></div></article>
+        <article><span className="step-number">3</span><div><strong>Save your setup plan</strong><p>Keep a local record of your plan. Installing apps is not enabled yet.</p></div></article>
+      </div>
+      <button className="primary-button" onClick={() => onNavigate("catalogue")}>Start choosing apps <span>→</span></button>
+    </section>
+    <div className="section-heading"><div><span className="eyebrow">CHOOSE YOUR GOAL</span><h2>Explore Bifrost</h2></div><span className="muted-label">More collections are being built</span></div>
     <div className="overview-grid">
-      <button className="overview-card" onClick={() => onNavigate("essential")}><span className="card-icon icon-blue">✦</span><span className="card-arrow">↗</span><strong>Essential Apps</strong><small>Everyday tools for your system</small><span className="card-bottom">Explore collection <b>→</b></span></button>
-      <button className="overview-card" onClick={() => onNavigate("developer")}><span className="card-icon icon-violet">⌘</span><span className="card-arrow">↗</span><strong>Developer</strong><small>Build your perfect toolchain</small><span className="card-bottom">Explore profiles <b>→</b></span></button>
-      <button className="overview-card" onClick={() => onNavigate("gaming")}><span className="card-icon icon-cyan">◈</span><span className="card-arrow">↗</span><strong>Gaming</strong><small>Platforms, runtimes & utilities</small><span className="card-bottom">Explore gaming <b>→</b></span></button>
-      <button className="overview-card" onClick={() => onNavigate("advanced")}><span className="card-icon icon-amber">⚙</span><span className="card-arrow">↗</span><strong>Advanced Tools</strong><small>Go further with more control</small><span className="card-bottom">Explore tools <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("essential")}><span className="card-icon icon-blue">✦</span><span className="card-arrow">↗</span><strong>Everyday Apps</strong><small>Common tools for your computer</small><span className="card-bottom">Explore collection <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("developer")}><span className="card-icon icon-violet">⌘</span><span className="card-arrow">↗</span><strong>For Developers</strong><small>Tools for coding and building</small><span className="card-bottom">Explore profiles <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("gaming")}><span className="card-icon icon-cyan">◈</span><span className="card-arrow">↗</span><strong>For Gaming</strong><small>Game platforms and useful tools</small><span className="card-bottom">Explore gaming <b>→</b></span></button>
+      <button className="overview-card" onClick={() => onNavigate("advanced")}><span className="card-icon icon-amber">⚙</span><span className="card-arrow">↗</span><strong>Advanced Tools</strong><small>Extra controls for experienced users</small><span className="card-bottom">Explore tools <b>→</b></span></button>
     </div>
     <div className="dashboard-bottom">
       <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem(true)} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
         {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? (scanSlow ? "System scan is taking longer than expected…" : "Discovering your system…") : "Waiting for system information"}</strong><p>{scanning && scanSlow ? "The system query is still running. You can continue using Bifrost; this panel will update when it finishes." : "Bifrost is performing a read-only inventory. No settings or installed applications are being changed."}</p></div></div> : <>
           <div className="status-placeholder"><span className="status-symbol">✓</span><div><strong>{system.operatingSystem} · {system.osVersion}</strong><p>{system.computerName} · {system.architecture} · {system.logicalProcessors || "—"} logical processors</p></div></div>
-          <div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
+          <details className="system-technical-details"><summary>Technical details · hardware, storage and analysis</summary><div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
           <div className="status-meta"><span>Installed memory</span><b>{formatBytes(system.totalMemoryBytes)}</b></div>
           <div className="status-meta"><span>Graphics</span><b>{system.gpus.length ? system.gpus.join(", ") : "Not detected"}</b></div>
           <div className="status-meta"><span>Installed applications</span><b>{system.installedApplicationsCount === null ? "Not available on this platform" : system.installedApplicationsCount.toLocaleString()}</b></div>
@@ -245,6 +254,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           </details>
           </>}
          </>}
+         </details>
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
     </div>
