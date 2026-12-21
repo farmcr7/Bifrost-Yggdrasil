@@ -1128,3 +1128,40 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - This verifies compilation, Rust tests, and frontend production build on the CI runner images for that exact commit. It does not replace an interactive Windows runtime test on the target device or real Linux distribution testing.
 - Workflow currently runs `cargo fmt --all` in the CI checkout (formatting step), not `cargo fmt --check`; therefore this run is not claimed as a formatting-diff gate.
 - Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914609077
+
+
+### 22.21 Process Supervisor — security design gate (design only; no runner)
+**Status: approved architectural constraints; implementation intentionally not started.** The current installer remains preview/history-only and `executionEnabled=false`.
+
+#### Trust and plan integrity
+- The frontend never supplies an executable path or argument vector as authority to run. The backend loads the saved job, regenerates the plan from the currently enabled catalogue and current host, and compares the complete normalized plan with the saved snapshot immediately before approval and again immediately before process creation.
+- FNV plan fingerprints remain stale-plan consistency hints only. They are not authentication, tamper-proofing, or authorization. A future runner must rely on backend-owned state and revalidation, not on a client-provided digest alone.
+- Catalogue publisher text and HTTPS website metadata are descriptive claims, not verified signatures. A future execution policy must establish trusted catalogue provenance and package-source identity before enabling an install method. Package IDs alone do not prove publisher or source.
+- Package-manager executable discovery is not a trust verdict. Before execution, the backend must re-resolve and canonicalize the executable, reject unexpected file types or unsafe path changes, and apply platform-specific binary trust checks. If publisher/file identity cannot be verified to the configured policy, fail closed. No PATH lookup or earlier preview result is sufficient authorization.
+
+#### Process boundary
+- Launch only a fixed, reviewed package-manager adapter with `std::process::Command` (or an equivalent direct process API), an absolute validated executable path, and a separately stored argument vector. Never invoke a shell, command interpreter, script engine, or concatenate a command string.
+- Construct a minimal documented environment allowlist needed by each manager; do not inherit arbitrary plugin-controlled environment variables. Use a controlled working directory and never execute plugin-provided binaries or scripts.
+- Serialize package-manager activity initially: one active installation job at a time. Reject duplicate starts and enforce a bounded per-step and whole-job timeout.
+- Initial release performs no automatic elevation and no privileged helper launch. If the operation requires administrator/root privileges, mark it blocked with instructions rather than prompting through an implicit elevation path. Any later elevation mechanism requires a separate threat model and explicit consent.
+- Cancellation must terminate the complete process tree (Windows Job Object; Unix process group/session), wait for termination, and record whether the package manager may have made partial changes. Killing only the immediate child is insufficient.
+
+#### Approval, observability, and recovery
+- Require a clear user confirmation that summarizes exact packages, versions, package manager/source, executable identity, privileges, and material side effects. Approval is bound to the exact backend-regenerated plan and expires whenever catalogue, host, executable identity, or plan changes.
+- Capture stdout/stderr with strict byte limits, bounded event history, safe UI rendering, and secret redaction. Do not persist unbounded output or expose environment secrets. Record exit status and timestamps, but never treat exit code zero as proof of installation.
+- Verify each result with a manager-specific read-only inventory/query. If verification is unavailable or ambiguous, report `verification_unknown`, not success.
+- Do not promise rollback. Cancellation, timeout, or process failure may leave partial package-manager changes; record an explicit uncertain/partial state. Retry requires a fresh plan, fresh validation, and new user approval.
+- Keep execution disabled until threat-model review, trusted catalogue/source policy, executable identity verification, process-tree cancellation, bounded logging, timeout handling, verification adapters, and adversarial tests are all implemented and reviewed.
+
+#### Explicit non-goals for the first runner
+- No arbitrary plugin scripts, remote script downloads, shell commands, silent elevation, automatic rollback, parallel installs, or implicit repository/source changes.
+- Flatpak remains blocked until an explicit trusted remote/source selection and verification policy exists.
+
+This section records design constraints only. It does not claim that any process supervisor or package installation capability exists.
+
+### 22.22 CI verification — Run #109
+- GitHub Actions Run #109 completed successfully on exact commit `602f700d5aca0e440f5ba48c482011b52dc73da2`.
+- Ubuntu and Windows jobs both passed Rust formatting invocation, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build`.
+- The workflow currently runs `cargo fmt --all` in the CI checkout; it does not enforce a strict `cargo fmt --check` gate.
+- CI success verifies these checks on hosted runners for this commit only. It does not replace interactive Windows runtime validation or real Linux distribution testing.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914988696
