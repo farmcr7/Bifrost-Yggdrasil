@@ -308,6 +308,9 @@ pub fn read_plugin_catalogue(
     files: &[String],
     plugin_id: &str,
 ) -> Result<Vec<CatalogueEntry>, String> {
+    if files.is_empty() {
+        return Ok(Vec::new());
+    }
     let catalogue_directory = directory.join("catalogue");
     let directory_metadata = fs::symlink_metadata(&catalogue_directory)
         .map_err(|error| format!("{}: {error}", catalogue_directory.display()))?;
@@ -428,6 +431,17 @@ mod tests {
             "example",
         ).unwrap_err();
         assert!(error.contains("escapes the plugin directory") || error.contains("symbolic links"), "{error}");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn plugins_without_catalogue_files_do_not_require_a_catalogue_directory() {
+        let root = std::env::temp_dir().join(format!("bifrost-empty-catalogue-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let entries = read_plugin_catalogue(&root, &[], "example").unwrap();
+        assert!(entries.is_empty());
+        assert!(!root.join("catalogue").exists());
         let _ = fs::remove_dir_all(root);
     }
 
