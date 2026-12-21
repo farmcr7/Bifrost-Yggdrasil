@@ -947,3 +947,8 @@ Optional dependencies are deliberately not auto-selected. They are surfaced as w
 The Tauri command accepts an explicit target platform and architecture so planning can be tested independently of the current host and can later support cross-target previews. The caller must not treat a generated plan as permission to execute it; the future installation workflow must still show the complete plan and obtain explicit user approval.
 
 Verification: unit tests are added for transitive expansion, deterministic ordering, optional dependency handling, missing and incompatible dependencies, version mismatches, unsupported targets, cycles, and invalid selections. Local compilation, tests, and interactive integration remain pending.
+
+
+### 21.1 Catalogue Interface Integration
+
+The Software Catalogue destination now reads the active, enabled-plugin catalogue through the Rust plugin discovery service. Users can select catalogue entries and choose a planning target (Windows/Linux and x86_64/aarch64). The interface calls the package resolver and presents the dependency-first order, per-package ready/blocked state, reasons, and optional-dependency warnings. Refreshing the catalogue clears any stale plan. This screen is a preview only: it does not download or install packages and does not imply that a compatible package-manager adapter is available or installed.
