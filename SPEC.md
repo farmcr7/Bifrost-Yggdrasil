@@ -1052,3 +1052,12 @@ The history-list command returns a compact summary DTO and omits the potentially
 
 
 Windows CI caught a platform-specific compile error in PATH extension formatting: the parsed PATHEXT entries are String values, not OsStr, so the implementation now uses their string slice when constructing candidate executable paths. The failing Windows test job was not successful; the fix is committed and awaits a fresh Windows/Linux CI run. Linux and frontend results from the interrupted run are not treated as verified.
+
+
+## CI verification — Rust success and frontend syntax correction
+
+- On commit `354d00402eceec206caa1f047182c90d7908b890`, Windows Rust tests passed (60 passed, 0 failed), Windows `cargo check` passed, Linux Rust tests passed (61 passed, 0 failed), and Linux `cargo check` passed.
+- Both frontend builds failed at TypeScript parsing with `src/App.tsx(246,7): TS1005 '}' expected`.
+- Root cause: the Dashboard System Status conditional JSX expression was missing its closing brace after the fallback fragment. Corrected in commit `cfc1aa9d712bf2afdc78bad0bfc0e2a61570a857`.
+- A fresh pull-request CI run must verify the correction on Windows and Linux; frontend build is not yet claimed successful.
+- PR remains draft and must not be merged until both platform jobs pass and Windows runtime UI is manually rechecked.
