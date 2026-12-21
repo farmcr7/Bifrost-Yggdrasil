@@ -28,6 +28,7 @@ async fn create_installation_job(
     selected_ids: Vec<String>,
     target_platform: String,
     target_architecture: String,
+    expected_preview: installation_engine::InstallationPreview,
 ) -> Result<installation_jobs::InstallationJob, String> {
     let preview = installation_engine::preview_installation(
         app.clone(),
@@ -35,8 +36,12 @@ async fn create_installation_job(
         target_platform.clone(),
         target_architecture.clone(),
     ).await?;
-    let snapshot = serde_json::to_vec(&preview).map_err(|error| error.to_string())?;
-    let snapshot = String::from_utf8(snapshot).map_err(|error| error.to_string())?;
+    if serde_json::to_vec(&expected_preview).map_err(|error| error.to_string())?
+        != serde_json::to_vec(&preview).map_err(|error| error.to_string())?
+    {
+        return Err("The host preview changed since it was displayed. Generate and review a fresh preview before saving.".into());
+    }
+    let snapshot = serde_json::to_string(&preview).map_err(|error| error.to_string())?;
     let store = installation_jobs_store(&app)?;
     let job = store.create_draft(
         &target_platform,
