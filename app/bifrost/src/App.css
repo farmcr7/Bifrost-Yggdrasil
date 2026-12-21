@@ -163,3 +163,15 @@
 .package-warning{margin-top:12px;padding:12px 14px;border:1px solid #695537;border-radius:9px;background:#2c2419;color:#e4c995}
 .package-warning>strong{display:block;font-size:10px;letter-spacing:.04em}
 .package-warning p{margin:7px 0 0;color:#c5b18c;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+
+
+/* Persistent installation-plan history */
+.installer-save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.installer-save-row p{margin:0;color:#91a5bc;font-size:10px;line-height:1.5}
+.installation-history{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:11px;background:#101a28}
+.installation-history .section-heading{margin-bottom:13px}
+.installation-job-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.installation-job-row>div{display:grid;gap:5px;min-width:0}
+.installation-job-row strong{color:#dce8f6;font-size:11px;overflow-wrap:anywhere}
+.installation-job-row small{color:#8398b0;font-size:9px;overflow-wrap:anywhere}
+.installation-job-row .state-chip{flex:none}
