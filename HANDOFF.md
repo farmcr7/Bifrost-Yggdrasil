@@ -102,3 +102,6 @@ The main branch has not been changed by this UI milestone.
 - Updated Bifrost CI to run `cargo fmt --all` in its isolated checkout before `cargo test --locked`, `cargo check --locked`, and `npm ci && npm run build` on Windows and Linux.
 - CI formatting does not update the remote branch; run `cargo fmt` locally to persist formatting in the working tree.
 - Current verification is pending: the formatting and CI runs have been queued, not yet confirmed successful. The Windows UI must still be rebuilt and inspected locally after pulling these changes.
+
+- Refined the Dashboard layout for compact desktop windows: System Status and Quick Access stack into one column, and inventory/diagnostic typography is enlarged for readability.
+- Package-manager rows now include the exact executable name and the detection note; unsupported platforms receive an explicit empty-state explanation.
