@@ -360,8 +360,34 @@ mod tests {
 
     #[test]
     fn plan_digest_is_order_independent_for_package_selection() {
-        let first = plan_digest("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef");
-        let second = plan_digest("windows", "x86_64", &["git".into(), "node".into()], "0123456789abcdef");
-        assert_eq!(first, second);
+        let (_, store) = store("digest-order");
+        let first = store.create_draft(
+            "windows", "x86_64", &["git".into(), "node".into()], "{\"preview\":true}"
+        ).unwrap();
+        let second = store.create_draft(
+            "windows", "x86_64", &["node".into(), "git".into()], "{\"preview\":true}"
+        ).unwrap();
+        assert_eq!(first.plan_digest, second.plan_digest);
+    }
+
+    #[test]
+    fn changed_preview_snapshot_produces_a_different_plan_digest() {
+        let (_, store) = store("digest-snapshot");
+        let first = store.create_draft(
+            "windows", "x86_64", &["git".into()], "{\"command\":\"install git\"}"
+        ).unwrap();
+        let second = store.create_draft(
+            "windows", "x86_64", &["git".into()], "{\"command\":\"install other\"}"
+        ).unwrap();
+        assert_ne!(first.plan_digest, second.plan_digest);
+    }
+
+    #[test]
+    fn blocked_jobs_are_terminal_and_cannot_be_approved() {
+        let (_, store) = store("blocked");
+        let job = create(&store);
+        let blocked = store.transition(&job.id, JobStatus::Blocked, None, "blocked by preview").unwrap();
+        assert_eq!(blocked.status, JobStatus::Blocked);
+        assert!(store.transition(&job.id, JobStatus::AwaitingApproval, None, "approve blocked").is_err());
     }
 }
