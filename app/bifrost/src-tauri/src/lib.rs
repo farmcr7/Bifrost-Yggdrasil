@@ -2,6 +2,7 @@ mod catalogue;
 mod plugins;
 mod system_discovery;
 mod system_analysis;
+mod package_managers;
 mod state;
 
 use tauri::Manager;
@@ -71,6 +72,7 @@ pub fn run() {
             set_plugin_enabled,
             system_discovery::discover_system,
             system_analysis::analyze_system,
+            package_managers::detect_package_managers,
             resolve_package_plan
         ])
         .run(tauri::generate_context!())
