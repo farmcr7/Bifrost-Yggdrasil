@@ -43,15 +43,18 @@ fn detect() -> Result<PackageManagerReport, String> {
         _ => &[],
     };
 
-    let managers = candidates.iter().map(|(id, name, executable)| {
-        let available = find_executable(executable).is_some();
+    let managers = candidates.iter().map(|(id, name, executable_name)| {
+        let executable_path = find_executable(executable_name);
+        let available = executable_path.is_some();
         PackageManagerStatus {
             id: (*id).into(),
             name: (*name).into(),
             available,
-            executable: (*executable).into(),
+            executable: executable_path
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_else(|| (*executable_name).into()),
             note: if available {
-                "Executable found on PATH. Version and repository configuration have not been checked.".into()
+                "Executable file resolved from PATH. Publisher identity, version, and repository configuration have not been verified.".into()
             } else {
                 "Executable was not found on PATH.".into()
             },
@@ -63,7 +66,8 @@ fn detect() -> Result<PackageManagerReport, String> {
         architecture: env::consts::ARCH.into(),
         managers,
         limitations: vec![
-            "Detection checks executable presence only; it does not run package managers or inspect repositories.".into(),
+            "Detection resolves an executable file path from PATH but does not run package managers or inspect repositories.".into(),
+            "Resolved paths are discovery results, not a trust decision; a future runner must revalidate the path, file identity, and publisher immediately before execution.".into(),
             "A manager may be installed but unavailable when its executable is not on PATH.".into(),
             "Availability does not guarantee permissions, network access, package availability, or installation success.".into(),
             "No package manager is invoked and no system state is modified.".into(),
@@ -96,7 +100,9 @@ fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
 
         for candidate in candidates {
             if is_executable_file(&candidate) {
-                return Some(candidate);
+                if let Ok(resolved) = candidate.canonicalize() {
+                    return Some(resolved);
+                }
             }
         }
     }
@@ -161,6 +167,31 @@ mod tests {
         let found = find_in_paths(&paths, "bifrost-test-manager").is_some();
         let _ = std::fs::remove_dir_all(root);
         assert!(found);
+    }
+
+
+    #[test]
+    fn discovered_executable_is_returned_as_a_resolved_path() {
+        let root = env::temp_dir().join(format!("bifrost-manager-path-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        #[cfg(windows)]
+        let executable = root.join("bifrost-path-test.exe");
+        #[cfg(not(windows))]
+        let executable = root.join("bifrost-path-test");
+        std::fs::write(&executable, b"test").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut permissions = std::fs::metadata(&executable).unwrap().permissions();
+            permissions.set_mode(0o755);
+            std::fs::set_permissions(&executable, permissions).unwrap();
+        }
+        let paths = env::join_paths([root.clone()]).unwrap();
+        let found = find_in_paths(&paths, "bifrost-path-test").unwrap();
+        assert!(found.is_absolute());
+        assert_eq!(found, executable.canonicalize().unwrap());
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[cfg(windows)]
