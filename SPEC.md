@@ -1377,3 +1377,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Root cause: the Dashboard technical-details details closing tag appeared after its containing system-status conditional had already closed. The closing tag has now been moved before the system-status container closes, preserving the intended nesting.
 - This source correction is not considered verified until a new CI run against the corrected code head passes.
 - PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
+
+
+## Built-in starter catalogue recovery behavior
+
+- The first-run bundled example plugin is seeded into the user data directory without replacing an existing plugin directory.
+- If the existing `example` directory contains the exact bundled manifest, startup may safely repair a missing catalogue directory or missing `packages.json` using exclusive-create semantics.
+- Existing catalogue files are never overwritten, including user-edited data. A directory with a different manifest, or an existing directory without a manifest, is treated as user-owned and is not adopted or modified.
+- Symlinked or non-directory plugin/catalogue paths are rejected.
+- This specifically closes the interrupted-first-run case where the plugin directory could be created but the catalogue file was not, causing the starter Git entry to remain absent on later launches.
