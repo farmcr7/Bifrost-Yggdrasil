@@ -86,7 +86,7 @@ fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
                 .unwrap_or_else(|| vec![".EXE".into(), ".CMD".into(), ".BAT".into()]);
             let mut values = vec![directory.join(name)];
             values.extend(extensions.iter().map(|extension| {
-                let suffix = extension.to_string_lossy();
+                let suffix = extension.as_str();
                 directory.join(format!("{name}{suffix}"))
             }));
             values
