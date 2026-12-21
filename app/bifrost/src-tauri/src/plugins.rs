@@ -429,8 +429,11 @@ mod tests {
             plugin("middle", "1.0.0", vec![("base", "^1")]),
             plugin("top", "1.0.0", vec![("middle", "^1")]),
         ];
-        assert!(resolve_dependencies(&mut plugins).is_empty());
+        // The independent base plugin remains loadable; only the plugins whose
+        // dependency chain is unsatisfied must be excluded.
+        assert_eq!(resolve_dependencies(&mut plugins), vec!["base"]);
         assert_eq!(plugins[1].summary.dependencies[0].status, "version-mismatch");
+        assert_eq!(plugins[1].summary.dependency_status, "blocked");
         assert_eq!(plugins[2].summary.dependency_status, "blocked");
     }
 
