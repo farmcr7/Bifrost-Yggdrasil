@@ -408,3 +408,6 @@ The main branch has not been changed by this UI milestone.
 - Added a regression test for a disconnected and illegal persisted transition.
 - Code commit: `6bd87193ba92127ab43c3dfbddf9f798e509873d`.
 - Follow-up CI is pending; do not claim the new test has passed until both Windows and Ubuntu jobs finish.
+
+
+- Event-history validation follow-up is now on the branch at code commit `62cfc53ad791322ef91569148f8078e880b6e6a7`; a fresh CI run must validate this exact code head. Run #138 was created against the preceding documentation commit and is not sufficient evidence for the final code commit.
