@@ -49,3 +49,7 @@ The main branch has not been changed by this UI milestone.
 - Dashboard scan status stays inside the System Status panel; after eight seconds it explains that the scan is taking longer while leaving the rest of the app available.
 - Successful inventory and analysis are cached for the application process lifetime; revisiting Dashboard reuses the snapshot. Concurrent requests share one in-flight scan. Failed discovery is shown and is not automatically repeated; Refresh scan explicitly retries. Analysis failure is separated from discovery failure.
 - These changes are committed to the feature branch. Fresh local build/tests/check and interactive Windows verification are pending.
+
+## Latest user verification
+- User confirmed the complete local verification sequence finished successfully, including `cargo fmt --check`, `cargo test` (23 passed, 0 failed), `cargo check`, `npm.cmd run build`, and `npm.cmd run tauri dev`.
+- User also confirmed the startup behavior is satisfactory. This verifies the current Windows development-machine workflow only; Linux runtime and broader hardware coverage remain unverified.
