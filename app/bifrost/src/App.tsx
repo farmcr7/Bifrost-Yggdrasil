@@ -360,8 +360,9 @@ type InstallationPreview = {
   targetPlatform: string;
   targetArchitecture: string;
   installOrder: string[];
-  steps: { packageId: string; packageName: string; manager: string; executable: string; arguments: string[]; commandPreview: string; status: string; note: string }[];
+  steps: { packageId: string; packageName: string; manager: string; executable: string; arguments: string[]; commandPreview: string; status: string; note: string; reasons: string[] }[];
   blockedPackages: string[];
+  warnings: string[];
   limitations: string[];
   executionEnabled: boolean;
 };
@@ -373,13 +374,18 @@ function Installer() {
   const [loading, setLoading] = useState(false);
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState("");
-  const [platform, setPlatform] = useState("windows");
-  const [architecture, setArchitecture] = useState("x86_64");
+  const [platform, setPlatform] = useState("");
+  const [architecture, setArchitecture] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const result = await invoke<PluginList>("list_plugins");
+      const [result, host] = await Promise.all([
+        invoke<PluginList>("list_plugins"),
+        invoke<{ platform: string; architecture: string }>("detect_package_managers"),
+      ]);
+      setPlatform(host.platform);
+      setArchitecture(host.architecture);
       setCatalogue(result);
       setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
       setPreview(null);
@@ -408,10 +414,10 @@ function Installer() {
 
   return <div className="section-page">
     <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> INSTALLATION WORKSPACE</div><h1>Installation Manager</h1><p>Prepare a host-specific installation preview from trusted catalogue metadata. Nothing is executed from this screen.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh catalogue"}</button></div>
-    <div className="catalogue-toolbar"><div><span className="eyebrow">CURRENT HOST TARGET</span><div className="catalogue-targets"><label>Platform<select value={platform} onChange={(event) => { setPlatform(event.target.value); setPreview(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label><label>Architecture<select value={architecture} onChange={(event) => { setArchitecture(event.target.value); setPreview(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label></div></div><div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || loading || building} onClick={() => void buildPreview()}>{building ? "Preparing preview…" : "Prepare install preview →"}</button></div></div>
+    <div className="catalogue-toolbar"><div><span className="eyebrow">DETECTED HOST TARGET</span><div className="catalogue-targets"><label>Platform<select value={platform} onChange={(event) => { setPlatform(event.target.value); setPreview(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label><label>Architecture<select value={architecture} onChange={(event) => { setArchitecture(event.target.value); setPreview(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label></div></div><div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || loading || building} onClick={() => void buildPreview()}>{building ? "Preparing preview…" : "Prepare install preview →"}</button></div></div>
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No installable catalogue entries</h3><p>Add validated software definitions through an enabled plugin, then refresh.</p></div> : <div className="catalogue-grid">{entries.slice().sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Select package</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
-    {preview && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">NON-EXECUTING COMMAND PREVIEW</span><h2>Installation preview</h2></div><span className="muted-label">{preview.targetPlatform} · {preview.targetArchitecture}</span></div><p className="package-plan-note">Preview only. Bifrost has not started a process, downloaded software, or modified your system.</p><div className="package-plan-summary"><div><strong>{preview.steps.length}</strong><span>Steps generated</span></div><div><strong>{preview.steps.filter((step) => step.status === "preview_ready").length}</strong><span>Preview ready</span></div><div><strong>{preview.blockedPackages.length}</strong><span>Blocked</span></div><div><strong>{preview.executionEnabled ? "Yes" : "No"}</strong><span>Execution enabled</span></div></div>{preview.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{preview.installOrder.join(" → ")}</p></div>}<div className="package-plan-items">{preview.steps.map((step) => <article className="package-plan-item" key={step.packageId}><div><strong>{step.packageName}</strong><small>{step.packageId} · {step.manager || "No manager"}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>{step.note}</small></div><span className={step.status === "preview_ready" ? "state-chip enabled" : "state-chip"}>{step.status.replaceAll("_", " ")}</span></article>)}</div>{!!preview.limitations.length && <div className="package-warning"><strong>Current safety and capability limits</strong>{preview.limitations.map((item) => <p key={item}>{item}</p>)}</div>}</section>}
+    {preview && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">NON-EXECUTING COMMAND PREVIEW</span><h2>Installation preview</h2></div><span className="muted-label">{preview.targetPlatform} · {preview.targetArchitecture}</span></div><p className="package-plan-note">Preview only. Bifrost has not started a process, downloaded software, or modified your system.</p><div className="package-plan-summary"><div><strong>{preview.steps.length}</strong><span>Steps generated</span></div><div><strong>{preview.steps.filter((step) => step.status === "preview_ready").length}</strong><span>Preview ready</span></div><div><strong>{preview.blockedPackages.length}</strong><span>Blocked</span></div><div><strong>{preview.executionEnabled ? "Yes" : "No"}</strong><span>Execution enabled</span></div></div>{preview.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{preview.installOrder.join(" → ")}</p></div>}{!!preview.warnings.length && <div className="package-warning"><strong>Resolver warnings</strong>{preview.warnings.map((item, index) => <p key={index}>{item}</p>)}</div>}<div className="package-plan-items">{preview.steps.map((step) => <article className="package-plan-item" key={step.packageId}><div><strong>{step.packageName}</strong><small>{step.packageId} · {step.manager || "No manager"}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>{step.note}</small>{!!step.reasons.length && <ul className="package-step-reasons">{step.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}</div><span className={step.status === "preview_ready" ? "state-chip enabled" : "state-chip"}>{step.status.replaceAll("_", " ")}</span></article>)}</div>{!!preview.limitations.length && <div className="package-warning"><strong>Current safety and capability limits</strong>{preview.limitations.map((item) => <p key={item}>{item}</p>)}</div>}</section>}
   </div>;
 }
 
