@@ -271,6 +271,18 @@ function Catalogue() {
   const [targetArchitecture, setTargetArchitecture] = useState("x86_64");
   const [plan, setPlan] = useState<PackagePlan | null>(null);
   const [planning, setPlanning] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const entries = list?.catalogue ?? [];
+  const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))].sort((a, b) => a.localeCompare(b)), [entries]);
+  const filteredEntries = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return entries.filter((entry) => {
+      const matchesCategory = category === "all" || entry.category === category;
+      const searchable = [entry.name, entry.id, entry.publisher, entry.summary, entry.description ?? ""].join(" ").toLocaleLowerCase();
+      return matchesCategory && (!query || searchable.includes(query));
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }, [entries, search, category]);
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
@@ -289,6 +301,11 @@ function Catalogue() {
     setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].sort());
     setPlan(null);
   };
+  const selectVisible = () => {
+    setSelected((current) => [...new Set([...current, ...filteredEntries.map((entry) => entry.id)])].sort());
+    setPlan(null);
+  };
+  const clearSelection = () => { setSelected([]); setPlan(null); };
 
   const createPlan = async () => {
     setPlanning(true); setError("");
@@ -304,7 +321,7 @@ function Catalogue() {
   };
 
   return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> SOFTWARE MANAGEMENT</div><h1>Software Catalogue</h1><p>Browse validated software metadata and build a dependency-aware plan before any installation exists.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh catalogue"}</button></div>
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> SOFTWARE MANAGEMENT</div><h1>Software Catalogue</h1><p>Explore validated software definitions, narrow the collection, and review dependency-aware plans before any installation exists.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh catalogue"}</button></div>
     <div className="catalogue-toolbar">
       <div><span className="eyebrow">TARGET SYSTEM</span><div className="catalogue-targets">
         <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
@@ -312,8 +329,13 @@ function Catalogue() {
       </div></div>
       <div className="catalogue-plan-action"><span>{selected.length} selected</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Resolving…" : "Build installation plan →"}</button></div>
     </div>
+    <div className="catalogue-browser-tools">
+      <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search software, publisher, ID…" aria-label="Search software catalogue" /></label>
+      <label className="catalogue-category-filter">Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
+      <div className="catalogue-selection-tools"><span>{filteredEntries.length} of {entries.length} packages</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select visible</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear selection</button></div>
+    </div>
     {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !list?.catalogue.length ? <div className="empty-state"><span>▦</span><h3>No catalogue packages available</h3><p>Add a valid catalogue package through an enabled plugin, then refresh this page.</p></div> : <div className="catalogue-grid">{list.catalogue.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>No catalogue packages available</h3><p>Add a valid catalogue package through an enabled plugin, then refresh this page.</p></div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>No matching software</h3><p>Try another search phrase or choose a different category.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
       <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Select package</span></label>
       <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
       {entry.description && <p className="catalogue-description">{entry.description}</p>}
@@ -324,6 +346,7 @@ function Catalogue() {
     </article>)}</div>}
     {plan && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">DEPENDENCY RESOLUTION</span><h2>Installation plan preview</h2></div><span className="muted-label">{plan.targetPlatform} · {plan.targetArchitecture}</span></div>
       <p className="package-plan-note">This is a plan only. Bifrost has not downloaded, installed, or modified anything.</p>
+      <div className="package-plan-summary"><div><strong>{plan.items.length}</strong><span>Packages evaluated</span></div><div><strong>{plan.items.filter((item) => item.status === "ready").length}</strong><span>Ready</span></div><div><strong>{plan.items.filter((item) => item.status !== "ready").length}</strong><span>Blocked</span></div><div><strong>{plan.warnings.length}</strong><span>Warnings</span></div></div>
       {plan.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{plan.installOrder.join("  →  ")}</p></div>}
       <div className="package-plan-items">{plan.items.map((item) => <article className="package-plan-item" key={item.id}><div><strong>{item.name}</strong><small>{item.id}{item.version ? " · v" + item.version : ""}</small></div><span className={item.status === "ready" ? "state-chip enabled" : "state-chip"}>{item.status}</span>{item.reasons.map((reason) => <p className="package-reason" key={reason}>{reason}</p>)}</article>)}</div>
       {!!plan.warnings.length && <div className="package-warning"><strong>Optional dependency notes</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
