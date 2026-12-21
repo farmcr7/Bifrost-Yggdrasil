@@ -59,7 +59,7 @@ fn default_version_requirement() -> String {
     "*".into()
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueEntry {
     id: String,
@@ -472,9 +472,9 @@ pub fn resolve_package_plan(
         return Err("Select at least one package to create an installation plan".into());
     }
 
-    let mut by_id = BTreeMap::new();
+    let mut by_id = BTreeMap::<String, &CatalogueEntry>::new();
     for entry in entries {
-        if by_id.insert(entry.id.as_str(), entry).is_some() {
+        if by_id.insert(entry.id.clone(), entry).is_some() {
             return Err(format!("Catalogue contains duplicate package ID: {}", entry.id));
         }
     }
@@ -484,7 +484,7 @@ pub fn resolve_package_plan(
     selected.dedup();
     let mut errors = Vec::new();
     for id in &selected {
-        if !by_id.contains_key(id.as_str()) {
+        if !by_id.contains_key(id) {
             errors.push(format!("Selected package does not exist: {id}"));
         }
     }
@@ -510,7 +510,7 @@ pub fn resolve_package_plan(
         if !included.insert(id.clone()) {
             continue;
         }
-        let entry = *by_id.get(id.as_str()).expect("included package must exist in catalogue");
+        let entry = *by_id.get(&id).expect("included package must exist in catalogue");
         if !entry.platforms.is_empty() && !entry.platforms.contains(&platform) {
             reasons.entry(id.clone()).or_default().push(format!(
                 "Package does not support target platform '{platform}'"
@@ -526,7 +526,7 @@ pub fn resolve_package_plan(
 
         for dependency in &entry.dependencies {
             if dependency.optional {
-                match by_id.get(dependency.id.as_str()) {
+                match by_id.get(&dependency.id) {
                     None => {
                         warnings.insert(format!(
                             "Optional dependency '{}' for '{}' is not present in the catalogue",
@@ -543,7 +543,7 @@ pub fn resolve_package_plan(
                 continue;
             }
 
-            let Some(dependency_entry) = by_id.get(dependency.id.as_str()).copied() else {
+            let Some(dependency_entry) = by_id.get(&dependency.id).copied() else {
                 reasons.entry(id.clone()).or_default().push(format!(
                     "Required dependency '{}' is missing from the catalogue",
                     dependency.id
@@ -669,7 +669,7 @@ pub fn resolve_package_plan(
     let mut item_ids = included.into_iter().collect::<Vec<_>>();
     item_ids.sort();
     let items = item_ids.into_iter().map(|id| {
-        let entry = *by_id.get(id.as_str()).expect("planned package must exist in catalogue");
+        let entry = *by_id.get(&id).expect("planned package must exist in catalogue");
         let item_reasons = reasons.remove(&id).unwrap_or_default();
         PackagePlanItem {
             id,
@@ -791,7 +791,7 @@ mod resolver_tests {
 
     #[test]
     fn reports_unknown_selection_and_rejects_empty_or_unknown_target() {
-        let catalogue = entries(package("app.main", "1.0.0", ""));
+        let catalogue = entries(&package("app.main", "1.0.0", ""));
         let unknown = resolve(&catalogue, &["not.found"], "windows", "x86_64");
         assert!(unknown.install_order.is_empty());
         assert_eq!(unknown.errors.len(), 1);
