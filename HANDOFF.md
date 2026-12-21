@@ -221,3 +221,6 @@ The main branch has not been changed by this UI milestone.
 - Check the 16 MiB store-file size from metadata before allocating/reading the file; reject snapshots above 64 KiB before parsing.
 - Expanded the Rust unit-test suite for invalid snapshots, stale/tampered digests, retention, approval, retries, terminal states, and damaged-file preservation.
 - Tests are pending CI; no test result is claimed until GitHub Actions completes.
+
+
+- Added a compact history summary DTO; the UI no longer downloads up to 100 full preview snapshots on every history refresh. Full snapshots remain local to the Rust store for integrity checks.
