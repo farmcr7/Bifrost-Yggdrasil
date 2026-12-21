@@ -968,3 +968,14 @@ Three unit tests cover PATH lookup, conservative reporting, and allowlist bounda
 ## 22.1 System Analysis presentation refinement
 
 System Analysis findings are presented in a dedicated collapsible details region within the Dashboard System Status panel. The collapsed state keeps the at-a-glance inventory concise; expanding it reveals each finding with a clear severity label, explanation, recommendation, evidence, and confidence. Discovery limitations are grouped separately from findings so informational scope notes are not visually confused with actionable warnings. This is a presentation-only refinement and does not change analysis rules, severity, readiness, or system behavior.
+
+
+## 22.2 Dashboard status hierarchy
+
+The Dashboard now separates concise system readiness from detailed diagnostic evidence. The System Analysis summary exposes counts for critical findings, warnings, and informational findings plus the baseline readiness state. Individual findings and discovery limitations remain available in an expandable details region. Package-manager discovery is presented as a separate full-width Dashboard panel rather than being buried at the bottom of the system inventory card. The panel reports the detected count, target platform/architecture, executable name, availability, and expandable detection limitations. Detection remains read-only and does not imply package-manager health or repository readiness.
+
+Verification status: frontend build and interactive Windows runtime validation are pending after this UI update.
+
+## 22.3 Automated Rust formatting
+
+A dedicated GitHub Actions workflow applies `cargo fmt --all` to Rust source changes on the development branch and commits formatting-only changes back to that branch. The existing Bifrost CI remains responsible for checking formatting, Rust tests, Rust compilation, and the frontend production build on Windows and Linux. Automatic formatting is a convenience; the verification workflow remains the authoritative pass/fail gate. Workflow execution and resulting commits must be checked before claiming the source is formatted or the project passes CI.
