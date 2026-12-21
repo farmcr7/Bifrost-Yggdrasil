@@ -235,3 +235,11 @@ The main branch has not been changed by this UI milestone.
 - Linux: Rust tests passed (61/61) and `cargo check` passed; frontend build failed at the same TypeScript parse error.
 - Both frontend failures had the same cause: missing closing brace for the Dashboard System Status JSX conditional. Fixed in commit `cfc1aa9d712bf2afdc78bad0bfc0e2a61570a857`.
 - New CI run is required. Do not treat frontend as verified until both builds pass.
+
+
+## CI follow-up — TypeScript build corrections
+
+- Linux CI on `232ecd15cdcbf0db7c5636bd6a4129c619ab72ba`: Rust tests and `cargo check` passed; frontend `npm ci` passed with zero reported vulnerabilities; frontend build failed on stale undefined `platform`/`supportedHost`/`architecture` identifiers in Catalogue and ES2020-incompatible `replaceAll` calls.
+- Removed the stale conditional and changed underscore formatting to `replace(/_/g, " ")`.
+- Commit: `94e1765a3c2ebc77ceeff14fbdd019683dfd766c`.
+- Windows job had not completed at inspection time. Fresh CI is required; do not claim cross-platform frontend success yet.
