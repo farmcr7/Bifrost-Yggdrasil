@@ -324,3 +324,10 @@ The main branch has not been changed by this UI milestone.
 - Windows detection now resolves only `<manager>.exe`; it no longer searches PATHEXT entries or marks `.cmd`/`.bat` scripts as available.
 - Added a Windows-only regression test for rejecting command and batch wrappers. This preserves a native executable-only boundary for the future process runner.
 - Commits: `6ac838d18cce2c2a14c38adde56a3bd73623cabc`, `72bcca6037f33e61adbcc0b717e44245beabcf45`. Latest CI pending.
+
+
+## Bounded plugin and catalogue input hardening
+- Plugin manifest input is capped at 256 KiB; plugin directory enumeration at 256 entries; dependencies at 128; catalogue file declarations at one supported file.
+- Catalogue input is capped at 4 MiB, 2,000 packages, 128 dependencies per package, and 32 install methods per package.
+- Files are read with a strict limit + 1 reader, so actual allocation is bounded even if file size changes during access.
+- Added tests for oversized inputs and excessive declarations. Commits: `400f575ca1f893764da0e8057d2957888939871f`, `8d33e0b166263ca176b75b379859fcf863dadc40`. Latest CI pending.
