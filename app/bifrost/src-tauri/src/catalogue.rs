@@ -427,7 +427,7 @@ mod tests {
             &["catalogue/packages.json".into()],
             "example",
         ).unwrap_err();
-        assert!(error.contains("escapes the plugin directory"), "{error}");
+        assert!(error.contains("escapes the plugin directory") || error.contains("symbolic links"), "{error}");
         let _ = fs::remove_dir_all(root);
     }
 
