@@ -10,6 +10,8 @@ type PluginSummary = {
   status: "compatible" | "incompatible";
   catalogueFileCount: number;
   enabled: boolean;
+  dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate";
+  dependencies: { id: string; requirement: string; status: string }[];
 };
 
 type CatalogueEntry = {
@@ -24,6 +26,7 @@ type CatalogueEntry = {
 type PluginList = {
   plugins: PluginSummary[];
   catalogue: CatalogueEntry[];
+  loadOrder: string[];
   errors: string[];
 };
 
@@ -80,10 +83,22 @@ function App() {
           <article className="plugin" key={`${plugin.id}-${index}`}>
             <div className="plugin-heading">
               <h2>{plugin.name}</h2>
-              <span>{plugin.status}</span>
+              <span>{plugin.status} · dependencies: {plugin.dependencyStatus}</span>
             </div>
             <p>{plugin.description}</p>
             <small>{plugin.id} · {plugin.version} · {plugin.catalogueFileCount} catalogue files</small>
+            {plugin.dependencies.length > 0 && (
+              <div className="dependencies">
+                <strong>Dependencies</strong>
+                <ul>
+                  {plugin.dependencies.map((dependency) => (
+                    <li key={dependency.id}>
+                      {dependency.id} {dependency.requirement} — {dependency.status}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <button onClick={() => void toggle(plugin)} disabled={loading}>
               {plugin.enabled ? "Disable" : "Enable"}
             </button>
@@ -98,6 +113,9 @@ function App() {
       </section>
       <section className="catalogue" aria-label="Plugin catalogue" aria-live="polite">
         <h2>Plugin catalogue</h2>
+        {!!list?.loadOrder.length && (
+          <p className="load-order">Dependency load order: {list.loadOrder.join(" → ")}</p>
+        )}
         {list?.catalogue.length === 0 && <p className="empty">No catalogue entries found.</p>}
         {list?.catalogue.map((entry) => (
           <article className="plugin" key={entry.id}>
