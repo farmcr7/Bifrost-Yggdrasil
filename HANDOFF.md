@@ -18,6 +18,7 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 - UI changes were written to the feature branch using GitHub file updates.
 - No local TypeScript production build, Rust compilation, automated test run, or interactive desktop verification has been performed for the new UI milestone.
 - Dependency-focused Rust tests were added in the earlier plugin work but their execution remains unverified in this environment.
+- The first local Tauri launch reached Rust compilation and exposed two errors in `plugins.rs` (duplicate-ID borrow conflict and missing `Ok(...)` around the `PluginList` return). Both have been fixed in commit `0b733ae`; a fresh local compile/test run is still required.
 - Do not interpret successful GitHub file updates as evidence that the project compiles or passes tests.
 
 ## Recommended next steps
