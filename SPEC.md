@@ -1120,3 +1120,11 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - Every persisted disabled-plugin ID is revalidated against the manifest identifier policy. Invalid existing state is reported and left untouched rather than silently normalized or overwritten.
 - Added regression tests for oversized state files and malformed IDs in existing state data.
 - Commit: `1dfdeb442b47d8f2dd1fd4b84b5582a6d2cfa4c1`. CI validation pending.
+
+
+### 22.20 Cross-platform CI verification — Run #108
+- GitHub Actions Run #108 completed successfully on commit `bf891bac91b1e99dfedd11eab679618d8f242a59`.
+- Both `ubuntu-latest` and `windows-latest` completed the workflow successfully: Rust formatting command, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build`.
+- This verifies compilation, Rust tests, and frontend production build on the CI runner images for that exact commit. It does not replace an interactive Windows runtime test on the target device or real Linux distribution testing.
+- Workflow currently runs `cargo fmt --all` in the CI checkout (formatting step), not `cargo fmt --check`; therefore this run is not claimed as a formatting-diff gate.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914609077
