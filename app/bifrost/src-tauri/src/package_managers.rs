@@ -30,10 +30,7 @@ pub async fn detect_package_managers() -> Result<PackageManagerReport, String> {
 fn detect() -> Result<PackageManagerReport, String> {
     let platform = if cfg!(windows) { "windows" } else if cfg!(target_os = "linux") { "linux" } else { "unsupported" };
     let candidates: &[(&str, &str, &str)] = match platform {
-        "windows" => &[
-            ("winget", "Windows Package Manager", "winget"),
-            ("brew", "Homebrew", "brew"),
-        ],
+        "windows" => &[("winget", "Windows Package Manager", "winget")],
         "linux" => &[
             ("apt", "APT", "apt"),
             ("dnf", "DNF", "dnf"),
@@ -84,7 +81,8 @@ fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
         #[cfg(windows)]
         let candidates = {
             let extensions = env::var_os("PATHEXT")
-                .map(|value| env::split_paths(&value).collect::<Vec<_>>())
+                .map(|value| parse_path_extensions(&value))
+                .filter(|extensions| !extensions.is_empty())
                 .unwrap_or_else(|| vec![".EXE".into(), ".CMD".into(), ".BAT".into()]);
             let mut values = vec![directory.join(name)];
             values.extend(extensions.iter().map(|extension| {
@@ -103,6 +101,23 @@ fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+#[cfg(windows)]
+fn parse_path_extensions(value: &OsStr) -> Vec<String> {
+    value
+        .to_string_lossy()
+        .split(';')
+        .map(str::trim)
+        .filter(|extension| !extension.is_empty())
+        .map(|extension| {
+            if extension.starts_with('.') {
+                extension.to_ascii_lowercase()
+            } else {
+                format!(".{}", extension.to_ascii_lowercase())
+            }
+        })
+        .collect()
 }
 
 #[cfg(windows)]
@@ -146,6 +161,13 @@ mod tests {
         let found = find_in_paths(&paths, "bifrost-test-manager").is_some();
         let _ = std::fs::remove_dir_all(root);
         assert!(found);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn pathext_is_parsed_as_semicolon_separated_extensions() {
+        let extensions = parse_path_extensions(OsStr::new(".COM;.EXE; .CMD;;BAT"));
+        assert_eq!(extensions, vec![".com", ".exe", ".cmd", ".bat"]);
     }
 
     #[test]
