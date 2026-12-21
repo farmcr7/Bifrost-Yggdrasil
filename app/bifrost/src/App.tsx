@@ -218,8 +218,22 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
           <div className="status-meta"><span>System analysis</span><b>{analysis ? (analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear") : "Unavailable"}</b></div>
           {analysisError && <p className="system-note">Analysis error: {analysisError}</p>}
-          {analysis?.findings.map((finding) => <div className="status-meta analysis-item" key={finding.id}><span>{finding.severity} · {finding.title}<small>{finding.message} Recommendation: {finding.recommendation} Evidence: {finding.evidence} Confidence: {finding.confidence}</small></span></div>)}
-          {analysis?.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
+          {analysis && <details className="analysis-details">
+            <summary>Analysis details · {analysis.findings.length} finding{analysis.findings.length === 1 ? "" : "s"}</summary>
+            <div className="analysis-findings">
+              {analysis.findings.length === 0 && <p className="system-note">No baseline findings were reported.</p>}
+              {analysis.findings.map((finding) => <article className="analysis-finding" key={finding.id}>
+                <div className="analysis-finding-heading"><strong>{finding.title}</strong><span className={`analysis-severity ${finding.severity.toLowerCase()}`}>{finding.severity}</span></div>
+                <p>{finding.message}</p>
+                <p><b>Recommendation:</b> {finding.recommendation}</p>
+                <small>Evidence: {finding.evidence} · Confidence: {finding.confidence}</small>
+              </article>)}
+            </div>
+            {analysis.discoveryLimitations.length > 0 && <div className="analysis-limitations">
+              <strong>Scope and limitations</strong>
+              {analysis.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
+            </div>}
+          </details>
 
         </>}
         <div className="manager-panel">
