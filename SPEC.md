@@ -1295,3 +1295,15 @@ This section records design constraints only. It does not claim that any process
 - If no supported adapter exists but an available unsupported manager does, the package remains blocked with the explicit adapter limitation.
 - Added a regression test covering an available Flatpak method followed by an available Pacman method.
 - Preview remains non-executing; this change does not add process spawning or installation capability.
+
+
+## Built-in starter catalogue and first-run preview experience
+
+- The application now seeds the repository-shipped, data-only example plugin into the user's application-data plugin directory when application catalogue commands first run.
+- The seed operation refuses a symlink/non-directory plugin root, creates the sample only when its plugin directory does not already exist, and never overwrites an existing user-owned plugin directory.
+- Generic plugin discovery remains side-effect free; seeding is called only by application-facing list, resolver, and installation-preview commands.
+- The starter catalogue currently contains one Git package definition. It exists to let a fresh checkout exercise catalogue browsing, dependency planning, package-manager detection, command preview, and local plan history without manual plugin installation.
+- The UI now explicitly identifies this as a preview-only build. No process is spawned, no download occurs, and no software is installed. execution_enabled remains false.
+- The preview now discloses that catalogue version metadata is descriptive and is not pinned in generated package-manager arguments.
+- Added regression coverage for first-run seeding, preserving existing plugin data, and refusing a symlinked plugin root.
+- This is a local data bootstrap only; it does not establish publisher authenticity or enable plugin code execution.
