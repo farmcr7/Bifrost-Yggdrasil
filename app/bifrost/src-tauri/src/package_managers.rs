@@ -83,18 +83,7 @@ fn find_executable(name: &str) -> Option<PathBuf> {
 fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
     for directory in env::split_paths(path) {
         #[cfg(windows)]
-        let candidates = {
-            let extensions = env::var_os("PATHEXT")
-                .map(|value| parse_path_extensions(&value))
-                .filter(|extensions| !extensions.is_empty())
-                .unwrap_or_else(|| vec![".EXE".into(), ".CMD".into(), ".BAT".into()]);
-            let mut values = vec![directory.join(name)];
-            values.extend(extensions.iter().map(|extension| {
-                let suffix = extension.as_str();
-                directory.join(format!("{name}{suffix}"))
-            }));
-            values
-        };
+        let candidates = vec![directory.join(format!("{name}.exe"))];
         #[cfg(not(windows))]
         let candidates = vec![directory.join(name)];
 
@@ -110,25 +99,10 @@ fn find_in_paths(path: &OsStr, name: &str) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-fn parse_path_extensions(value: &OsStr) -> Vec<String> {
-    value
-        .to_string_lossy()
-        .split(';')
-        .map(str::trim)
-        .filter(|extension| !extension.is_empty())
-        .map(|extension| {
-            if extension.starts_with('.') {
-                extension.to_ascii_lowercase()
-            } else {
-                format!(".{}", extension.to_ascii_lowercase())
-            }
-        })
-        .collect()
-}
-
-#[cfg(windows)]
 fn is_executable_file(path: &Path) -> bool {
-    path.is_file()
+    path.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+        && path.is_file()
 }
 
 #[cfg(unix)]
@@ -199,6 +173,19 @@ mod tests {
     fn pathext_is_parsed_as_semicolon_separated_extensions() {
         let extensions = parse_path_extensions(OsStr::new(".COM;.EXE; .CMD;;BAT"));
         assert_eq!(extensions, vec![".com", ".exe", ".cmd", ".bat"]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_manager_discovery_rejects_command_and_batch_scripts() {
+        let root = env::temp_dir().join(format!("bifrost-script-manager-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("winget.cmd"), b"@echo off").unwrap();
+        std::fs::write(root.join("winget.bat"), b"@echo off").unwrap();
+        let paths = env::join_paths([root.clone()]).unwrap();
+        assert!(find_in_paths(&paths, "winget").is_none());
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
