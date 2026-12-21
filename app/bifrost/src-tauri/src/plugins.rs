@@ -34,23 +34,57 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     }
 
     let plugin_directory = directory.join("example");
-    match fs::create_dir(&plugin_directory) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(()),
+    let created = match fs::create_dir(&plugin_directory) {
+        Ok(()) => true,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => false,
         Err(error) => return Err(format!("Could not create built-in example plugin: {error}")),
+    };
+
+    let plugin_metadata = fs::symlink_metadata(&plugin_directory)
+        .map_err(|error| format!("Could not inspect built-in plugin directory: {error}"))?;
+    if plugin_metadata.file_type().is_symlink() || !plugin_metadata.is_dir() {
+        return Err("Built-in plugin path must be a real directory; symbolic links are not permitted".into());
+    }
+
+    let manifest_path = plugin_directory.join("plugin.json");
+    if !created {
+        // Only repair a directory that can be positively identified as our bundled
+        // plugin. Never adopt or overwrite an arbitrary user-owned plugin directory.
+        let existing_manifest = match fs::read_to_string(&manifest_path) {
+            Ok(contents) => contents,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(format!("Could not inspect existing plugin manifest: {error}")),
+        };
+        if existing_manifest != BUILTIN_EXAMPLE_MANIFEST {
+            return Ok(());
+        }
     }
 
     let catalogue_directory = plugin_directory.join("catalogue");
-    fs::create_dir(&catalogue_directory)
-        .map_err(|error| format!("Could not create built-in catalogue directory: {error}"))?;
+    match fs::create_dir(&catalogue_directory) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let metadata = fs::symlink_metadata(&catalogue_directory)
+                .map_err(|error| format!("Could not inspect built-in catalogue directory: {error}"))?;
+            if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                return Err("Built-in catalogue path must be a real directory; symbolic links are not permitted".into());
+            }
+        }
+        Err(error) => return Err(format!("Could not create built-in catalogue directory: {error}")),
+    }
 
-    write_new_file(&plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST)
-        .map_err(|error| format!("Could not write built-in plugin manifest: {error}"))?;
-    write_new_file(
-        &catalogue_directory.join("packages.json"),
-        BUILTIN_EXAMPLE_CATALOGUE,
-    )
-    .map_err(|error| format!("Could not write built-in example catalogue: {error}"))?;
+    if created {
+        write_new_file(&manifest_path, BUILTIN_EXAMPLE_MANIFEST)
+            .map_err(|error| format!("Could not write built-in plugin manifest: {error}"))?;
+    }
+    // create_new makes this repair safe: an existing catalogue file, including a
+    // user-edited one, is never replaced. It also recovers a seed interrupted after
+    // the manifest was written but before the catalogue file was created.
+    match write_new_file(&catalogue_directory.join("packages.json"), BUILTIN_EXAMPLE_CATALOGUE) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(format!("Could not write built-in example catalogue: {error}")),
+    }
 
     Ok(())
 }
@@ -525,6 +559,26 @@ mod tests {
             fs::read_to_string(root.join("example/plugin.json")).unwrap(),
             "user-owned"
         );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn repairs_an_interrupted_builtin_seed_without_overwriting_existing_catalogue_data() {
+        let root = std::env::temp_dir().join(format!("bifrost-builtin-repair-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_directory = root.join("example");
+        let catalogue_directory = plugin_directory.join("catalogue");
+        fs::create_dir_all(&catalogue_directory).unwrap();
+        fs::write(plugin_directory.join("plugin.json"), BUILTIN_EXAMPLE_MANIFEST).unwrap();
+
+        seed_builtin_example_plugin(&root).unwrap();
+        let catalogue_path = catalogue_directory.join("packages.json");
+        let seeded = fs::read_to_string(&catalogue_path).unwrap();
+        assert!(seeded.contains("developer.git.git"));
+
+        fs::write(&catalogue_path, "user catalogue").unwrap();
+        seed_builtin_example_plugin(&root).unwrap();
+        assert_eq!(fs::read_to_string(&catalogue_path).unwrap(), "user catalogue");
         let _ = fs::remove_dir_all(root);
     }
 
