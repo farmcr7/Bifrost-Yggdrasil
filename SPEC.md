@@ -976,6 +976,6 @@ The Dashboard now separates concise system readiness from detailed diagnostic ev
 
 Verification status: frontend build and interactive Windows runtime validation are pending after this UI update.
 
-## 22.3 Automated Rust formatting
+## 22.3 Rust formatting in CI
 
-A dedicated GitHub Actions workflow applies `cargo fmt --all` to Rust source changes on the development branch and commits formatting-only changes back to that branch. The existing Bifrost CI remains responsible for checking formatting, Rust tests, Rust compilation, and the frontend production build on Windows and Linux. Automatic formatting is a convenience; the verification workflow remains the authoritative pass/fail gate. Workflow execution and resulting commits must be checked before claiming the source is formatted or the project passes CI.
+The Bifrost CI workflow runs `cargo fmt --all` in its isolated checkout before Rust tests and compilation. This ensures formatting differences do not prevent the test and build stages from running, but it does not write formatted files back to the development branch and is not a source-formatting gate. The developer's local working tree must still be formatted with `cargo fmt` before changes are considered clean. CI test/build results remain authoritative for the exact commit tested.
