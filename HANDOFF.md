@@ -427,3 +427,12 @@ The main branch has not been changed by this UI milestone.
 - This prevents a local wall-clock adjustment backwards from causing a valid transition to make the persisted event history fail chronological validation.
 - Added a deterministic unit test for forward, equal/backward clock cases.
 - This is ordering protection, not a trusted time source.
+
+
+### Installation adapter fallback correction
+
+- Installation preview selection now skips an available package manager when its adapter is intentionally unsupported, and continues checking later declared methods.
+- If at least one later available method has a supported adapter, that method is previewed instead of incorrectly blocking the package.
+- If no supported adapter exists but an available unsupported manager does, the package remains blocked with the explicit adapter limitation.
+- Added a regression test covering an available Flatpak method followed by an available Pacman method.
+- Preview remains non-executing; this change does not add process spawning or installation capability.
