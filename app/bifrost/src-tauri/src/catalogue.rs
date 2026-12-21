@@ -379,6 +379,27 @@ mod tests {
         assert!(parse_catalogue(&catalogue, "example").unwrap_err().contains("dependency safety limit"));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn rejects_catalogue_symlink_escaping_plugin_directory() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!("bifrost-catalogue-symlink-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let plugin_dir = root.join("plugin");
+        let outside = root.join("outside");
+        fs::create_dir_all(&plugin_dir).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("packages.json"), FILE).unwrap();
+        symlink(&outside, plugin_dir.join("catalogue")).unwrap();
+        let error = read_plugin_catalogue(
+            &plugin_dir,
+            &["catalogue/packages.json".into()],
+            "example",
+        ).unwrap_err();
+        assert!(error.contains("escapes the plugin directory"), "{error}");
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     fn reads_legacy_package_metadata_and_origin() {
         let entries = parse_catalogue(FILE, "example").unwrap();
