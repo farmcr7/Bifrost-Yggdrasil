@@ -47,6 +47,7 @@ pub async fn preview_installation(
         .app_data_dir()
         .map_err(|error| error.to_string())?
         .join("plugin-state.json");
+    plugins::seed_builtin_example_plugin(&directory)?;
     let disabled = state::load(&state_file)?;
     let discovered = plugins::discover_plugins(
         &directory,
