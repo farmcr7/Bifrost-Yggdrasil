@@ -870,7 +870,11 @@ Fields that cannot be discovered reliably must be returned as unavailable or acc
 
 The Dashboard requests a fresh inventory from the Rust command when opened and offers a manual refresh action. It displays the operating system, CPU, memory, graphics adapters, available storage, and application count when supported. Discovery errors are visible and do not prevent access to other Dashboard sections.
 
-### 18.4 Implementation Status and Verification
+### 18.4 Display Formatting Correction
+
+The first interactive Windows Dashboard run confirmed that the read-only discovery command returned the expected operating-system, CPU, GPU, and installed-application information. It also exposed an interface formatting defect: the byte formatter omitted the KB and MB unit labels, causing memory and drive capacities to be displayed at an incorrect scale (for example, PB instead of GB). The formatter now includes the complete binary unit sequence B, KB, MB, GB, TB, and PB. The raw discovery values are byte counts; this correction is presentation-only and does not change the discovery data or perform any system modification.
+
+### 18.5 Implementation Status and Verification
 
 Implemented on the current feature branch:
 - Rust read-only system discovery module with Windows and Linux platform-specific implementations.
