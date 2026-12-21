@@ -963,3 +963,8 @@ The initial platform candidate sets are aligned with the catalogue allowlist: Wi
 The Dashboard displays the detected managers and allows a manual recheck. This data is informational only and does not yet select or execute installation adapters. Adapter selection, package-manager version checks, repository state, privileges, and actual install operations remain future work.
 
 Three unit tests cover PATH lookup, conservative reporting, and allowlist boundaries. Local Rust compilation/tests and frontend build/runtime verification are pending.
+
+
+## 22.1 System Analysis presentation refinement
+
+System Analysis findings are presented in a dedicated collapsible details region within the Dashboard System Status panel. The collapsed state keeps the at-a-glance inventory concise; expanding it reveals each finding with a clear severity label, explanation, recommendation, evidence, and confidence. Discovery limitations are grouped separately from findings so informational scope notes are not visually confused with actionable warnings. This is a presentation-only refinement and does not change analysis rules, severity, readiness, or system behavior.
