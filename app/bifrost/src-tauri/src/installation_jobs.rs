@@ -495,9 +495,8 @@ mod tests {
         let (path, store) = store("event-update-time");
         create(&store);
         let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(
-            data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1
-        );
+        let updated_at = data["jobs"][0]["updatedAtUnixMs"].as_u64().unwrap() + 1;
+        data["jobs"][0]["updatedAtUnixMs"] = serde_json::json!(updated_at);
         fs::write(&path, serde_json::to_vec(&data).unwrap()).unwrap();
 
         assert!(JobStore::new(path).list().is_err());
