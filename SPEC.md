@@ -1098,3 +1098,10 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - The history UI labels the persisted `attempt` field as a retry count. A newly saved draft correctly shows zero retries; the counter advances only when a failed job is returned to the approval queue.
 - These are presentation and ordering corrections only; they do not enable approval or process execution.
 - Commits: backend `6b61cb5d029dcd630510b81106ce90b0c115a71b`; frontend `0712939357766f211671cbdfb28373e648fb0d20`. CI validation pending.
+
+
+### 22.17 Plugin-state persistence hardening
+- Applied the same safe replacement pattern to the plugin enable/disable state file: unique sibling temporary file created exclusively, full write and file sync before same-directory rename, and temporary cleanup on failure.
+- The existing plugin-state file is never deleted before the replacement is ready. Corrupt state continues to be reported without overwrite.
+- Added a repeated-update regression test that writes two disabled plugin IDs, reloads both, and checks for temporary-file leftovers.
+- Commit: `11e269851951a6e1cf05a0985bddda822deac9f8`. Windows/Linux CI is pending; runtime durability remains unverified.
