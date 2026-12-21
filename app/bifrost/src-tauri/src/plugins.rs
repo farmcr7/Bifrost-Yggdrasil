@@ -67,8 +67,9 @@ const LEGACY_STARTER_CATALOGUE: &str = r###"{
 }
 "###;
 
-/// Installs the repository-shipped, data-only example catalogue into the user's
-/// plugin directory on first use. Existing plugin directories are never modified.
+/// Seeds the repository-shipped, data-only example catalogue on first use.
+/// Only the exact prior bundled starter catalogue may be migrated; customized
+/// plugin manifests and catalogue files are preserved.
 pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     if !directory.exists() {
         fs::create_dir_all(directory).map_err(|error| {
