@@ -313,3 +313,8 @@ The main branch has not been changed by this UI milestone.
 - Workflow uses `cargo fmt --all`, not strict `cargo fmt --check`; this distinction is recorded in SPEC.
 - Hosted CI does not verify interactive Windows runtime or real Linux distribution behavior.
 - https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914988696
+
+
+## Installation history bounded-read hardening
+- Commit `7c6348e35c8a59b4066d8ad8f050b9935f74c7fa` reads the job store from one opened file handle, performs a metadata pre-check, then enforces the 16 MiB cap again while reading at most limit + 1 bytes.
+- This closes the metadata/read growth gap and rejects oversized input before JSON parsing. Added an oversized-store regression test. Latest-head CI pending.
