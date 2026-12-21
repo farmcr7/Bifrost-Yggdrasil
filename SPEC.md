@@ -1386,3 +1386,11 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Existing catalogue files are never overwritten, including user-edited data. A directory with a different manifest, or an existing directory without a manifest, is treated as user-owned and is not adopted or modified.
 - Symlinked or non-directory plugin/catalogue paths are rejected.
 - This specifically closes the interrupted-first-run case where the plugin directory could be created but the catalogue file was not, causing the starter Git entry to remain absent on later launches.
+
+
+## Catalogue source recovery and host-aware defaults
+
+- Software Catalogue initializes its target platform and architecture from read-only package-manager host detection instead of assuming Windows x86_64.
+- When no catalogue entries are available, the empty state distinguishes disabled sources, source-reading diagnostics, enabled sources with no entries, and a missing starter source.
+- The empty state offers a direct route to Plugins when a source may need attention.
+- Catalogue refresh loads the plugin catalogue and host target together; failure to detect the host does not prevent browsing.
