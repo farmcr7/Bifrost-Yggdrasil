@@ -1003,3 +1003,8 @@ Each resolved package-plan item now includes the validated installation-source m
 ## 22.7 Package-plan source contract and CI efficiency
 
 The package-plan response now exposes installation-method summaries as a public Rust data type and includes a regression test confirming that validated source mappings are returned in deterministic order. The frontend package-plan type mirrors the new response field and renders the mappings in each plan item. CI triggers on pushes to main and on pull-request changes, avoiding duplicate full verification runs for every feature-branch push while a pull request is already validating that branch. Windows/Linux verification for the final pull-request head remains pending.
+
+
+## 22.8 Dashboard JSX build regression correction
+
+The Windows/Linux CI run exposed a missing closing JSX fragment in the Dashboard System Status panel. The frontend build therefore failed with TypeScript JSX parse errors even though Linux Rust tests and compilation had passed. The Dashboard fragment boundary has been corrected by explicitly closing the inventory fragment before the System Status section ends. This is a structural JSX correction only; it does not change Dashboard behavior or system discovery. The corrected frontend build and the complete cross-platform CI run are pending re-execution.
