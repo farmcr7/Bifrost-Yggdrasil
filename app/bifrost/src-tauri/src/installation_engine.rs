@@ -1,8 +1,8 @@
 use crate::{catalogue, package_managers, plugins, state};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::Manager;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallationStepPreview {
     pub package_id: String,
@@ -17,7 +17,7 @@ pub struct InstallationStepPreview {
     pub reasons: Vec<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallationPreview {
     pub target_platform: String,
