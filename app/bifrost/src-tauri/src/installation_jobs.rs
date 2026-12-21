@@ -204,25 +204,26 @@ impl JobStore {
     }
 
     fn load(&self) -> Result<JobStoreFile, String> {
-        match fs::read_to_string(&self.path) {
-            Ok(text) => {
-                if text.len() as u64 > MAX_STORE_FILE_BYTES {
-                    return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
-                }
-                let store: JobStoreFile = serde_json::from_str(&text)
-                    .map_err(|error| format!("{}: invalid installation job store: {error}", self.path.display()))?;
-                if store.schema_version != STORE_SCHEMA_VERSION {
-                    return Err(format!("Unsupported installation job store schema: {}", store.schema_version));
-                }
-                validate_store(&store)?;
-                Ok(store)
+        match fs::metadata(&self.path) {
+            Ok(metadata) if metadata.len() > MAX_STORE_FILE_BYTES => {
+                return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
             }
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(JobStoreFile {
-                schema_version: STORE_SCHEMA_VERSION,
-                jobs: Vec::new(),
-            }),
-            Err(error) => Err(format!("{}: {error}", self.path.display())),
+            Ok(_) => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Ok(JobStoreFile { schema_version: STORE_SCHEMA_VERSION, jobs: Vec::new() });
+            }
+            Err(error) => return Err(format!("{}: {error}", self.path.display())),
         }
+
+        let text = fs::read_to_string(&self.path)
+            .map_err(|error| format!("{}: {error}", self.path.display()))?;
+        let store: JobStoreFile = serde_json::from_str(&text)
+            .map_err(|error| format!("{}: invalid installation job store: {error}", self.path.display()))?;
+        if store.schema_version != STORE_SCHEMA_VERSION {
+            return Err(format!("Unsupported installation job store schema: {}", store.schema_version));
+        }
+        validate_store(&store)?;
+        Ok(store)
     }
 
     fn persist(&self, store: &JobStoreFile) -> Result<(), String> {
@@ -343,10 +344,11 @@ mod tests {
     }
 
     #[test]
-    fn excessive_job_count_is_rejected() {
+    fn job_history_retention_is_bounded_to_one_hundred_records() {
         let (_, store) = store("count");
         let jobs = (0..=MAX_STORED_JOBS).map(|_| create(&store)).collect::<Vec<_>>();
         assert_eq!(jobs.len(), MAX_STORED_JOBS + 1);
+        assert_eq!(store.list().unwrap().len(), MAX_STORED_JOBS);
     }
 
     #[test]
