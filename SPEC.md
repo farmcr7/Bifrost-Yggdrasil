@@ -1369,3 +1369,11 @@ The current interface is a functional engineering prototype, not an acceptable f
 - CI for head `9b37aa52a4273040f3b87e13e8049a357e1ee41b` exposed a TypeScript JSX parse error in the Dashboard system-status nested conditional. Rust tests and Rust compilation passed on both hosted platforms; frontend build failed on both at `App.tsx` lines 256–257.
 - The nested fragment wrappers in the system-status/analysis branch were replaced with named `div` wrappers to make the JSX structure explicit. This is a source correction only; it is not considered verified until a new current-head CI run passes.
 - PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
+
+
+## CI Run #163 — Dashboard technical-details JSX nesting fix
+- Current-head CI run #163 (50928092462) completed with failure on both Windows and Ubuntu.
+- Rust validation passed: Windows reported 81 tests and Ubuntu reported 87 tests; both cargo check --locked steps succeeded. Frontend compilation failed on both platforms at App.tsx lines 201, 224, 257–258, and 273.
+- Root cause: the Dashboard technical-details details closing tag appeared after its containing system-status conditional had already closed. The closing tag has now been moved before the system-status container closes, preserving the intended nesting.
+- This source correction is not considered verified until a new CI run against the corrected code head passes.
+- PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
