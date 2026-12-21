@@ -1228,3 +1228,9 @@ This section records design constraints only. It does not claim that any process
 - Added Unix regression tests for symlinks whose targets remain inside the plugin directory, closing the gap where containment alone permitted internal symlink targets.
 - This remains defense-in-depth, not a race-free no-follow open: filesystem replacement between metadata validation, canonicalization, and opening can still create a TOCTOU window. Immutable plugin directories and platform-specific handle-based validation remain future hardening.
 - CI Run #127 passed on Windows and Ubuntu for the previously committed path-containment baseline. This new stricter policy and its added tests require a new CI run.
+
+
+## CI Run #129 — test expectation correction
+- Run #129 passed on Windows but failed on Ubuntu in two pre-existing external-symlink regression assertions.
+- The stricter checks now reject symlinks earlier via `symlink_metadata`, so the correct error is the new symbolic-link policy message rather than the older canonical-path escape message. The security behavior is stricter; the tests were asserting the previous error wording.
+- Updated both regression tests to accept either the explicit symlink rejection or canonical escape message, preserving coverage of both validation paths. Fresh CI is required.
