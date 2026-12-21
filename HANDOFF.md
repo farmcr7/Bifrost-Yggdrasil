@@ -532,3 +532,11 @@ The main branch has not been changed by this UI milestone.
 - Source references used for package identity review: Microsoft WinGet community manifests (https://github.com/microsoft/winget-pkgs), GitHub CLI's official Windows installation guidance (https://github.com/cli/cli/blob/trunk/docs/install_windows.md), and GitHub Desktop's upstream platform support statement (https://github.com/desktop/desktop).
 - Runtime package/repository availability is not asserted. Linux repository availability, signatures, package readiness and install behavior still require dedicated verification.
 - Tests/build/CI have not been run for this development batch.
+
+
+## Catalogue provenance and review freshness — current development
+- Added optional paired `metadataSource` (HTTPS) and `metadataReviewedAt` (valid ISO calendar date) fields to package metadata while retaining compatibility with older schema-v1 entries that omit both.
+- Parser rejects partial pairs, non-HTTPS/invalid references, and impossible dates; a regression test covers valid leap dates and invalid calendar dates.
+- The starter catalogue records 2026-12-22 as its review checkpoint and uses the official publisher website as a metadata reference. This is not represented as proof of package ID correctness or repository availability.
+- Browse Software exposes the review date and publisher reference under Technical details, with keyboard-visible focus styling.
+- No tests, builds, or CI have been run for this batch yet.
