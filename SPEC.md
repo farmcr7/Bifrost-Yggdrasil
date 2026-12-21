@@ -952,3 +952,14 @@ Verification: unit tests are added for transitive expansion, deterministic order
 ### 21.1 Catalogue Interface Integration
 
 The Software Catalogue destination now reads the active, enabled-plugin catalogue through the Rust plugin discovery service. Users can select catalogue entries and choose a planning target (Windows/Linux and x86_64/aarch64). The interface calls the package resolver and presents the dependency-first order, per-package ready/blocked state, reasons, and optional-dependency warnings. Refreshing the catalogue clears any stale plan. This screen is a preview only: it does not download or install packages and does not imply that a compatible package-manager adapter is available or installed.
+
+
+## 22. Read-Only Package Manager Detection
+
+Bifrost now has a dedicated package-manager detection module and Tauri command. Detection is intentionally conservative and non-invasive: it searches the current process PATH for known executable files and reports availability without launching package managers, running version commands, refreshing repositories, checking package indexes, or modifying the host.
+
+The initial platform candidate sets are aligned with the catalogue allowlist: Windows checks WinGet and Homebrew; Linux checks APT, DNF, Pacman, Zypper, Flatpak, Snap, and Homebrew. Unsupported platforms return an empty candidate list with the platform identified as unsupported. The report includes target platform and architecture, each manager's availability, and explicit limitations. Presence on PATH is not proof that the manager is fully configured or usable.
+
+The Dashboard displays the detected managers and allows a manual recheck. This data is informational only and does not yet select or execute installation adapters. Adapter selection, package-manager version checks, repository state, privileges, and actual install operations remain future work.
+
+Three unit tests cover PATH lookup, conservative reporting, and allowlist boundaries. Local Rust compilation/tests and frontend build/runtime verification are pending.
