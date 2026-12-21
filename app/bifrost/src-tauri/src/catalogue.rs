@@ -80,9 +80,9 @@ pub struct CatalogueEntry {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct InstallMethodSummary {
-    manager: String,
-    package_id: String,
+pub struct InstallMethodSummary {
+    pub manager: String,
+    pub package_id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -789,6 +789,18 @@ mod resolver_tests {
         assert!(plan.install_order.is_empty());
         assert!(plan.items.iter().all(|item| item.status == "blocked"));
         assert!(plan.items.iter().all(|item| item.reasons.iter().any(|reason| reason.contains("cycle"))));
+    }
+
+    #[test]
+    fn package_plan_exposes_sorted_install_source_mappings() {
+        let catalogue = entries(r#"{"id":"editor.app","name":"Editor","publisher":"Tests","summary":"Editor","category":"Developer","version":"1.0.0","installMethods":[{"manager":"winget","packageId":"Vendor.Editor"},{"manager":"apt","packageId":"editor"}]}"#);
+        let plan = resolve(&catalogue, &["editor.app"], "windows", "x86_64");
+        assert_eq!(plan.items.len(), 1);
+        assert_eq!(plan.items[0].install_methods.len(), 2);
+        assert_eq!(plan.items[0].install_methods[0].manager, "apt");
+        assert_eq!(plan.items[0].install_methods[0].package_id, "editor");
+        assert_eq!(plan.items[0].install_methods[1].manager, "winget");
+        assert_eq!(plan.items[0].install_methods[1].package_id, "Vendor.Editor");
     }
 
     #[test]
