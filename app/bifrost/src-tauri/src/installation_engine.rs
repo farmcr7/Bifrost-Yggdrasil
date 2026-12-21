@@ -7,6 +7,7 @@ use tauri::Manager;
 pub struct InstallationStepPreview {
     pub package_id: String,
     pub package_name: String,
+    pub package_version: Option<String>,
     pub manager: String,
     pub executable: String,
     pub arguments: Vec<String>,
@@ -80,6 +81,7 @@ pub async fn preview_installation(
             steps.push(InstallationStepPreview {
                 package_id: item.id.clone(),
                 package_name: item.name.clone(),
+                package_version: item.version.clone(),
                 manager: String::new(),
                 executable: String::new(),
                 arguments: Vec::new(),
@@ -111,6 +113,7 @@ pub async fn preview_installation(
                     steps.push(InstallationStepPreview {
                         package_id: item.id.clone(),
                         package_name: item.name.clone(),
+                        package_version: item.version.clone(),
                         manager: method.manager.clone(),
                         executable: manager.executable.clone(),
                         arguments,
@@ -125,6 +128,7 @@ pub async fn preview_installation(
                     steps.push(InstallationStepPreview {
                         package_id: item.id.clone(),
                         package_name: item.name.clone(),
+                        package_version: item.version.clone(),
                         manager: method.manager.clone(),
                         executable: manager.executable.clone(),
                         arguments: Vec::new(),
@@ -140,6 +144,7 @@ pub async fn preview_installation(
             steps.push(InstallationStepPreview {
                 package_id: item.id.clone(),
                 package_name: item.name.clone(),
+                package_version: item.version.clone(),
                 manager: String::new(),
                 executable: String::new(),
                 arguments: Vec::new(),
