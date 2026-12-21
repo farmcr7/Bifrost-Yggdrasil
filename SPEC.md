@@ -936,3 +936,14 @@ Validation rejects malformed or duplicate package IDs, missing required display 
 The example Git package demonstrates the extended metadata. This work establishes a validated metadata foundation only: package dependency graph resolution, installed-software detection, source authenticity/signature verification, catalogue search/filter UI, and installation execution are separate future work. No package is installed by this change.
 
 Verification status: catalogue unit tests were added, but the new Rust code has not yet been compiled or executed locally. The user must run the prescribed Rust and frontend verification before this stage is marked verified.
+
+
+## 21. Package Dependency Resolver — first planning milestone
+
+The package resolver consumes the validated, duplicate-filtered catalogue and a user-selected set of package IDs. It expands required dependencies transitively, checks semantic-version requirements and target platform/architecture compatibility, and creates a deterministic dependency-first plan. It does not execute package managers, inspect installed packages, elevate privileges, or modify the system.
+
+Optional dependencies are deliberately not auto-selected. They are surfaced as warnings so a future UI can let the user opt in. Missing required dependencies, unavailable dependency versions, incompatible target constraints, and dependency cycles block affected packages. A blocked dependency also blocks packages that require it. The resolver returns per-package status/reasons, selected IDs, target information, warnings, and an install order containing only packages whose required dependency closure is valid.
+
+The Tauri command accepts an explicit target platform and architecture so planning can be tested independently of the current host and can later support cross-target previews. The caller must not treat a generated plan as permission to execute it; the future installation workflow must still show the complete plan and obtain explicit user approval.
+
+Verification: unit tests are added for transitive expansion, deterministic ordering, optional dependency handling, missing and incompatible dependencies, version mismatches, unsupported targets, cycles, and invalid selections. Local compilation, tests, and interactive integration remain pending.
