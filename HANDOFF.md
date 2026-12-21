@@ -280,3 +280,10 @@ The main branch has not been changed by this UI milestone.
 - Commit `11e269851951a6e1cf05a0985bddda822deac9f8` replaces the fixed `.tmp` file with a unique exclusively created sibling temp file, syncs its contents, then renames it over the existing state file.
 - Added repeated state-update coverage and temporary-file cleanup assertion.
 - Corrupt state is still left untouched. CI must validate Windows and Linux replacement behavior before this is considered verified.
+
+
+## Plugin state concurrency and input validation
+- Commit `c8753e877d5c86f25215bb4351dace46d062978a` serializes state-file read/modify/write operations with an in-process mutex to avoid lost updates from concurrent commands.
+- The state command now validates IDs with the same lowercase dot-separated identifier policy as plugin manifests; invalid IDs are rejected before disk writes.
+- Added malformed-ID and 12-thread concurrent-update tests. CI for the new head is pending.
+- Mutex is process-local; no cross-process locking guarantee is made.
