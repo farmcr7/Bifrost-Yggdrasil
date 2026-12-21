@@ -15,8 +15,13 @@ const MAX_PLUGIN_MANIFEST_BYTES: u64 = 256 * 1024;
 const MAX_PLUGIN_DEPENDENCIES: usize = 128;
 const MAX_CATALOGUE_FILES_PER_PLUGIN: usize = 1;
 
-fn read_bounded_text(path: &Path, limit: u64) -> Result<String, String> {
-    let file = fs::File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
+fn read_bounded_plugin_text(root: &Path, path: &Path, limit: u64) -> Result<String, String> {
+    let canonical_root = root.canonicalize().map_err(|error| format!("{}: {error}", root.display()))?;
+    let canonical_path = path.canonicalize().map_err(|error| format!("{}: {error}", path.display()))?;
+    if !canonical_path.starts_with(&canonical_root) {
+        return Err(format!("{}: resolved path escapes the plugin directory", path.display()));
+    }
+    let file = fs::File::open(&canonical_path).map_err(|error| format!("{}: {error}", path.display()))?;
     let mut text = String::new();
     file.take(limit + 1)
         .read_to_string(&mut text)
@@ -337,7 +342,7 @@ pub fn discover_plugins(
             }
         }
         let path = entry.path().join("plugin.json");
-        match read_bounded_text(&path, MAX_PLUGIN_MANIFEST_BYTES)
+        match read_bounded_plugin_text(&entry.path(), &path, MAX_PLUGIN_MANIFEST_BYTES)
             .and_then(|text| parse_manifest(&text, app_version))
         {
             Ok(mut plugin) => {
