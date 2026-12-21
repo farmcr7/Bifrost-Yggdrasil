@@ -1105,3 +1105,11 @@ Package-manager discovery now retains the canonicalized filesystem path of each 
 - The existing plugin-state file is never deleted before the replacement is ready. Corrupt state continues to be reported without overwrite.
 - Added a repeated-update regression test that writes two disabled plugin IDs, reloads both, and checks for temporary-file leftovers.
 - Commit: `11e269851951a6e1cf05a0985bddda822deac9f8`. Windows/Linux CI is pending; runtime durability remains unverified.
+
+
+### 22.18 Plugin state write concurrency and identifier validation
+- Serialized plugin enable/disable read-modify-write operations with an in-process mutex so simultaneous UI commands cannot silently overwrite one another's updates.
+- Validate plugin IDs at the state-command boundary using the same dot-separated lowercase ASCII identifier rules as plugin manifest discovery, preventing arbitrary path-like or malformed IDs from entering the disabled set.
+- Added tests for invalid IDs and 12 concurrent updates preserving every distinct disabled plugin ID.
+- Commit: `c8753e877d5c86f25215bb4351dace46d062978a`. CI validation pending.
+- The lock coordinates writers within one process only. Cross-process coordination is not claimed; application single-instance enforcement remains a separate future decision.
