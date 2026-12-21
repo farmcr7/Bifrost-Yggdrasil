@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
     fs::{self, OpenOptions},
-    io::{ErrorKind, Write},
+    io::{ErrorKind, Read, Write},
     path::PathBuf,
     sync::{atomic::{AtomicU64, Ordering}, Mutex},
     time::{SystemTime, UNIX_EPOCH},
@@ -243,19 +243,28 @@ impl JobStore {
     }
 
     fn load(&self) -> Result<JobStoreFile, String> {
-        match fs::metadata(&self.path) {
-            Ok(metadata) if metadata.len() > MAX_STORE_FILE_BYTES => {
-                return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
-            }
-            Ok(_) => {}
+        let file = match fs::File::open(&self.path) {
+            Ok(file) => file,
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 return Ok(JobStoreFile { schema_version: STORE_SCHEMA_VERSION, jobs: Vec::new() });
             }
             Err(error) => return Err(format!("{}: {error}", self.path.display())),
+        };
+        let metadata = file.metadata()
+            .map_err(|error| format!("{}: {error}", self.path.display()))?;
+        if metadata.len() > MAX_STORE_FILE_BYTES {
+            return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
         }
 
-        let text = fs::read_to_string(&self.path)
+        // Bound the actual read as well as the metadata pre-check. This prevents a
+        // file that grows after metadata inspection from causing an unbounded allocation.
+        let mut text = String::new();
+        file.take(MAX_STORE_FILE_BYTES + 1)
+            .read_to_string(&mut text)
             .map_err(|error| format!("{}: {error}", self.path.display()))?;
+        if text.len() as u64 > MAX_STORE_FILE_BYTES {
+            return Err(format!("{}: installation job store exceeds the 16 MiB safety limit", self.path.display()));
+        }
         let store: JobStoreFile = serde_json::from_str(&text)
             .map_err(|error| format!("{}: invalid installation job store: {error}", self.path.display()))?;
         if store.schema_version != STORE_SCHEMA_VERSION {
@@ -523,6 +532,15 @@ mod tests {
         fs::write(&path, "{").unwrap();
         assert!(store.list().is_err());
         assert_eq!(fs::read_to_string(path).unwrap(), "{");
+    }
+
+    #[test]
+    fn rejects_oversized_job_store_before_json_parsing() {
+        let (path, store) = store("oversized-store");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, vec![b' '; (MAX_STORE_FILE_BYTES + 1) as usize]).unwrap();
+        assert!(store.list().unwrap_err().contains("16 MiB safety limit"));
+        let _ = fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[test]
