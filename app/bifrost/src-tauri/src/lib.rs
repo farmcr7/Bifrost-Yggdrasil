@@ -19,7 +19,12 @@ fn installation_jobs_store(app: &tauri::AppHandle) -> Result<installation_jobs::
 fn list_installation_jobs(
     app: tauri::AppHandle,
 ) -> Result<Vec<installation_jobs::InstallationJobSummary>, String> {
-    Ok(installation_jobs_store(&app)?.list()?.iter()
+    let mut jobs = installation_jobs_store(&app)?.list()?;
+    jobs.sort_by(|left, right| {
+        right.created_at_unix_ms.cmp(&left.created_at_unix_ms)
+            .then_with(|| right.id.cmp(&left.id))
+    });
+    Ok(jobs.iter()
         .map(installation_jobs::InstallationJobSummary::from)
         .collect())
 }
