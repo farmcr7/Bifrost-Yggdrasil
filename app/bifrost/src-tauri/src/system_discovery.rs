@@ -26,8 +26,10 @@ pub struct SystemInfo {
 }
 
 #[tauri::command]
-pub fn discover_system() -> Result<SystemInfo, String> {
-    platform::discover()
+pub async fn discover_system() -> Result<SystemInfo, String> {
+    tauri::async_runtime::spawn_blocking(platform::discover)
+        .await
+        .map_err(|error| format!("System discovery worker failed: {error}"))?
 }
 
 #[cfg(windows)]
