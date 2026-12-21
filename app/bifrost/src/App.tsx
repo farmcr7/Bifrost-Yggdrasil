@@ -219,7 +219,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
     </div>
     <div className="dashboard-bottom">
       <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem(true)} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
-        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? (scanSlow ? "System scan is taking longer than expected…" : "Discovering your system…") : "Waiting for system information"}</strong><p>{scanning && scanSlow ? "The system query is still running. You can continue using Bifrost; this panel will update when it finishes." : "Bifrost is performing a read-only inventory. No settings or installed applications are being changed."}</p></div></div> : <>
+        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? (scanSlow ? "System scan is taking longer than expected…" : "Discovering your system…") : "Waiting for system information"}</strong><p>{scanning && scanSlow ? "The system query is still running. You can continue using Bifrost; this panel will update when it finishes." : "Bifrost is performing a read-only inventory. No settings or installed applications are being changed."}</p></div></div> : <div className="system-status-content">
           <div className="status-placeholder"><span className="status-symbol">✓</span><div><strong>{system.operatingSystem} · {system.osVersion}</strong><p>{system.computerName} · {system.architecture} · {system.logicalProcessors || "—"} logical processors</p></div></div>
           <details className="system-technical-details"><summary>Technical details · hardware, storage and analysis</summary><div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
           <div className="status-meta"><span>Installed memory</span><b>{formatBytes(system.totalMemoryBytes)}</b></div>
@@ -229,7 +229,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
           {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
           <div className="status-meta"><span>System analysis</span><b>{analysis ? (analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear") : "Unavailable"}</b></div>
           {analysisError && <p className="system-note">Analysis error: {analysisError}</p>}
-          {analysis && <>
+          {analysis && <div className="analysis-content">
             <div className="analysis-summary" aria-label="System analysis summary">
               <div><strong>{analysis.findings.filter((finding) => finding.severity === "critical").length}</strong><span>Critical</span></div>
               <div><strong>{analysis.findings.filter((finding) => finding.severity === "warning").length}</strong><span>Warnings</span></div>
@@ -252,8 +252,8 @@ function Dashboard({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
               {analysis.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
             </div>}
           </details>
-          </>}
-         </>}
+          </div>}
+         </div>}
          </details>
       </section>
       <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("installer")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>

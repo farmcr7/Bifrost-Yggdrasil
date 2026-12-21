@@ -1363,3 +1363,9 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Reworded bulk selection and count controls in familiar language.
 - Replaced plugin-centric empty catalogue copy with transparent starter-catalogue guidance; do not imply a broad catalogue exists when only a small starter set is bundled.
 - Category filters remain data-driven from catalogue metadata; no synthetic packages or unsupported categories are fabricated.
+
+
+## CI Run #162 — frontend JSX correction
+- CI for head `9b37aa52a4273040f3b87e13e8049a357e1ee41b` exposed a TypeScript JSX parse error in the Dashboard system-status nested conditional. Rust tests and Rust compilation passed on both hosted platforms; frontend build failed on both at `App.tsx` lines 256–257.
+- The nested fragment wrappers in the system-status/analysis branch were replaced with named `div` wrappers to make the JSX structure explicit. This is a source correction only; it is not considered verified until a new current-head CI run passes.
+- PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.

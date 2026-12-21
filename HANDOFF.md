@@ -485,3 +485,9 @@ The main branch has not been changed by this UI milestone.
 - Category filters are now visible chips with live counts, search uses ordinary language, and the chosen-app summary shows selected names.
 - Bulk selection wording is clarified, and empty states explain that the starter collection is currently small instead of directing ordinary users to plugin internals.
 - The actual catalogue remains limited to verified bundled/plugin definitions; additional software entries require reviewed metadata and trustworthy package identifiers.
+
+
+## CI Run #162 — frontend JSX correction
+- CI for head `9b37aa52a4273040f3b87e13e8049a357e1ee41b` exposed a TypeScript JSX parse error in the Dashboard system-status nested conditional. Rust tests and Rust compilation passed on both hosted platforms; frontend build failed on both at `App.tsx` lines 256–257.
+- The nested fragment wrappers in the system-status/analysis branch were replaced with named `div` wrappers to make the JSX structure explicit. This is a source correction only; it is not considered verified until a new current-head CI run passes.
+- PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
