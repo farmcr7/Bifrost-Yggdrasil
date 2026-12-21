@@ -74,3 +74,12 @@ The main branch has not been changed by this UI milestone.
 - Local Rust/frontend verification remains pending; do not describe the new resolver as compiled or tested until the user runs the checks.
 
 - The Software Catalogue screen is now connected to live catalogue metadata. It supports package selection, target platform/architecture selection, dependency-plan generation, and visible ready/blocked reasons and warnings. It remains a non-executing preview.
+
+
+## Package Manager Detection — first read-only milestone
+- Added a dedicated Rust module and async Tauri command to detect supported package-manager executables by searching PATH.
+- Candidate sets align with catalogue identifiers: WinGet/Homebrew on Windows; APT, DNF, Pacman, Zypper, Flatpak, Snap, and Homebrew on Linux.
+- Detection does not execute managers or version commands, inspect repositories, refresh indexes, elevate privileges, or modify the system.
+- Dashboard now shows availability and limitations and supports a manual recheck.
+- Three unit tests cover executable lookup, conservative reporting, and the manager allowlist.
+- Adapter selection and installation execution are not implemented. Local tests/build and interactive verification are pending.
