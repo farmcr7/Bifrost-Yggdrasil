@@ -518,3 +518,17 @@ The main branch has not been changed by this UI milestone.
 - Empty catalogue messaging now checks plugin source state: disabled source, catalogue diagnostics, enabled source with no entries, or missing starter source. Where useful, users can jump directly to Plugins instead of being told Git is present when it is not.
 - Host detection failure does not block catalogue browsing; it only leaves the prior target values in place.
 - This is a source/UI change. No tests or builds have been run in this development batch.
+
+
+## Starter catalogue expansion and live collection pages
+
+- Added 14 curated software entries to the existing Git entry (15 total) across Everyday, Developer, Gaming and Advanced categories.
+- Added both GitHub Desktop and GitHub CLI so the GitHub ecosystem is discoverable in the catalogue. Git, GitHub Desktop and GitHub CLI are separate tools; GitHub Desktop is Windows-only because upstream does not officially support Linux.
+- Added real catalogue-backed collection pages for Everyday Apps, For Developers, For Gaming and Advanced Tools. Their app cards share selection state with Browse Software and My Setup; empty collections explain that only reviewed catalogue data is shown.
+- Updated the starter catalogue test expectation and added assertions that GitHub Desktop and GitHub CLI are discoverable.
+- Tightened platform/architecture claims; removed the Fedora DNF mapping for VLC and OBS rather than implying those packages are available from every default DNF repository.
+- Removed the stale fixed Git version. Node.js is now described generically because Linux distribution repositories do not guarantee the upstream LTS channel.
+- Added a safe one-time migration: only an exact match of the previous bundled Git-only catalogue is replaced with the expanded bundled catalogue. Existing customized catalogue contents are retained.
+- Source references used for package identity review: Microsoft WinGet community manifests (https://github.com/microsoft/winget-pkgs), GitHub CLI's official Windows installation guidance (https://github.com/cli/cli/blob/trunk/docs/install_windows.md), and GitHub Desktop's upstream platform support statement (https://github.com/desktop/desktop).
+- Runtime package/repository availability is not asserted. Linux repository availability, signatures, package readiness and install behavior still require dedicated verification.
+- Tests/build/CI have not been run for this development batch.
