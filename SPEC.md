@@ -756,3 +756,16 @@ Users can enable or disable a plugin. Disabled plugin IDs are stored in `plugin-
 ### 16.7 Verification
 
 Tests cover manifest parsing, version compatibility, catalogue metadata, duplicate package IDs, and discovery of the example plugin. The frontend production build and Rust tests have passed on the development machine. The desktop view has not yet been verified interactively.
+
+
+### 16.8 Plugin Dependency Declarations and Resolution
+
+Manifest schema version 1 now accepts an optional `dependencies` array. Each dependency contains a plugin `id` and a semantic-version `version` requirement. Omitting the field is equivalent to an empty dependency list, preserving compatibility with existing manifests.
+
+The discovery and resolution implementation validates plugin identifiers, rejects self-dependencies and duplicate dependency declarations, and parses dependency version requirements before resolution. Dependency evaluation reports missing, duplicate, disabled, incompatible, and version-mismatched dependencies. Plugins whose dependency chain cannot be satisfied are excluded from catalogue contribution.
+
+A deterministic dependency-first load order is produced for eligible plugins. Cycles are detected when nodes remain after topological sorting and are reported in plugin dependency status. The React plugin view displays dependency state, individual dependency outcomes, and the resolved load order.
+
+This is an initial plugin-to-plugin dependency layer. It does not yet implement package-level dependency resolution from Section 15.6, optional dependency semantics, conflict declarations, plugin installation/update, runtime code plugins, or persisted dependency graphs. Those remain future work.
+
+Verification status: unit tests have been added for dependency-free compatibility, dependency ordering, missing/disabled/incompatible dependencies, version mismatches, transitive blocking, cycles, and invalid/duplicate declarations. These tests have not yet been executed in this environment. The frontend build has not yet been executed for this change. Do not treat either as verified until run successfully.
