@@ -399,11 +399,15 @@ function Installer() {
     try {
       const [result, host, history] = await Promise.all([
         invoke<PluginList>("list_plugins"),
-        invoke<{ platform: string; architecture: string }>("detect_package_managers"),
-        invoke<InstallationJob[]>("list_installation_jobs"),
+        invoke<{ platform: string; architecture: string }>("detect_package_managers").catch(() => null),
+        invoke<InstallationJob[]>("list_installation_jobs").catch((reason) => {
+          setError("Saved installation history could not be loaded: " + String(reason));
+          return [];
+        }),
       ]);
-      setPlatform(host.platform);
-      setArchitecture(host.architecture);
+      setPlatform(host?.platform ?? "");
+      setArchitecture(host?.architecture ?? "");
+      if (!host) setError("Host detection is unavailable. Catalogue browsing remains available, but installation previews are disabled.");
       setCatalogue(result);
       setJobs(history);
       setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
@@ -420,12 +424,14 @@ function Installer() {
     setPreview(null);
   };
   const savePreviewToHistory = async () => {
+    if (!preview) return;
     setSavingJob(true); setError("");
     try {
       const job = await invoke<InstallationJob>("create_installation_job", {
         selectedIds: selected,
         targetPlatform: platform,
         targetArchitecture: architecture,
+        expectedPreview: preview,
       });
       setJobs((current) => [job, ...current.filter((item) => item.id !== job.id)].slice(0, 100));
     } catch (reason) { setError(String(reason)); }
