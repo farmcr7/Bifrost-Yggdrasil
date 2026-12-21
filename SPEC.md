@@ -979,3 +979,6 @@ Verification status: frontend build and interactive Windows runtime validation a
 ## 22.3 Rust formatting in CI
 
 The Bifrost CI workflow runs `cargo fmt --all` in its isolated checkout before Rust tests and compilation. This ensures formatting differences do not prevent the test and build stages from running, but it does not write formatted files back to the development branch and is not a source-formatting gate. The developer's local working tree must still be formatted with `cargo fmt` before changes are considered clean. CI test/build results remain authoritative for the exact commit tested.
+
+
+The Dashboard responsive layout now switches its system-status and quick-access panels to a single-column layout at compact desktop widths. Inventory labels, diagnostic notes, and quick-access controls use larger minimum text sizing at those widths to avoid the compressed two-column presentation observed during manual review.
