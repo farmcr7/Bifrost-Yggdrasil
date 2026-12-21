@@ -35,3 +35,11 @@ Read `SPEC.md` first for the approved project decisions, architecture, and curre
 `feat/plugin-dependency-management`
 
 The main branch has not been changed by this UI milestone.
+
+
+## System Analysis Engine — current development
+- Added a separate Rust analysis module consuming discovered `SystemInfo` and producing explainable baseline findings.
+- Added platform, architecture, memory, CPU, storage, graphics, and application-inventory checks.
+- Findings include stable IDs, severity, category, explanation, recommendation, confidence, and evidence.
+- Analysis is read-only and does not claim package-specific compatibility.
+- Nine Rust unit tests were added; they have not yet been executed locally. Frontend integration and interactive verification remain pending.
