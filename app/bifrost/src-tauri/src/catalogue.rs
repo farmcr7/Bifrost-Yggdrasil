@@ -556,6 +556,38 @@ mod tests {
     }
 
     #[test]
+    fn exposes_valid_catalogue_provenance_without_changing_package_install_claims() {
+        let with_provenance = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"metadataSource\":\"https://git-scm.com\",\"metadataReviewedAt\":\"2026-12-22\""
+        );
+        let entries = parse_catalogue(&with_provenance, "example").unwrap();
+        assert_eq!(entries[0].metadata_source.as_deref(), Some("https://git-scm.com"));
+        assert_eq!(entries[0].metadata_reviewed_at.as_deref(), Some("2026-12-22"));
+    }
+
+    #[test]
+    fn rejects_partial_or_invalid_catalogue_provenance() {
+        let source_only = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"metadataSource\":\"https://git-scm.com\""
+        );
+        assert!(parse_catalogue(&source_only, "example").is_err());
+
+        let invalid_source = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"metadataSource\":\"http://git-scm.com\",\"metadataReviewedAt\":\"2026-12-22\""
+        );
+        assert!(parse_catalogue(&invalid_source, "example").is_err());
+
+        let invalid_date = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"metadataSource\":\"https://git-scm.com\",\"metadataReviewedAt\":\"2025-02-29\""
+        );
+        assert!(parse_catalogue(&invalid_date, "example").is_err());
+    }
+
+    #[test]
     fn rejects_invalid_json_and_schema() {
         assert!(parse_catalogue("{", "example").is_err());
         assert!(parse_catalogue(
