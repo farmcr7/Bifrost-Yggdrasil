@@ -36,13 +36,13 @@ async fn create_installation_job(
         target_architecture.clone(),
     ).await?;
     let snapshot = serde_json::to_vec(&preview).map_err(|error| error.to_string())?;
-    let fingerprint = installation_jobs::fingerprint_snapshot(&snapshot);
+    let snapshot = String::from_utf8(snapshot).map_err(|error| error.to_string())?;
     let store = installation_jobs_store(&app)?;
     let job = store.create_draft(
         &target_platform,
         &target_architecture,
         &selected_ids,
-        &fingerprint,
+        &snapshot,
     )?;
     if !preview.blocked_packages.is_empty() {
         return store.transition(
