@@ -228,3 +228,10 @@ The main branch has not been changed by this UI milestone.
 
 - CI surfaced a Windows-only compile error in PATHEXT candidate construction (String has no to_string_lossy); corrected the conversion to use as_str().
 - The affected Windows run failed at Rust compilation, so no Windows tests/build are claimed. A new CI run for the fix is pending; Linux/frontend results from the interrupted run are not yet claimed.
+
+
+## Latest CI result and correction
+- Windows: Rust tests passed (60/60) and `cargo check` passed; frontend build failed at TypeScript parse line 246.
+- Linux: Rust tests passed (61/61) and `cargo check` passed; frontend build failed at the same TypeScript parse error.
+- Both frontend failures had the same cause: missing closing brace for the Dashboard System Status JSX conditional. Fixed in commit `cfc1aa9d712bf2afdc78bad0bfc0e2a61570a857`.
+- New CI run is required. Do not treat frontend as verified until both builds pass.
