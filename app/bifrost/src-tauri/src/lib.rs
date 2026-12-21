@@ -1,6 +1,7 @@
 mod catalogue;
 mod plugins;
 mod system_discovery;
+mod system_analysis;
 mod state;
 
 use tauri::Manager;
@@ -40,7 +41,8 @@ pub fn run() {
             greet,
             list_plugins,
             set_plugin_enabled,
-            system_discovery::discover_system
+            system_discovery::discover_system,
+            system_analysis::analyze_system
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
