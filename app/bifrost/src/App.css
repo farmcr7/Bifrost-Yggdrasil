@@ -175,3 +175,6 @@
 .installation-job-row strong{color:#dce8f6;font-size:11px;overflow-wrap:anywhere}
 .installation-job-row small{color:#8398b0;font-size:9px;overflow-wrap:anywhere}
 .installation-job-row .state-chip{flex:none}
+
+.installation-job-events{display:grid;gap:4px;margin-top:3px;padding-left:9px;border-left:2px solid #34465d}
+.installation-job-events small{font-size:9px;line-height:1.45;color:#9aabc0}
