@@ -395,7 +395,7 @@ The main branch has not been changed by this UI milestone.
 ## Catalogue URL validation hardening
 
 - Replaced the weak `https://` prefix check for catalogue website fields with structural parsing via the Rust `url` crate.
-- Enforces HTTPS, a host, no embedded credentials, and a 2048-character bound.
+- Enforces HTTPS, a host, no embedded credentials, no original-value whitespace, and a 2048-character bound. Regression tests include leading and embedded whitespace.
 - Added regression tests for valid HTTPS and malformed/missing-host, HTTP, non-HTTP, and credential-bearing URLs.
 - This is syntax validation only, not proof of official ownership or trusted publisher provenance.
 - New code is pending CI validation; do not claim the new tests pass until the latest head workflow completes.
