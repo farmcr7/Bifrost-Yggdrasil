@@ -308,16 +308,23 @@ pub fn read_plugin_catalogue(
     files: &[String],
     plugin_id: &str,
 ) -> Result<Vec<CatalogueEntry>, String> {
+    let canonical_root = directory
+        .canonicalize()
+        .map_err(|error| format!("{}: {error}", directory.display()))?;
     let mut entries = Vec::new();
     for file in files {
         if file != "catalogue/packages.json" {
             return Err(format!("Unsupported catalogue file: {file}"));
         }
-        let text = read_bounded_text(
-            &directory.join("catalogue").join("packages.json"),
-            MAX_CATALOGUE_FILE_BYTES,
-        )
-        .map_err(|e| format!("{file}: {e}"))?;
+        let path = directory.join("catalogue").join("packages.json");
+        let canonical_path = path
+            .canonicalize()
+            .map_err(|error| format!("{file}: {error}"))?;
+        if !canonical_path.starts_with(&canonical_root) {
+            return Err(format!("{file}: resolved path escapes the plugin directory"));
+        }
+        let text = read_bounded_text(&canonical_path, MAX_CATALOGUE_FILE_BYTES)
+            .map_err(|error| format!("{file}: {error}"))?;
         entries.extend(parse_catalogue(&text, plugin_id).map_err(|e| format!("{file}: {e}"))?);
     }
     Ok(entries)
