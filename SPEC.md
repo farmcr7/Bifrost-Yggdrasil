@@ -1049,3 +1049,6 @@ The persistent job store now validates records both when creating and when loadi
 
 
 The history-list command returns a compact summary DTO and omits the potentially large serialized preview snapshot. Full snapshots remain stored locally and are used internally for integrity checks; the UI receives only the metadata and bounded event timeline needed to render history.
+
+
+Windows CI caught a platform-specific compile error in PATH extension formatting: the parsed PATHEXT entries are String values, not OsStr, so the implementation now uses their string slice when constructing candidate executable paths. The failing Windows test job was not successful; the fix is committed and awaits a fresh Windows/Linux CI run. Linux and frontend results from the interrupted run are not treated as verified.
