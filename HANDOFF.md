@@ -339,3 +339,12 @@ The main branch has not been changed by this UI milestone.
 - Fixed by using `std::env::temp_dir()` explicitly. Fix commit: `09585634a274df88cea00373409cecc9a4faaf58`.
 - SPEC Section 22.26 records the failure and correction. A new CI run must verify the fix; Run #118 remains failed.
 - https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916142847
+
+
+## CI Run #121 — current PR head verified
+- Run #121 passed on both Ubuntu and Windows for exact commit `33eca06fd0be966b3c901f6107d109fe9e281051`.
+- Both jobs completed Rust tests, Rust compilation check, npm dependency installation, and frontend production build successfully; the workflow's Rust formatting invocation also completed.
+- The CI workflow still runs `cargo fmt --all` in its temporary checkout, not a strict `cargo fmt --check` gate.
+- The PR description now records this result accurately. PR #1 remains Draft and unmerged.
+- Hosted CI does not verify the interactive Windows Tauri app or a real Linux distribution runtime.
+- https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916895857
