@@ -78,7 +78,7 @@ pub struct CatalogueEntry {
     dependencies: Vec<PackageDependencySummary>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct InstallMethodSummary {
     manager: String,
@@ -438,6 +438,7 @@ pub struct PackagePlanItem {
     pub version: Option<String>,
     pub status: String,
     pub reasons: Vec<String>,
+    pub install_methods: Vec<InstallMethodSummary>,
 }
 
 #[derive(Debug, Serialize)]
@@ -677,6 +678,7 @@ pub fn resolve_package_plan(
             version: entry.version.clone(),
             status: if item_reasons.is_empty() { "ready" } else { "blocked" }.into(),
             reasons: item_reasons,
+            install_methods: entry.install_methods.clone(),
         }
     }).collect();
 
