@@ -1023,3 +1023,8 @@ A first non-executing installation-preview command is now registered in the Rust
 ## 22.11 Installation Manager preview UI
 
 The Installation Manager navigation now opens a live UI connected to the Rust `preview_installation` command. It loads the enabled plugin catalogue, allows package selection, requests a current-host installation preview, and displays dependency-first order, generated argument-safe command previews, per-package readiness/block reasons, and safety limitations. The UI explicitly reports whether execution is enabled; the current backend always returns false. This page does not offer an install/execute action. Target fields are sent to the backend, which rejects targets that do not match the detected host. Frontend typecheck/build and Windows runtime interaction remain pending CI/user verification.
+
+
+## 22.12 Installation preview diagnostics and host targeting
+
+The Installation Manager now obtains its initial platform and architecture from the read-only package-manager host report rather than assuming Windows x86_64. The preview response now preserves resolver warnings and per-package reasons. Packages blocked by the resolver are represented as explicit blocked steps instead of silently disappearing from the step list. The UI displays resolver warnings and package-specific block reasons alongside manager availability and adapter status. This remains a non-executing preview; no installation process is started. Cross-platform CI and local runtime verification are pending.
