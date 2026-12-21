@@ -43,6 +43,11 @@ jobs:
         with:
           components: rustfmt
 
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "app/bifrost/src-tauri -> target"
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
