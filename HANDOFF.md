@@ -690,3 +690,11 @@ The main branch has not been changed by this UI milestone.
 - Calendar validation and age calculations use UTC dates. This is only metadata-review recency, not an update signal or package-trust assessment.
 - Exact text version comparison remains unchanged; no latest-version lookup or update status is claimed.
 - Not built or tested during development.
+
+
+## Installed-software inventory filters
+
+- Added All, Catalogue matches and Other installed apps filters with counts, composable with text search.
+- Counts use exact package identity matches only; no fuzzy matching was added.
+- Catalogue-dependent filters are disabled when catalogue data cannot be loaded, preventing a false "unmatched" classification.
+- No install, update or uninstall operations are exposed. No tests/build/CI run.
