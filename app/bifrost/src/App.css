@@ -551,3 +551,16 @@
 
 .installed-filter:disabled { opacity:.48; cursor:not-allowed; }
 .installed-filter:disabled:hover { border-color:var(--border-subtle, #344255); color:var(--text-secondary, #a9b8ca); }
+
+
+/* Installed-software package mapping evidence; distinct from package trust. */
+.mapping-evidence-chip { display:inline-flex; width:fit-content; align-items:center; border:1px solid #46566a; border-radius:999px; padding:3px 8px; color:#b9c8d9; background:#202d3d; font-size:10px; line-height:1.4; }
+.mapping-evidence-chip.repository-confirmed { color:#9bd5b5; border-color:#35664e; background:#1b3329; }
+.mapping-evidence-chip.upstream-confirmed { color:#a9c8f2; border-color:#3c5c83; background:#1c2d43; }
+.mapping-evidence-chip.catalogue-listed { color:#e4c58e; border-color:#725c35; background:#332b1e; }
+.mapping-evidence-chip.unverified { color:#aeb8c5; border-color:#46515f; background:#222a34; }
+.app-shell[data-theme="light"] .mapping-evidence-chip { color:#586a80; border-color:#d6e0ea; background:#f3f6fa; }
+.app-shell[data-theme="light"] .mapping-evidence-chip.repository-confirmed { color:#286348; border-color:#c8e3d3; background:#edf8f1; }
+.app-shell[data-theme="light"] .mapping-evidence-chip.upstream-confirmed { color:#315d91; border-color:#cbdcf1; background:#eff5fc; }
+.app-shell[data-theme="light"] .mapping-evidence-chip.catalogue-listed { color:#795b27; border-color:#eadbb8; background:#fff8e9; }
+.app-shell[data-theme="light"] .mapping-evidence-chip.unverified { color:#65778d; border-color:#d9e2ec; background:#f3f6fa; }
