@@ -1458,3 +1458,14 @@ The current interface is a functional engineering prototype, not an acceptable f
 - This status is intentionally weaker than `upstream-confirmed` and `repository-confirmed`. It must not be interpreted as install readiness, authenticity, successful installation, or local availability.
 - Four WinGet mappings are labelled `catalogue-listed` based on exact manifest paths in the Microsoft community WinGet repository: `7zip.7zip`, `OBSProject.OBSStudio`, `Discord.Discord`, and `GitHub.cli`. Their source evidence is recorded in the preceding review entry.
 - All other starter mappings remain `unverified`. No APT, DNF, or Pacman mapping is upgraded by this change.
+
+
+## 20. Read-only installed software inventory
+
+- Added a separate asynchronous `list_installed_software` command so the installed-software inventory is not conflated with the system summary count.
+- Windows reads uninstall registry entries from machine/user and 64-bit/32-bit registry locations. It deliberately avoids `Win32_Product`, which can trigger Windows Installer consistency checks. System components and entries labelled as updates/hotfixes are filtered.
+- Linux queries the first available local package database in this order: dpkg, RPM, Pacman. It does not refresh repositories or invoke install/update operations.
+- Responses are bounded to 2 MiB and 5,000 entries; fields are length/control-character checked. The response includes source, completeness, and explicit coverage limitations.
+- Inventory records are evidence of package/registry registration only, not proof that an application is executable, current, publisher-authentic, or safe. Portable/manual installs may be missing. Do not match software by display name alone; exact manager-specific identifiers and conservative confidence rules are required before suppressing installation recommendations.
+- This is backend inventory groundwork only. Catalogue reconciliation and user-facing installed-state badges remain future work.
+- No automated tests, formatting, builds, or CI were run; first-release validation remains the agreed gate.
