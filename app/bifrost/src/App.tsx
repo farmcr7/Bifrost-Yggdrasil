@@ -315,6 +315,7 @@ function Catalogue({ category, selected, setSelected }: { category: string; sele
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const entries = list?.catalogue ?? [];
+  const installed = useInstalledIds();
   const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
   const selectedEntries = useMemo(() => entries.filter((entry) => selected.includes(entry.id)), [entries, selected]);
   const filteredEntries = useMemo(() => {
@@ -370,6 +371,7 @@ function Catalogue({ category, selected, setSelected }: { category: string; sele
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && }</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
       <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Add to my setup</span></label>
+      {isInstalled(entry, installed.ids) && <span className="installed-badge">✓ Installed</span>}
       <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
       {entry.description && <p className="catalogue-description">{entry.description}</p>}
       <div className="catalogue-meta">{entry.publisher}{entry.version ? " · v" + entry.version : ""}</div>
@@ -494,6 +496,7 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
     }).sort((a, b) => a.name.localeCompare(b.name));
   }, [inventory, search, inventoryFilter, matchByInventoryIdentity]);
   return <div className="section-page">
+    <ManageApps />
     <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR COMPUTER</div><h1>Installed Apps</h1><p>See the software registered on this computer. This is a read-only inventory; it does not uninstall, update, or change anything.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Scanning…" : "↻ Refresh list"}</button></div>
     {error && <div className="error-box" role="alert"><strong>Could not read installed apps</strong><p>{error}</p><button className="secondary-button" onClick={() => void refresh()}>Try again</button></div>}
     {loading && !inventory && <div className="empty-state"><span>◌</span><h3>Reading installed apps</h3><p>Bifrost is checking local software records. Your system is not being modified.</p></div>}
@@ -576,11 +579,12 @@ function InstallBar({ selected, setSelected }: { selected: string[]; setSelected
       const mark = (status: string) => setQueue((current) => current.map((row) => row.id === item.id ? { ...row, status } : row));
       mark("Installing…");
       try {
-        mark(await invoke<string>("install_app", { id: item.id }));
+        mark(await invoke<string>("manage_app", { id: item.id, action: "install" }));
         setSelected((current) => current.filter((id) => id !== item.id));
       } catch (reason) { mark(String(reason)); }
     }
     setStage("done");
+    window.dispatchEvent(new Event("apps-changed"));
   };
   if (stage === "idle" && !selected.length) return null;
   return <section className="install-bar" aria-live="polite">
@@ -590,5 +594,56 @@ function InstallBar({ selected, setSelected }: { selected: string[]; setSelected
       {stage === "done" && <button type="button" className="primary-button" onClick={() => setStage("idle")}>Close</button>}
     </>}
     {error && <p role="alert">{error}</p>}
+  </section>;
+}
+
+function useInstalledIds() {
+  const [ids, setIds] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const load = () => { invoke<string[]>("installed_app_ids").then((value) => { setIds(value); setError(""); }).catch((reason) => setError(String(reason))); };
+    load();
+    window.addEventListener("apps-changed", load);
+    return () => window.removeEventListener("apps-changed", load);
+  }, []);
+  return { ids, error };
+}
+
+function isInstalled(entry: CatalogueEntry, ids: string[]) {
+  return !!entry.installMethods?.some((method) => method.manager === "winget" && ids.includes(method.packageId.toLowerCase()));
+}
+
+function ManageApps() {
+  const [entries, setEntries] = useState<CatalogueEntry[]>([]);
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState("");
+  const installed = useInstalledIds();
+  useEffect(() => { invoke<PluginList>("list_plugins").then((list) => setEntries(list.catalogue)).catch(() => setEntries([])); }, []);
+  const run = async (id: string, action: "upgrade" | "uninstall") => {
+    setBusy(true); setRemoving("");
+    setStatus((current) => ({ ...current, [id]: "Working…" }));
+    try {
+      const result = await invoke<string>("manage_app", { id, action });
+      setStatus((current) => ({ ...current, [id]: result }));
+      window.dispatchEvent(new Event("apps-changed"));
+    } catch (reason) { setStatus((current) => ({ ...current, [id]: String(reason) })); }
+    finally { setBusy(false); }
+  };
+  const mine = entries.filter((entry) => isInstalled(entry, installed.ids));
+  return <section className="manage-apps">
+    <h2>Update or remove</h2>
+    {installed.error ? <p role="alert">{installed.error}</p> : !mine.length && <p>No apps from the Bifrost catalogue were found yet.</p>}
+    <ul>{mine.map((entry) => <li key={entry.id}>
+      <strong>{entry.name}</strong><span>{status[entry.id]}</span>
+      {removing === entry.id ? <>
+        <span>Remove {entry.name}?</span>
+        <button type="button" className="secondary-button" onClick={() => setRemoving("")}>Keep</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(entry.id, "uninstall")}>Yes, remove</button>
+      </> : <>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(entry.id, "upgrade")}>Update</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => setRemoving(entry.id)}>Remove</button>
+      </>}
+    </li>)}</ul>
   </section>;
 }

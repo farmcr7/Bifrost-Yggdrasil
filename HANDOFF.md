@@ -722,3 +722,6 @@ Four category sections plus Installed Apps; secondary pages moved to the top bar
 
 ## Direct install (Windows)
 Added installer.rs, install_app command and InstallBar; removed Installer page. Untested. installation_engine commands remain unused by the UI.
+
+## Manage installed apps
+manage_app and installed_app_ids commands, ManageApps panel, card badge. Untested.

@@ -1629,3 +1629,6 @@ Sidebar: Essential Apps, Developer Environment, Gaming Environment, Advanced Too
 
 ### Approved: My list removed; direct install
 The My list page is removed. Users choose apps in any section and press Install, confirm, and see per-app results. Windows uses WinGet (one install at a time, catalogue package IDs only). Linux installation is not implemented. Not built or tested.
+
+### Update, remove and installed status (Windows)
+Cards mark catalogue apps that WinGet reports as installed (from `winget export`). Installed Apps offers Update and Remove (with confirmation) for those apps. Not built or tested.

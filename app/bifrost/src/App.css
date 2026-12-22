@@ -598,3 +598,7 @@
 .install-bar{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;margin-top:16px;background:var(--panel2);border:1px solid var(--blue);border-radius:10px}
 .install-bar ul{width:100%;list-style:none;margin:0;padding:0;max-height:40vh;overflow:auto}
 .install-bar p{width:100%;margin:0}
+.installed-badge{display:inline-block;margin-bottom:8px;font-size:13px;color:var(--cyan)}
+.manage-apps ul{list-style:none;padding:0}
+.manage-apps li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.manage-apps li strong{margin-right:auto}
