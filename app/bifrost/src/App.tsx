@@ -85,7 +85,7 @@ type InstalledSoftwareInventory = { items: InstalledSoftwareItem[]; source: stri
 type CatalogueIdentityMatch = { id: string; name: string; manager: string; packageId: string; catalogueVersion?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null };
 
 function metadataReviewAge(reviewedAt?: string | null): { label: string; tone: string } {
-  if (!reviewedAt || !/^\\d{4}-\\d{2}-\\d{2}$/.test(reviewedAt)) return { label: "Review date unavailable", tone: "unknown" };
+  if (!reviewedAt || !/^\d{4}-\d{2}-\d{2}$/.test(reviewedAt)) return { label: "Review date unavailable", tone: "unknown" };
   const [year, month, day] = reviewedAt.split("-").map(Number);
   const reviewed = new Date(Date.UTC(year, month - 1, day));
   if (reviewed.getUTCFullYear() !== year || reviewed.getUTCMonth() !== month - 1 || reviewed.getUTCDate() !== day) return { label: "Review date invalid", tone: "unknown" };
