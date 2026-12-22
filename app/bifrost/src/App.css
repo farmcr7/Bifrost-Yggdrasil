@@ -586,3 +586,6 @@
 .check-list{list-style:none;padding:0}
 .check-list li{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--line)}
 .check-list small{color:var(--muted)}
+.advanced-target-settings{display:none}
+.catalogue-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.catalogue-description{display:none}

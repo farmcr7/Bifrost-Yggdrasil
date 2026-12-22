@@ -103,7 +103,12 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(format!("Could not inspect existing plugin manifest: {error}")),
         };
-        if existing_manifest != BUILTIN_EXAMPLE_MANIFEST {
+        // An untouched old starter list also identifies the bundled plugin, even when
+        // its manifest is from an older release.
+        let untouched_legacy = fs::read_to_string(plugin_directory.join("catalogue").join("packages.json"))
+            .map(|contents| same_text(&contents, LEGACY_STARTER_CATALOGUE))
+            .unwrap_or(false);
+        if !untouched_legacy && !same_text(&existing_manifest, BUILTIN_EXAMPLE_MANIFEST) {
             return Ok(());
         }
     }
@@ -130,7 +135,7 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     // the manifest was written but before the catalogue file was created.
     let catalogue_path = catalogue_directory.join("packages.json");
     match fs::read_to_string(&catalogue_path) {
-        Ok(existing) if existing == LEGACY_STARTER_CATALOGUE && existing != BUILTIN_EXAMPLE_CATALOGUE => {
+        Ok(existing) if same_text(&existing, LEGACY_STARTER_CATALOGUE) => {
             // Migrate only the exact, untouched previous bundled starter. Custom edits
             // are never replaced. If writing is interrupted, the missing file is seeded
             // on the next launch from the bundled catalogue.
@@ -148,6 +153,11 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// Compares file text ignoring Windows/Unix line-ending differences.
+fn same_text(left: &str, right: &str) -> bool {
+    left.replace("\r\n", "\n").trim_end() == right.replace("\r\n", "\n").trim_end()
 }
 
 fn write_new_file(path: &Path, contents: &str) -> std::io::Result<()> {

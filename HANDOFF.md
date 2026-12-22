@@ -713,3 +713,6 @@ New navigation, Home, My list shows only chosen apps, CSS redesign layer (see SP
 
 ## Redesign batch 2
 Removed SectionPage and sectionCopy; ready-made sets moved into Get apps; My list simplified. Not built or tested.
+
+## Starter catalogue migration fix
+Old one-app starter lists were not upgraded when the manifest or line endings differed. Seeding now compares text ignoring line endings. Not built or tested.
