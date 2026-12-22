@@ -1,0 +1,80 @@
+name: Bifrost CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/bifrost/**"
+      - ".github/workflows/bifrost-ci.yml"
+      - "SPEC.md"
+  pull_request:
+    paths:
+      - "app/bifrost/**"
+      - ".github/workflows/bifrost-ci.yml"
+      - "SPEC.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bifrost-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux Tauri prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf libwebkit2gtk-4.1-dev
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "app/bifrost/src-tauri -> target"
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/bifrost/package-lock.json
+
+      - name: Format Rust sources in CI checkout
+        working-directory: app/bifrost/src-tauri
+        run: cargo fmt --all
+
+      - name: Run Rust tests
+        working-directory: app/bifrost/src-tauri
+        run: cargo test --locked
+
+      - name: Check Rust compilation
+        working-directory: app/bifrost/src-tauri
+        run: cargo check --locked
+
+      - name: Install frontend dependencies
+        working-directory: app/bifrost
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: app/bifrost
+        run: npm run build

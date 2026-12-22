@@ -5,7 +5,7 @@
 > **Developer identity:** Hugin  
 > **Tagline:** One System. Every Possibility.
 
-This document is the single source of truth for the project's approved decisions, scope, architecture, safety requirements, and implementation status. Read it before making significant changes. Update it whenever the user approves a meaningful decision or a feature is implemented and tested.
+This document is the single source of truth for the project's approved decisions, scope, architecture, safety requirements, and implementation status. Read it before making significant changes. Update it whenever the user approves a meaningful decision or a feature is implemented. Testing is intentionally deferred until the first-release validation phase; implementation documentation must not imply that unrun tests have passed.
 
 ---
 
@@ -262,10 +262,10 @@ GitHub is the intended shared remote, but a remote repository must not be assume
 
 ### Implementation status
 - Current application is an initial development scaffold, not a completed product.
-- Core system detection and analysis are not implemented yet.
+- Initial read-only system discovery for Windows and Linux has been implemented on the current feature branch; local compilation and runtime verification are pending. Broader system analysis and recommendations are not implemented yet.
 - Software catalogue and installation engine are not implemented yet.
 - CLI is not implemented yet.
-- Plugin system is not implemented yet.
+- Declarative plugin discovery, metadata catalogue contributions, enable/disable state, and plugin-to-plugin dependency resolution have an initial implementation; see Section 16 for exact scope and verification status.
 - SQLite data layer is not implemented yet.
 - Backup and restore are not implemented yet.
 - Production release packaging has not been tested yet.
@@ -756,3 +756,882 @@ Users can enable or disable a plugin. Disabled plugin IDs are stored in `plugin-
 ### 16.7 Verification
 
 Tests cover manifest parsing, version compatibility, catalogue metadata, duplicate package IDs, and discovery of the example plugin. The frontend production build and Rust tests have passed on the development machine. The desktop view has not yet been verified interactively.
+
+
+### 16.8 Plugin Dependency Declarations and Resolution
+
+Manifest schema version 1 now accepts an optional `dependencies` array. Each dependency contains a plugin `id` and a semantic-version `version` requirement. Omitting the field is equivalent to an empty dependency list, preserving compatibility with existing manifests.
+
+The discovery and resolution implementation validates plugin identifiers, rejects self-dependencies and duplicate dependency declarations, and parses dependency version requirements before resolution. Dependency evaluation reports missing, duplicate, disabled, incompatible, and version-mismatched dependencies. Plugins whose dependency chain cannot be satisfied are excluded from catalogue contribution.
+
+A deterministic dependency-first load order is produced for eligible plugins. Cycles are detected when nodes remain after topological sorting and are reported in plugin dependency status. The React plugin view displays dependency state, individual dependency outcomes, and the resolved load order.
+
+This is an initial plugin-to-plugin dependency layer. It does not yet implement package-level dependency resolution from Section 15.6, optional dependency semantics, conflict declarations, plugin installation/update, runtime code plugins, or persisted dependency graphs. Those remain future work.
+
+Verification status: unit tests have been added for dependency-free compatibility, dependency ordering, missing/disabled/incompatible dependencies, version mismatches, transitive blocking, cycles, and invalid/duplicate declarations. These tests have not yet been executed in this environment. The frontend build has not yet been executed for this change. Do not treat either as verified until run successfully.
+
+The first local Tauri development launch reached Rust compilation and exposed two compile errors in `plugins.rs`: a mutable/immutable borrow conflict in duplicate-ID handling and a `PluginList` value returned where `Result<PluginList, String>` was required. Both source issues have been corrected in commit `0b733ae`. Compilation and the unit tests must be rerun locally; the fix is not yet verified.
+
+
+## 17. Main Application Interface
+
+### 17.1 Navigation and Workspace
+
+The initial Bifrost application shell uses a persistent navigation sidebar with these destinations:
+- Dashboard.
+- Essential Apps.
+- Developer Environment.
+- Gaming Environment.
+- Advanced Tools.
+- Software Catalogue.
+- Installation Manager.
+- Backup & Restore.
+- Plugins.
+- Settings.
+
+The Dashboard is the default landing page. Navigation destinations are distinct views within one desktop application, not separate applications.
+
+### 17.2 Dashboard Experience
+
+The first dashboard presentation includes:
+- Bifrost identity and product tagline.
+- A primary introduction panel linking users to the environment sections.
+- Quick-access cards for Essential Apps, Developer, Gaming, and Advanced Tools.
+- A system-status area that explicitly indicates system discovery is not connected.
+- Quick links to the catalogue, installation manager, and backup area.
+- A visible statement that proposed system changes require user review and approval.
+
+The dashboard must not invent hardware details, installed application counts, scan results, or installation progress. Until real discovery and management services are connected, it must clearly show preview or not-yet-connected states.
+
+### 17.3 Section Presentation
+
+Each main destination has its own view and explanatory content. The first UI milestone provides presentation scaffolding for Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Software Catalogue, Installation Manager, Backup & Restore, and Settings.
+
+These views communicate the intended product structure and planned capabilities. They are not evidence that the underlying catalogue, package resolver, installation engine, system discovery, backup service, or settings persistence is operational.
+
+The Plugins view is different: it is connected to the existing Rust plugin commands and displays locally discovered plugin manifests, plugin dependency outcomes, catalogue metadata, and plugin enable/disable controls when the backend is available.
+
+### 17.4 Visual and Accessibility Direction
+
+The initial shell uses a dark desktop workspace, compact sidebar navigation, responsive layouts, consistent cards and status labels, visible keyboard focus, and reduced-motion support. The design should continue to support a complete light theme, localization, and right-to-left layout as those capabilities are implemented.
+
+### 17.5 Implementation and Verification Status
+
+Implemented in the current frontend branch:
+- Main application shell and sidebar navigation for all ten destinations.
+- Dashboard presentation with environment shortcuts and an honest, non-live system-status placeholder.
+- Separate presentation views for the planned product sections.
+- Existing live plugin view retained and integrated into the new navigation.
+- Responsive layout rules, visible focus styles, and reduced-motion handling.
+- Bifrost document title and page metadata.
+
+Not yet implemented or connected:
+- Broader system analysis and recommendations beyond the initial read-only inventory.
+- Populated first-party software catalogue and search/filter experience.
+- Package-level software dependency resolver.
+- Installation planning, approval workflow, and execution engine.
+- Live installation progress and operation history.
+- Backup and restore operations.
+- Persistent user settings, full theme switching, and complete localization/RTL behavior.
+
+Verification: the initial UI milestone was written to the feature branch through GitHub. Its local TypeScript build, Rust compilation, automated test run, and interactive desktop verification were pending at that milestone. The later system-discovery integration also remains unverified until the updated checks and local Windows run complete.
+
+ 
+## 18. Read-Only System Discovery
+
+### 18.1 Purpose and Safety Boundary
+
+The first system-discovery milestone provides a read-only inventory for the Dashboard. Discovery must not install, update, remove, or reconfigure software, and must not request elevation for ordinary inventory queries. The frontend must show an explicit loading or error state rather than inventing system data.
+
+### 18.2 Initial Platform Coverage
+
+The initial Rust discovery command is designed for Windows and Linux.
+
+**Windows inventory fields**
+- Windows product caption and version.
+- Computer name and CPU model.
+- Logical processor count and visible physical memory.
+- Display adapter names from Windows system inventory.
+- Fixed local drive capacity and free space.
+- Installed application count from uninstall registry entries.
+
+The Windows application count is an estimate of registry-listed applications. Portable applications and software without uninstall registry entries may not be represented.
+
+**Linux inventory fields**
+- Distribution name and version from `/etc/os-release`.
+- Computer name, CPU model, logical processor count, and memory from standard system files/APIs.
+- Best-effort graphics device vendor/device identifiers from DRM sysfs.
+- Mounted filesystem capacity and available space through the standard `df` utility.
+- Installed application count is not yet provided.
+
+Fields that cannot be discovered reliably must be returned as unavailable or accompanied by a diagnostic note. macOS discovery is not implemented in this milestone.
+
+### 18.3 Interface Integration
+
+The Dashboard requests a fresh inventory from the Rust command when opened and offers a manual refresh action. It displays the operating system, CPU, memory, graphics adapters, available storage, and application count when supported. Discovery errors are visible and do not prevent access to other Dashboard sections.
+
+### 18.4 Display Formatting Correction
+
+The first interactive Windows Dashboard run confirmed that the read-only discovery command returned the expected operating-system, CPU, GPU, and installed-application information. It also exposed an interface formatting defect: the byte formatter omitted the KB and MB unit labels, causing memory and drive capacities to be displayed at an incorrect scale (for example, PB instead of GB). The formatter now includes the complete binary unit sequence B, KB, MB, GB, TB, and PB. The raw discovery values are byte counts; this correction is presentation-only and does not change the discovery data or perform any system modification.
+
+### 18.5 Implementation Status and Verification
+
+Implemented on the current feature branch:
+- Rust read-only system discovery module with Windows and Linux platform-specific implementations.
+- Tauri command registration for system discovery.
+- Dashboard automatic discovery request, refresh action, loading/error states, and display of returned inventory.
+- Linux parsing unit tests for distribution metadata and memory totals.
+
+Verification update from the user's Windows machine:
+- Frontend TypeScript/Vite production build passed.
+- `cargo check` passed with one unused-import warning, which has now been corrected.
+- `cargo test` initially exposed a test-compilation issue (`DiscoveredPlugin` lacked `Debug` for `unwrap_err`), which was fixed. A subsequent run executed 14 tests and exposed an incorrect expectation in the dependency-chain test; that expectation was corrected. The user's latest rerun passed all 14 tests (0 failed), including library tests, with no doc-test failures.
+- The user's latest `cargo check` completed successfully with no warnings.
+- Tauri development launch reached and started `bifrost.exe`; interactive confirmation that the live inventory values render correctly is still pending.
+- Windows PowerShell inventory accuracy remains to be reviewed.
+- Linux runtime behavior on supported distributions.
+- Accuracy of hardware and installed-application inventory across different device configurations.
+
+This milestone must not be described as verified until the frontend build, Rust tests, and local Windows desktop run complete successfully.
+
+
+## 19. Read-Only System Analysis Engine
+
+### 19.1 Responsibility Boundary
+System Discovery collects platform facts. System Analysis consumes that inventory and produces explainable findings; it performs no installation, settings changes, or arbitrary command execution. It remains separate from the future package resolver and installation engine.
+
+### 19.2 Initial Baseline Rules
+The first implementation evaluates platform family and architecture, memory availability (advisory review below 8 GiB), CPU inventory completeness, storage inventory and low-space indicators (below 20 GiB free or below 10%), graphics inventory completeness, and installed-application inventory availability. Findings have stable identifiers, severity, category, explanation, recommendation, confidence, and evidence. These checks do not certify application compatibility.
+
+### 19.3 Output and Interface
+The Tauri `analyze_system` command accepts the latest `SystemInfo` inventory and returns readiness, findings, discovery limitations, and an analysis timestamp. The Dashboard will invoke it after discovery and display recommendations alongside raw inventory.
+
+### 19.4 Safety and Limitations
+Analysis is read-only. An application count is not used to infer which packages are installed. Missing inventory is reported as incomplete, not as an empty system. No findings means only that current baseline rules raised no flags. Package-specific requirements remain authoritative.
+
+### 19.5 Verification Status
+Nine Rust unit tests cover baseline readiness, memory, storage thresholds, platform and architecture, missing GPU/application inventory, and incomplete CPU/storage inventory. Tests and interactive verification are pending. GitHub source updates are not evidence of compilation or runtime success.
+
+### 18.6 Non-Blocking Startup and Scan Lifecycle
+
+The discovery Tauri command now runs the platform inventory operation on Tauri's blocking worker pool instead of performing synchronous PowerShell/CIM work on the application command thread. The Dashboard can therefore render and remain navigable while the read-only inventory is collected.
+
+The Dashboard reports scanning progress locally in the System Status panel. If the scan exceeds eight seconds, the panel changes to a slower-scan explanation; this is informational and does not cancel the underlying operation. Discovery results are cached in the frontend for the lifetime of the application process. Returning to the Dashboard reuses the latest successful snapshot rather than automatically repeating discovery. Concurrent requests share the in-flight scan. A failed scan is retained as an error state to avoid automatic retry loops; the user can explicitly retry with Refresh scan. Analysis failures are reported separately and do not discard a successfully discovered inventory.
+
+Verification: the user reports `cargo test` passed 23 tests and `cargo check` passed after System Analysis integration. `cargo fmt --check` reported formatting differences in existing Rust files; formatting has not yet been applied. The asynchronous startup changes have been committed to the feature branch but still require a fresh local frontend build, Rust tests/check, and interactive Windows startup verification. Do not claim that the new startup behavior is runtime-verified until those checks are completed.
+
+#### 18.7 Local verification of startup responsiveness
+
+The user completed the prescribed local verification after applying `cargo fmt`: `cargo fmt --check`, `cargo test` (23 passed, 0 failed), `cargo check`, `npm.cmd run build`, and `npm.cmd run tauri dev` all completed successfully. The user also confirmed the overall startup experience and checks were satisfactory. This is a user-reported Windows development-machine verification; it is not a CI matrix or cross-platform runtime certification.
+
+
+## 20. Software Catalogue Metadata Foundation
+
+The catalogue is the declarative source of software identity and supported installation options. Schema version 1 remains backward-compatible with the original required fields: `id`, `name`, `publisher`, `summary`, and `category`. Optional metadata now includes description, semantic version, official HTTPS website, license identifier, supported platforms, supported architectures, package-manager mappings, and package dependencies with semantic-version requirements and optionality.
+
+Supported platform values currently include Windows and Linux. Supported architectures currently include x86_64 and aarch64. Package-manager mappings are declarative identifiers only; the catalogue parser does not execute commands or scripts. The initial allowlist includes WinGet, APT, DNF, Pacman, Zypper, Flatpak, Snap, and Homebrew. Package IDs are data passed to future adapters, never shell fragments.
+
+Validation rejects malformed or duplicate package IDs, missing required display metadata, oversized text fields, invalid semantic versions and dependency requirements, non-HTTPS websites, unsupported platform/architecture/package-manager values, duplicate declarations, self-dependencies, and invalid package-manager IDs. Duplicate package IDs across plugin catalogues continue to be excluded rather than arbitrarily selecting one provider. Entries and their nested mappings are sorted deterministically.
+
+The example Git package demonstrates the extended metadata. This work establishes a validated metadata foundation only: package dependency graph resolution, installed-software detection, source authenticity/signature verification, catalogue search/filter UI, and installation execution are separate future work. No package is installed by this change.
+
+Verification status: catalogue unit tests were added, but the new Rust code has not yet been compiled or executed locally. The user must run the prescribed Rust and frontend verification before this stage is marked verified.
+
+
+## 21. Package Dependency Resolver — first planning milestone
+
+The package resolver consumes the validated, duplicate-filtered catalogue and a user-selected set of package IDs. It expands required dependencies transitively, checks semantic-version requirements and target platform/architecture compatibility, and creates a deterministic dependency-first plan. It does not execute package managers, inspect installed packages, elevate privileges, or modify the system.
+
+Optional dependencies are deliberately not auto-selected. They are surfaced as warnings so a future UI can let the user opt in. Missing required dependencies, unavailable dependency versions, incompatible target constraints, and dependency cycles block affected packages. A blocked dependency also blocks packages that require it. The resolver returns per-package status/reasons, selected IDs, target information, warnings, and an install order containing only packages whose required dependency closure is valid.
+
+The Tauri command accepts an explicit target platform and architecture so planning can be tested independently of the current host and can later support cross-target previews. The caller must not treat a generated plan as permission to execute it; the future installation workflow must still show the complete plan and obtain explicit user approval.
+
+Verification: unit tests are added for transitive expansion, deterministic ordering, optional dependency handling, missing and incompatible dependencies, version mismatches, unsupported targets, cycles, and invalid selections. Local compilation, tests, and interactive integration remain pending.
+
+
+### 21.1 Catalogue Interface Integration
+
+The Software Catalogue destination now reads the active, enabled-plugin catalogue through the Rust plugin discovery service. Users can select catalogue entries and choose a planning target (Windows/Linux and x86_64/aarch64). The interface calls the package resolver and presents the dependency-first order, per-package ready/blocked state, reasons, and optional-dependency warnings. Refreshing the catalogue clears any stale plan. This screen is a preview only: it does not download or install packages and does not imply that a compatible package-manager adapter is available or installed.
+
+
+## 22. Read-Only Package Manager Detection
+
+Bifrost now has a dedicated package-manager detection module and Tauri command. Detection is intentionally conservative and non-invasive: it searches the current process PATH for known executable files and reports availability without launching package managers, running version commands, refreshing repositories, checking package indexes, or modifying the host.
+
+The initial platform candidate sets are aligned with the catalogue allowlist: Windows checks WinGet and Homebrew; Linux checks APT, DNF, Pacman, Zypper, Flatpak, Snap, and Homebrew. Unsupported platforms return an empty candidate list with the platform identified as unsupported. The report includes target platform and architecture, each manager's availability, and explicit limitations. Presence on PATH is not proof that the manager is fully configured or usable.
+
+The Dashboard displays the detected managers and allows a manual recheck. This data is informational only and does not yet select or execute installation adapters. Adapter selection, package-manager version checks, repository state, privileges, and actual install operations remain future work.
+
+Three unit tests cover PATH lookup, conservative reporting, and allowlist boundaries. Local Rust compilation/tests and frontend build/runtime verification are pending.
+
+
+## 22.1 System Analysis presentation refinement
+
+System Analysis findings are presented in a dedicated collapsible details region within the Dashboard System Status panel. The collapsed state keeps the at-a-glance inventory concise; expanding it reveals each finding with a clear severity label, explanation, recommendation, evidence, and confidence. Discovery limitations are grouped separately from findings so informational scope notes are not visually confused with actionable warnings. This is a presentation-only refinement and does not change analysis rules, severity, readiness, or system behavior.
+
+
+## 22.2 Dashboard status hierarchy
+
+The Dashboard now separates concise system readiness from detailed diagnostic evidence. The System Analysis summary exposes counts for critical findings, warnings, and informational findings plus the baseline readiness state. Individual findings and discovery limitations remain available in an expandable details region. Package-manager discovery is presented as a separate full-width Dashboard panel rather than being buried at the bottom of the system inventory card. The panel reports the detected count, target platform/architecture, executable name, availability, and expandable detection limitations. Detection remains read-only and does not imply package-manager health or repository readiness.
+
+Verification status: frontend build and interactive Windows runtime validation are pending after this UI update.
+
+## 22.3 Rust formatting in CI
+
+The Bifrost CI workflow runs `cargo fmt --all` in its isolated checkout before Rust tests and compilation. This ensures formatting differences do not prevent the test and build stages from running, but it does not write formatted files back to the development branch and is not a source-formatting gate. The developer's local working tree must still be formatted with `cargo fmt` before changes are considered clean. CI test/build results remain authoritative for the exact commit tested.
+
+
+The Dashboard responsive layout now switches its system-status and quick-access panels to a single-column layout at compact desktop widths. Inventory labels, diagnostic notes, and quick-access controls use larger minimum text sizing at those widths to avoid the compressed two-column presentation observed during manual review.
+
+## 22.4 Searchable software catalogue browser
+
+The Software Catalogue view now supports case-insensitive search across package name, identifier, publisher, summary, and description; category filtering; visible-result selection; and clearing the current selection. The interface displays the number of matching packages and the total catalogue size. The dependency-plan preview includes evaluated, ready, blocked, and warning counts. Changing selection or target platform/architecture invalidates the previous plan so the displayed plan cannot be mistaken for a preview of newer inputs. This remains a planning-only feature: it does not download, install, update, or modify software.
+
+Verification status: frontend production build and interactive runtime checks are pending for this change.
+
+
+## 22.5 Tauri Content Security Policy
+
+The Tauri application now defines separate production and development Content Security Policies instead of leaving CSP disabled. Both policies default to same-origin resources, allow only the Tauri IPC endpoints required by the frontend, constrain image/font/style sources, and disallow objects and external form actions. The development policy additionally allows the local Vite HTTP and WebSocket endpoint for hot-module reload. No remote script or CDN source is permitted. The policy must be exercised in both development and packaged builds; runtime compatibility is not considered verified until local Windows testing confirms the UI and Tauri IPC continue to work.
+
+
+## 22.6 Installation source visibility in dependency plans
+
+Each resolved package-plan item now includes the validated installation-source mappings declared by its catalogue entry. The preview displays package-manager identifiers and package IDs, or explicitly states when no mapping is declared. This makes source metadata reviewable before an execution adapter is introduced. A mapping is declarative catalogue data only: it is not proof that the manager is installed, that a repository is configured, or that the package is installable. No process is launched and no installation is performed by this change.
+
+
+## 22.7 Package-plan source contract and CI efficiency
+
+The package-plan response now exposes installation-method summaries as a public Rust data type and includes a regression test confirming that validated source mappings are returned in deterministic order. The frontend package-plan type mirrors the new response field and renders the mappings in each plan item. CI triggers on pushes to main and on pull-request changes, avoiding duplicate full verification runs for every feature-branch push while a pull request is already validating that branch. Windows/Linux verification for the final pull-request head remains pending.
+
+
+## 22.8 Dashboard JSX build regression correction
+
+The Windows/Linux CI run exposed a missing closing JSX fragment in the Dashboard System Status panel. The frontend build therefore failed with TypeScript JSX parse errors even though Linux Rust tests and compilation had passed. The Dashboard fragment boundary has been corrected by explicitly closing the inventory fragment before the System Status section ends. This is a structural JSX correction only; it does not change Dashboard behavior or system discovery. The corrected frontend build and the complete cross-platform CI run are pending re-execution.
+
+
+## 22.9 Package-manager detection platform correction
+
+Windows executable discovery now parses PATHEXT as a semicolon-delimited list of filename extensions, rather than incorrectly treating it as a PATH-style list of directories. Extensions are trimmed, normalized to lowercase, and accept values with or without a leading dot; empty entries are ignored and a conservative default list is used when PATHEXT is absent or empty. A Windows-specific regression test covers mixed whitespace, empty entries, and extension normalization. The Windows candidate list is limited to WinGet; Homebrew remains a supported catalogue manager for Linux but is not advertised as a native Windows package manager. This remains read-only executable-presence detection, not a manager health check. CI verification is pending.
+
+
+## 22.10 Safe installation preview foundation
+
+A first non-executing installation-preview command is now registered in the Rust backend. It resolves the selected catalogue packages and required dependencies, preserves dependency-first ordering, checks the current host's detected package-manager executables, and produces per-package preview steps containing a fixed executable plus a separate argument vector. It does not invoke a shell, spawn a package-manager process, download files, request elevation, or modify the system. Preview generation is restricted to the current host platform and architecture to prevent presenting cross-platform package-manager commands as locally executable. Packages with no available declared manager or an unsupported adapter are explicitly blocked; Flatpak is intentionally blocked until a trusted-remote/source policy exists. The response sets executionEnabled=false and lists limitations. Actual execution, explicit approval UX, privilege handling, cancellation, process supervision, logs, verification, and rollback policy remain unimplemented. This is a preview foundation, not an installer release. Automated CI and local runtime verification are pending.
+
+
+## 22.11 Installation Manager preview UI
+
+The Installation Manager navigation now opens a live UI connected to the Rust `preview_installation` command. It loads the enabled plugin catalogue, allows package selection, requests a current-host installation preview, and displays dependency-first order, generated argument-safe command previews, per-package readiness/block reasons, and safety limitations. The UI explicitly reports whether execution is enabled; the current backend always returns false. This page does not offer an install/execute action. Target fields are sent to the backend, which rejects targets that do not match the detected host. Frontend typecheck/build and Windows runtime interaction remain pending CI/user verification.
+
+
+## 22.12 Installation preview diagnostics and host targeting
+
+The Installation Manager now obtains its initial platform and architecture from the read-only package-manager host report rather than assuming Windows x86_64. The preview response now preserves resolver warnings and per-package reasons. Packages blocked by the resolver are represented as explicit blocked steps instead of silently disappearing from the step list. The UI displays resolver warnings and package-specific block reasons alongside manager availability and adapter status. This remains a non-executing preview; no installation process is started. Cross-platform CI and local runtime verification are pending.
+
+
+The Installation Manager host target controls are read-only and populated from host detection. Preview generation is disabled in the UI when the detected platform or architecture is outside the currently supported Windows/Linux and x86_64/aarch64 set; catalogue browsing remains available.
+
+
+## 22.13 Persistent installation job lifecycle foundation
+
+A new Rust installation-job model records a validated preview as a local job in the application's data directory. Each record stores a unique ID, timestamps, host target, selected package IDs, exact serialized preview snapshot (including package versions, manager, executable, and argument preview), stable plan fingerprint, lifecycle status, retry attempt number, and bounded event history. The JSON store uses schema version 1, retains at most 100 jobs, limits each preview snapshot to 64 KiB and each job event list to 200 entries, and serializes in-process store access. Damaged or unsupported store data is reported without silently replacing it.
+
+The lifecycle model defines Draft, AwaitingApproval, Approved, Running, Succeeded, Failed, Cancelled, and Blocked states with explicit legal transitions. Approval requires the exact stored plan digest; failed jobs must return to AwaitingApproval before a later attempt can run; terminal states cannot be reopened. The digest is a stable non-cryptographic FNV-1a fingerprint for stale-plan detection, not a security signature. The current UI exposes only preview saving and history viewing; it does not expose approval, execution, or transition controls. Saving a preview re-generates the host preview on the backend, persists its exact JSON snapshot, and marks jobs with blocked packages as Blocked. No process is spawned and no software is installed. SQLite migration, process supervision, live progress, cancellation, log streaming, verification, rollback, and real execution remain future work. Cross-platform CI and local runtime verification are pending.
+
+
+Before a preview is saved as a job, the backend regenerates it for the current host and compares the complete serialized preview with the exact preview submitted by the UI. A changed package-manager availability, catalogue result, or command plan rejects the save and requires the user to review a fresh preview. Failure to load history does not prevent catalogue browsing or host detection.
+
+
+### 22.14 Installation job-store integrity hardening
+
+The persistent job store now validates records both when creating and when loading them. A saved snapshot must deserialize as the current `InstallationPreview` schema, match the job's target platform and architecture, and keep `executionEnabled=false`. The stored digest is recomputed from the exact snapshot and canonical sorted package selection; a mismatch is treated as tampering or corruption and the store is rejected without overwrite. The last event status must match the current job status, job IDs must be unique, package IDs must be unique and canonical, and record/event/snapshot limits are enforced. The store file's metadata size is checked against a 16 MiB ceiling before reading it into memory. Preview snapshots over 64 KiB are rejected before parsing. Added focused unit tests for invalid preview targets/safety flags, snapshot tampering, retention bounds, legal transitions, approval digest checks, retry gating, terminal states, and corrupt-store preservation. CI remains pending; these tests have been authored but not yet executed in this environment.
+
+
+The history-list command returns a compact summary DTO and omits the potentially large serialized preview snapshot. Full snapshots remain stored locally and are used internally for integrity checks; the UI receives only the metadata and bounded event timeline needed to render history.
+
+
+Windows CI caught a platform-specific compile error in PATH extension formatting: the parsed PATHEXT entries are String values, not OsStr, so the implementation now uses their string slice when constructing candidate executable paths. The failing Windows test job was not successful; the fix is committed and awaits a fresh Windows/Linux CI run. Linux and frontend results from the interrupted run are not treated as verified.
+
+
+## CI verification — Rust success and frontend syntax correction
+
+- On commit `354d00402eceec206caa1f047182c90d7908b890`, Windows Rust tests passed (60 passed, 0 failed), Windows `cargo check` passed, Linux Rust tests passed (61 passed, 0 failed), and Linux `cargo check` passed.
+- Both frontend builds failed at TypeScript parsing with `src/App.tsx(246,7): TS1005 '}' expected`.
+- Root cause: the Dashboard System Status conditional JSX expression was missing its closing brace after the fallback fragment. Corrected in commit `cfc1aa9d712bf2afdc78bad0bfc0e2a61570a857`.
+- A fresh pull-request CI run must verify the correction on Windows and Linux; frontend build is not yet claimed successful.
+- PR remains draft and must not be merged until both platform jobs pass and Windows runtime UI is manually rechecked.
+
+
+## CI verification — TypeScript catalogue and installer fixes
+
+- On commit `232ecd15cdcbf0db7c5636bd6a4129c619ab72ba`, Linux Rust tests passed, Linux `cargo check` passed, and `npm ci` completed with zero reported vulnerabilities. The Linux frontend build exposed three TypeScript issues: stale host-status JSX referenced identifiers that do not exist in the Catalogue component, and installer status formatting used `String.replaceAll` while the project targets ES2020.
+- Removed the unrelated stale host-status fragment from Catalogue and replaced `replaceAll` with ES2020-compatible regular-expression replacement in the installer UI.
+- Windows job was still running when the Linux failure was inspected; no Windows result is inferred from that run.
+- The frontend correction is committed in `94e1765a3c2ebc77ceeff14fbdd019683dfd766c`. Fresh CI must verify both operating systems before the frontend is considered validated.
+
+
+### 22.15 Cross-platform CI verification — successful
+
+- GitHub Actions run `50912091706` completed with overall conclusion `success` on commit `311285f2f4059f4a29d8b5aa0ebe182a3546ac66`.
+- Both `ubuntu-latest` and `windows-latest` jobs completed successfully.
+- On both platforms, the workflow completed Rust formatting, Rust tests, `cargo check`, frontend dependency installation (`npm ci`), and frontend production build.
+- This confirms CI compilation/tests/build for this exact commit on the two hosted runner environments. It does not replace manual Windows application runtime verification, Linux runtime testing on real distributions, or broader hardware coverage.
+- Pull request #1 remains draft and unmerged; do not merge until the remaining runtime and code-review gates are satisfied.
+
+
+### 22.16 Package-manager executable path resolution
+
+Package-manager discovery now retains the canonicalized filesystem path of each executable found through PATH instead of returning only the bare command name. Unavailable managers retain their display command name but remain marked unavailable. Discovery remains read-only and does not execute the manager. A resolved path is not a trust verdict: any future process runner must revalidate the executable immediately before launch and apply an explicit trust/publisher policy. A regression test verifies that successful discovery returns an absolute canonical path. CI validation for this change is pending.
+
+
+### 22.15 Installation job-store persistence hardening
+- Replaced the shared fixed temporary filename with a uniquely created sibling temporary file using exclusive creation, preventing stale-file truncation and cross-process temp-name collisions.
+- Write the complete serialized store and sync the temporary file before attempting the same-directory rename; clean up the temporary file after write/rename failures.
+- The existing destination is never deleted before the replacement is ready. The replacement relies on the platform's same-volume rename semantics; Windows and Linux CI must verify repeated replacement behavior.
+- Added a regression test that persists twice to an existing store, reloads both jobs, and checks for leftover temporary files.
+- Commit: `a810e125628597cbce526d2bbdceeba3767930f6`. CI validation is pending; this is not yet a claim of runtime durability under power loss or multi-process application use.
+
+
+### 22.16 Installation history ordering and retry semantics
+- The Installation Manager now returns saved plans newest-first, with a deterministic job-ID tie-breaker when timestamps match.
+- The history UI labels the persisted `attempt` field as a retry count. A newly saved draft correctly shows zero retries; the counter advances only when a failed job is returned to the approval queue.
+- These are presentation and ordering corrections only; they do not enable approval or process execution.
+- Commits: backend `6b61cb5d029dcd630510b81106ce90b0c115a71b`; frontend `0712939357766f211671cbdfb28373e648fb0d20`. CI validation pending.
+
+
+### 22.17 Plugin-state persistence hardening
+- Applied the same safe replacement pattern to the plugin enable/disable state file: unique sibling temporary file created exclusively, full write and file sync before same-directory rename, and temporary cleanup on failure.
+- The existing plugin-state file is never deleted before the replacement is ready. Corrupt state continues to be reported without overwrite.
+- Added a repeated-update regression test that writes two disabled plugin IDs, reloads both, and checks for temporary-file leftovers.
+- Commit: `11e269851951a6e1cf05a0985bddda822deac9f8`. Windows/Linux CI is pending; runtime durability remains unverified.
+
+
+### 22.18 Plugin state write concurrency and identifier validation
+- Serialized plugin enable/disable read-modify-write operations with an in-process mutex so simultaneous UI commands cannot silently overwrite one another's updates.
+- Validate plugin IDs at the state-command boundary using the same dot-separated lowercase ASCII identifier rules as plugin manifest discovery, preventing arbitrary path-like or malformed IDs from entering the disabled set.
+- Added tests for invalid IDs and 12 concurrent updates preserving every distinct disabled plugin ID.
+- Commit: `c8753e877d5c86f25215bb4351dace46d062978a`. CI validation pending.
+- The lock coordinates writers within one process only. Cross-process coordination is not claimed; application single-instance enforcement remains a separate future decision.
+
+
+### 22.19 Plugin state input bounds and persisted-data validation
+- Plugin state reads are now bounded to 1 MiB using a limited reader; oversized state files are rejected before JSON parsing can consume unbounded input.
+- Every persisted disabled-plugin ID is revalidated against the manifest identifier policy. Invalid existing state is reported and left untouched rather than silently normalized or overwritten.
+- Added regression tests for oversized state files and malformed IDs in existing state data.
+- Commit: `1dfdeb442b47d8f2dd1fd4b84b5582a6d2cfa4c1`. CI validation pending.
+
+
+### 22.20 Cross-platform CI verification — Run #108
+- GitHub Actions Run #108 completed successfully on commit `bf891bac91b1e99dfedd11eab679618d8f242a59`.
+- Both `ubuntu-latest` and `windows-latest` completed the workflow successfully: Rust formatting command, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build`.
+- This verifies compilation, Rust tests, and frontend production build on the CI runner images for that exact commit. It does not replace an interactive Windows runtime test on the target device or real Linux distribution testing.
+- Workflow currently runs `cargo fmt --all` in the CI checkout (formatting step), not `cargo fmt --check`; therefore this run is not claimed as a formatting-diff gate.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914609077
+
+
+### 22.21 Process Supervisor — security design gate (design only; no runner)
+**Status: approved architectural constraints; implementation intentionally not started.** The current installer remains preview/history-only and `executionEnabled=false`.
+
+#### Trust and plan integrity
+- The frontend never supplies an executable path or argument vector as authority to run. The backend loads the saved job, regenerates the plan from the currently enabled catalogue and current host, and compares the complete normalized plan with the saved snapshot immediately before approval and again immediately before process creation.
+- FNV plan fingerprints remain stale-plan consistency hints only. They are not authentication, tamper-proofing, or authorization. A future runner must rely on backend-owned state and revalidation, not on a client-provided digest alone.
+- Catalogue publisher text and HTTPS website metadata are descriptive claims, not verified signatures. A future execution policy must establish trusted catalogue provenance and package-source identity before enabling an install method. Package IDs alone do not prove publisher or source.
+- Package-manager executable discovery is not a trust verdict. Before execution, the backend must re-resolve and canonicalize the executable, reject unexpected file types or unsafe path changes, and apply platform-specific binary trust checks. If publisher/file identity cannot be verified to the configured policy, fail closed. No PATH lookup or earlier preview result is sufficient authorization.
+
+#### Process boundary
+- Launch only a fixed, reviewed package-manager adapter with `std::process::Command` (or an equivalent direct process API), an absolute validated executable path, and a separately stored argument vector. Never invoke a shell, command interpreter, script engine, or concatenate a command string.
+- Construct a minimal documented environment allowlist needed by each manager; do not inherit arbitrary plugin-controlled environment variables. Use a controlled working directory and never execute plugin-provided binaries or scripts.
+- Serialize package-manager activity initially: one active installation job at a time. Reject duplicate starts and enforce a bounded per-step and whole-job timeout.
+- Initial release performs no automatic elevation and no privileged helper launch. If the operation requires administrator/root privileges, mark it blocked with instructions rather than prompting through an implicit elevation path. Any later elevation mechanism requires a separate threat model and explicit consent.
+- Cancellation must terminate the complete process tree (Windows Job Object; Unix process group/session), wait for termination, and record whether the package manager may have made partial changes. Killing only the immediate child is insufficient.
+
+#### Approval, observability, and recovery
+- Require a clear user confirmation that summarizes exact packages, versions, package manager/source, executable identity, privileges, and material side effects. Approval is bound to the exact backend-regenerated plan and expires whenever catalogue, host, executable identity, or plan changes.
+- Capture stdout/stderr with strict byte limits, bounded event history, safe UI rendering, and secret redaction. Do not persist unbounded output or expose environment secrets. Record exit status and timestamps, but never treat exit code zero as proof of installation.
+- Verify each result with a manager-specific read-only inventory/query. If verification is unavailable or ambiguous, report `verification_unknown`, not success.
+- Do not promise rollback. Cancellation, timeout, or process failure may leave partial package-manager changes; record an explicit uncertain/partial state. Retry requires a fresh plan, fresh validation, and new user approval.
+- Keep execution disabled until threat-model review, trusted catalogue/source policy, executable identity verification, process-tree cancellation, bounded logging, timeout handling, verification adapters, and adversarial tests are all implemented and reviewed.
+
+#### Explicit non-goals for the first runner
+- No arbitrary plugin scripts, remote script downloads, shell commands, silent elevation, automatic rollback, parallel installs, or implicit repository/source changes.
+- Flatpak remains blocked until an explicit trusted remote/source selection and verification policy exists.
+
+This section records design constraints only. It does not claim that any process supervisor or package installation capability exists.
+
+### 22.22 CI verification — Run #109
+- GitHub Actions Run #109 completed successfully on exact commit `602f700d5aca0e440f5ba48c482011b52dc73da2`.
+- Ubuntu and Windows jobs both passed Rust formatting invocation, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build`.
+- The workflow currently runs `cargo fmt --all` in the CI checkout; it does not enforce a strict `cargo fmt --check` gate.
+- CI success verifies these checks on hosted runners for this commit only. It does not replace interactive Windows runtime validation or real Linux distribution testing.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50914988696
+
+
+### 22.23 Installation history bounded-read hardening
+- Installation job-store loading now opens the file once, checks metadata on that opened handle, and reads through a `MAX_STORE_FILE_BYTES + 1` limited reader.
+- The post-read byte-count check closes the allocation gap where a file could grow after the metadata pre-check. Oversized content is rejected before JSON parsing.
+- Added a regression test for a store larger than the 16 MiB limit.
+- Commit: `7c6348e35c8a59b4066d8ad8f050b9935f74c7fa`. Latest-head CI pending; no runtime claim.
+
+
+### 22.24 Windows package-manager discovery excludes command scripts
+- Windows package-manager discovery now searches only for `.exe` binaries and rejects `.cmd`/`.bat` script candidates. The current native Windows manager is WinGet, whose executable is `winget.exe`.
+- This avoids treating command-interpreter scripts found earlier on PATH as eligible native executables and reinforces the no-shell/no-script execution boundary for any future runner.
+- Added a Windows regression test proving `winget.cmd` and `winget.bat` are not discovered as the manager executable.
+- Commits: `6ac838d18cce2c2a14c38adde56a3bd73623cabc`, `72bcca6037f33e61adbcc0b717e44245beabcf45`. CI pending.
+
+
+### 22.25 Bounded plugin and catalogue input hardening
+- Plugin discovery reads each `plugin.json` through a bounded reader (256 KiB) and rejects oversized input before JSON parsing.
+- Plugin directory enumeration is capped at 256 entries. A manifest may declare at most 128 dependencies and one catalogue file; the existing allowlist still requires the exact supported catalogue path.
+- Catalogue files are read through a bounded reader (4 MiB), with a maximum of 2,000 package records per catalogue, 128 dependencies per package, and 32 install methods per package.
+- The bounded reader caps actual bytes read to limit + 1 rather than trusting a prior metadata size check.
+- Added regression tests for oversized manifests/catalogues and excessive dependency/package declarations.
+- Commits: `400f575ca1f893764da0e8057d2957888939871f`, `8d33e0b166263ca176b75b379859fcf863dadc40`. CI pending.
+
+
+### 22.26 CI regression and test-import correction
+- CI Run #118 on commit `6c9f503d50872c46618b31cd586c2a7c76078cb5` failed on both Ubuntu and Windows during `cargo test --locked`.
+- The compiler identified a test-only unresolved `env` module in the oversized-plugin-manifest test. Production compilation had not yet been reached because the test command stopped first.
+- Corrected the test to call `std::env::temp_dir()` explicitly in commit `09585634a274df88cea00373409cecc9a4faaf58`.
+- The correction is awaiting a fresh CI run. Do not treat Run #118 as passing or infer that the full suite is currently green.
+- Run #118: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916142847
+
+
+### 22.27 CI verification — Run #121
+- GitHub Actions Run #121 completed successfully for exact PR head `33eca06fd0be966b3c901f6107d109fe9e281051`.
+- Both `ubuntu-latest` and `windows-latest` jobs completed successfully.
+- On both runners, the Rust formatting invocation, `cargo test --locked`, `cargo check --locked`, `npm ci`, and `npm run build` completed successfully.
+- The formatting step is `cargo fmt --all` in the isolated CI checkout; it is not a strict source formatting gate equivalent to `cargo fmt --check`.
+- This result verifies CI for this exact commit only. It does not replace Windows interactive runtime testing or Linux runtime testing on a real distribution.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50916895857
+
+
+### 22.28 CI verification — Run #122
+- Run #122 completed successfully on both `windows-latest` and `ubuntu-latest` for documentation commit `d2f68cce5711699db5e16c9edf64018d42a625c3`.
+- Both jobs completed Rust tests, Rust compilation checks, npm dependency installation, and frontend production builds successfully; the CI formatting invocation also completed.
+- The workflow uses `cargo fmt --all` in the CI checkout and does not enforce a strict `cargo fmt --check` source gate.
+- This hosted result does not verify interactive Windows runtime behavior or Linux runtime on an installed distribution.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50917430852
+
+### 22.29 Plugin file path containment
+- Plugin manifest reads now canonicalize both the plugin root and the manifest path and reject a resolved manifest path outside that plugin root before reading.
+- Catalogue reads apply the same canonical containment check to the resolved `catalogue/packages.json` path. This rejects symlinked catalogue directories/files that resolve outside the plugin directory.
+- Added Unix regression tests for an external manifest symlink and an external catalogue-directory symlink.
+- This is a path-containment check for the current read operation, not a complete defense against a concurrent filesystem replacement race between canonicalization and opening. A future hardened plugin installation/activation model should use platform-specific no-follow/handle-based validation and immutable plugin directories.
+- Code commits: `215513f0ac6a7b8571f5af1b704782752daa8579`, `6ff97bce68e44a5474d216a2be97a13b8cca0d34`; regression tests: `a8488dad672dbd7ff12834036636025f64ace274`, `644c758f77340ed0ec81064c0dbca85ec7de2cdf`. CI for these new commits is pending.
+
+
+## Plugin filesystem symlink policy hardening
+- After CI Run #127 passed, manifest loading now rejects symbolic-link manifest files and non-regular files before canonical path containment checks.
+- Catalogue loading now rejects a symbolic-link catalogue directory, symbolic-link package file, and unexpected filesystem object types; canonical containment remains as a second boundary.
+- Added Unix regression tests for symlinks whose targets remain inside the plugin directory, closing the gap where containment alone permitted internal symlink targets.
+- This remains defense-in-depth, not a race-free no-follow open: filesystem replacement between metadata validation, canonicalization, and opening can still create a TOCTOU window. Immutable plugin directories and platform-specific handle-based validation remain future hardening.
+- CI Run #127 passed on Windows and Ubuntu for the previously committed path-containment baseline. This new stricter policy and its added tests require a new CI run.
+
+
+## CI Run #129 — test expectation correction
+- Run #129 passed on Windows but failed on Ubuntu in two pre-existing external-symlink regression assertions.
+- The stricter checks now reject symlinks earlier via `symlink_metadata`, so the correct error is the new symbolic-link policy message rather than the older canonical-path escape message. The security behavior is stricter; the tests were asserting the previous error wording.
+- Updated both regression tests to accept either the explicit symlink rejection or canonical escape message, preserving coverage of both validation paths. Fresh CI is required.
+
+
+## Empty plugin catalogue handling
+- Review identified that plugins are allowed to declare zero catalogue files, but the path-hardening code previously required a `catalogue/` directory even when the manifest declared none.
+- `read_plugin_catalogue` now returns an empty catalogue immediately for an empty declaration list, without requiring a directory that the plugin never declared.
+- Added a regression test confirming a plugin with no catalogue files loads an empty catalogue without a spurious filesystem error.
+- This is a compatibility correction; symlink rejection remains enforced whenever a catalogue path is declared. Fresh CI required.
+
+
+## 22.30 CI Run #131 — Current PR Head Verification
+
+- Commit under test: `5580abd2e6d4da4e4737c8144724403341b78a2b`.
+- GitHub Actions Run #131 completed successfully on both `windows-latest` and `ubuntu-latest`.
+- On both platforms, the workflow completed Rust tests, Rust compilation check, frontend dependency installation, and frontend production build successfully.
+- The workflow formats Rust sources in its isolated CI checkout with `cargo fmt --all`; this is not a strict `cargo fmt --check` gate.
+- Run: https://github.com/farmcr7/Bifrost-Yggdrasil/actions/runs/50919536414
+- This CI result verifies compilation/tests/build on hosted runners, not interactive desktop runtime behavior on the user's Windows device or on a real Linux distribution.
+- The PR remains Draft and unmerged pending final diff review and manual runtime validation.
+
+
+## 22.31 Structural HTTPS URL validation
+
+- Catalogue website metadata is parsed with the Rust `url` crate rather than accepted by a string-prefix check.
+- Validation requires the parsed `https` scheme, a host, no embedded username/password credentials, no whitespace in the original value, and a bounded original input length. Regression cases include leading and embedded whitespace.
+- Regression tests cover a valid HTTPS URL and reject missing-host/malformed URLs, non-HTTPS schemes, and credential-bearing URLs.
+- This validates URL structure only; it does not establish that a website is official, reachable, or trusted. Catalogue provenance and publisher authenticity remain separate future trust requirements.
+- The dependency was added to the application manifest and lockfile.
+
+
+## Installation job event-history validation
+
+- Persisted installation job histories now validate event messages, chronological timestamps, job-lifetime bounds, transition continuity, and legal state-machine edges when loading the store.
+- Retained histories after the bounded 200-event truncation may begin with a legal transition from a prior state; complete histories must begin at Draft.
+- Added a regression test that corrupts a persisted event chain with a disconnected/illegal transition and verifies that the store rejects it.
+- This is integrity validation, not cryptographic tamper resistance; the FNV digest remains a stale-snapshot check only.
+- Latest-head CI is required before this change is considered verified.
+
+
+### Installation job timestamp consistency
+
+- Persisted job validation now requires `updatedAtUnixMs` to be no earlier than creation and to equal the timestamp of the latest retained event.
+- This matches the write path, which updates the job timestamp whenever it appends an event, and prevents internally inconsistent histories from being accepted.
+- Added regression tests for mismatched latest-event timestamps and update times preceding creation.
+- Validation is structural integrity checking only; local JSON remains editable by the local account and the FNV digest is not a cryptographic integrity mechanism.
+
+
+### Monotonic installation event timestamps
+
+- Job transition events now use the greater of the current system timestamp and the previous retained event timestamp.
+- This prevents a local wall-clock adjustment backwards from causing a valid transition to make the persisted event history fail chronological validation.
+- Added a deterministic unit test for forward, equal/backward clock cases.
+- This is ordering protection, not a trusted time source.
+
+
+### Installation adapter fallback correction
+
+- Installation preview selection now skips an available package manager when its adapter is intentionally unsupported, and continues checking later declared methods.
+- If at least one later available method has a supported adapter, that method is previewed instead of incorrectly blocking the package.
+- If no supported adapter exists but an available unsupported manager does, the package remains blocked with the explicit adapter limitation.
+- Added a regression test covering an available Flatpak method followed by an available Pacman method.
+- Preview remains non-executing; this change does not add process spawning or installation capability.
+
+
+## Built-in starter catalogue and first-run preview experience
+
+- The application now seeds the repository-shipped, data-only example plugin into the user's application-data plugin directory when application catalogue commands first run.
+- The seed operation refuses a symlink/non-directory plugin root, creates the sample only when its plugin directory does not already exist, and never overwrites an existing user-owned plugin directory.
+- Generic plugin discovery remains side-effect free; seeding is called only by application-facing list, resolver, and installation-preview commands.
+- The starter catalogue currently contains one Git package definition. It exists to let a fresh checkout exercise catalogue browsing, dependency planning, package-manager detection, command preview, and local plan history without manual plugin installation.
+- The UI now explicitly identifies this as a preview-only build. No process is spawned, no download occurs, and no software is installed. execution_enabled remains false.
+- The preview now discloses that catalogue version metadata is descriptive and is not pinned in generated package-manager arguments.
+- Added regression coverage for first-run seeding, preserving existing plugin data, and refusing a symlinked plugin root.
+- This is a local data bootstrap only; it does not establish publisher authenticity or enable plugin code execution.
+
+
+## First-run desktop smoke-test readiness
+
+- The desktop window now opens with the product name “Bifrost — One System. Every Possibility.” and a 1280×820 default size, with minimum dimensions to keep the navigation and management panels usable.
+- A fresh app profile now receives the bundled Git starter catalogue automatically when catalogue/plugin commands are first used. Existing plugin directories are preserved and are not overwritten.
+- Manual smoke-test path on Windows: open Software Catalogue, select Git, build a dependency plan; then open Installation Manager, select Git, prepare the host-specific preview, inspect the detected manager and command, and save the preview to local history.
+- Expected current behavior: the catalogue and plan preview work, but the app does not download or install Git. The install runner is intentionally disabled pending the documented trust, approval, process-supervision, cancellation, and verification safeguards.
+- Local development launch: from app/bifrost run npm.cmd run tauri dev after pulling the latest feature branch. This requires the existing Rust/Node development toolchain and is not a distributable installer.
+
+- Starter manifest and catalogue files are created with exclusive create-new semantics and synced before use, so a pre-existing file or symlink is not overwritten.
+- The first-run bootstrap is invoked only by app-facing catalogue/plugin/preview commands; the generic discovery routine remains a pure reader.
+
+
+## UX direction — beginner-first experience (approved 2026-12-22)
+
+The current interface is a functional engineering prototype, not an acceptable final user experience. Feature completeness does not compensate for confusing navigation or technical language. The product must be understandable without a user needing to know package managers, architectures, dependency resolvers, manifests, or command-line syntax.
+
+### UX principles
+- Lead with user goals and familiar language; keep internal implementation terminology secondary.
+- Use progressive disclosure: ordinary users see the next useful decision, while technical metadata and host overrides remain available under clearly labelled advanced details.
+- Use one consistent selection model across Browse Software and My Setup. A user's chosen applications must remain selected when navigating between those sections.
+- Make the primary next action explicit and describe what will happen before it is activated.
+- Use clear empty, loading, error, success, and preview-only states. Never imply that a preview is an installation.
+- Keep package-manager commands, package IDs, architecture, dependency order, and resolver diagnostics out of the default browsing path; expose them as technical details.
+- Prefer task-oriented navigation labels such as Home, Everyday Apps, Browse Software, and My Setup over implementation-oriented labels.
+- Maintain keyboard accessibility, readable text, visible focus, adequate control sizes, and reduced-motion support.
+- Do not use decorative polish to conceal incomplete functionality. Capability limits must remain clear and plain-language.
+
+### Current implementation milestone
+- Navigation labels are more user-oriented.
+- Browse Software uses "Add to my setup" selection language and hides platform/architecture overrides behind an advanced disclosure.
+- Per-package install mappings and platform metadata are hidden under Technical details.
+- Selection state is shared between Browse Software and My Setup, so choices survive navigation.
+- The catalogue review step links directly to My Setup.
+- The preview-only boundary is stated in plain language.
+- This is an initial usability correction, not completion of the full UX redesign. Dashboard onboarding, category discovery, accessibility review, and user testing remain open.
+
+
+## Dashboard onboarding UX milestone
+
+- The Dashboard primary action now leads to the currently functional Browse Software flow instead of an unfinished environment page.
+- Added a plain-language three-step introduction: choose apps, review choices, save a setup plan. It explicitly states that installation is not enabled.
+- Renamed overview cards to familiar user goals and added descriptions that do not assume technical knowledge.
+- Grouped detailed hardware, storage, and analysis data under a technical-details disclosure while retaining a concise system overview.
+- This improves first-use guidance but does not claim the full product is ready for novice users; further usability and accessibility review remains required.
+
+
+## Software discovery UX — category and selection controls
+
+- Added visible category chips with live item counts instead of a technical dropdown.
+- Reworded search to a user-goal prompt ("What app are you looking for?").
+- Added a persistent selected-app summary with names and a clear action.
+- Reworded bulk selection and count controls in familiar language.
+- Replaced plugin-centric empty catalogue copy with transparent starter-catalogue guidance; do not imply a broad catalogue exists when only a small starter set is bundled.
+- Category filters remain data-driven from catalogue metadata; no synthetic packages or unsupported categories are fabricated.
+
+
+## CI Run #162 — frontend JSX correction
+- CI for head `9b37aa52a4273040f3b87e13e8049a357e1ee41b` exposed a TypeScript JSX parse error in the Dashboard system-status nested conditional. Rust tests and Rust compilation passed on both hosted platforms; frontend build failed on both at `App.tsx` lines 256–257.
+- The nested fragment wrappers in the system-status/analysis branch were replaced with named `div` wrappers to make the JSX structure explicit. This is a source correction only; it is not considered verified until a new current-head CI run passes.
+- PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
+
+
+## CI Run #163 — Dashboard technical-details JSX nesting fix
+- Current-head CI run #163 (50928092462) completed with failure on both Windows and Ubuntu.
+- Rust validation passed: Windows reported 81 tests and Ubuntu reported 87 tests; both cargo check --locked steps succeeded. Frontend compilation failed on both platforms at App.tsx lines 201, 224, 257–258, and 273.
+- Root cause: the Dashboard technical-details details closing tag appeared after its containing system-status conditional had already closed. The closing tag has now been moved before the system-status container closes, preserving the intended nesting.
+- This source correction is not considered verified until a new CI run against the corrected code head passes.
+- PR remains Draft and unmerged. Windows desktop walkthrough and Linux runtime testing remain outstanding.
+
+
+## Built-in starter catalogue recovery behavior
+
+- The first-run bundled example plugin is seeded into the user data directory without replacing an existing plugin directory.
+- If the existing `example` directory contains the exact bundled manifest, startup may safely repair a missing catalogue directory or missing `packages.json` using exclusive-create semantics.
+- Existing catalogue files are never overwritten, including user-edited data. A directory with a different manifest, or an existing directory without a manifest, is treated as user-owned and is not adopted or modified.
+- Symlinked or non-directory plugin/catalogue paths are rejected.
+- This specifically closes the interrupted-first-run case where the plugin directory could be created but the catalogue file was not, causing the starter Git entry to remain absent on later launches.
+
+
+## Catalogue source recovery and host-aware defaults
+
+- Software Catalogue initializes its target platform and architecture from read-only package-manager host detection instead of assuming Windows x86_64.
+- When no catalogue entries are available, the empty state distinguishes disabled sources, source-reading diagnostics, enabled sources with no entries, and a missing starter source.
+- The empty state offers a direct route to Plugins when a source may need attention.
+- Catalogue refresh loads the plugin catalogue and host target together; failure to detect the host does not prevent browsing.
+
+
+## Starter software catalogue expansion
+
+- Expanded the bundled, data-only starter catalogue from Git-only to 15 concrete entries across four user-facing collections:
+  - Everyday: Firefox, Chrome, 7-Zip, VLC.
+  - Developer: Git, GitHub Desktop, GitHub CLI, Visual Studio Code, Python, Node.js.
+  - Gaming: Steam, OBS Studio, Discord.
+  - Advanced: Microsoft PowerToys, Notepad++.
+- GitHub Desktop and GitHub CLI are separate applications with distinct workflows. Git remains the version-control engine; GitHub Desktop is a graphical client, and GitHub CLI is the terminal client.
+- GitHub Desktop is currently declared Windows-only. Its upstream project states that Linux is not officially supported; community forks/installers are not silently treated as official support.
+- Package identifiers and WinGet mappings are declarative metadata. The WinGet community manifest repository is the source of package identity, while the actual configured source and repository availability still need runtime verification.
+- Linux package names are distribution-repository mappings, not proof that a package exists in every enabled repository. Some distributions require optional repositories to be enabled. Current package-manager detection checks executable presence only and does not inspect repositories, package candidates, signatures, or readiness.
+- Platform/architecture metadata is intentionally conservative for entries whose native architecture support has not been confirmed.
+- The bundled starter catalogue is version-migrated only when the installed catalogue exactly matches the previous untouched one-entry starter file. Customized catalogue contents are preserved.
+- The four collection pages now load live catalogue entries and share selection state with Browse Software and My Setup. Backup and Settings remain planned/preview-only.
+- No install execution, downloading, elevation, or system mutation was introduced.
+
+
+## 16. Catalogue metadata provenance and review freshness
+
+- Catalogue package definitions may include the paired fields `metadataSource` and `metadataReviewedAt`.
+- `metadataSource` is an HTTPS publisher reference used by the metadata reviewer; `metadataReviewedAt` is a real calendar date in ISO `YYYY-MM-DD` form.
+- The fields are optional for backwards compatibility, but must either both be present or both be absent. Invalid URLs, malformed dates, and impossible calendar dates reject the package definition.
+- The UI exposes the review date and a clearly labelled publisher reference inside the progressive-disclosure technical details, not as a claim that the package manager repository is currently available.
+- A publisher reference does not prove a package-manager identifier, repository state, signature, or installability. Those require separate source-specific verification before execution is enabled.
+- The bundled starter catalogue records its current review date as 2026-12-22 and uses each publisher's official website as the reference. This is a review checkpoint, not a guarantee of current upstream state.
+
+
+## 17. Package mapping verification status
+
+- Each package-manager mapping may declare `verificationStatus`: `unverified`, `upstream-confirmed`, or `repository-confirmed`.
+- Missing status is interpreted as `unverified` for backwards compatibility. Unknown status values reject the catalogue entry.
+- `upstream-confirmed` means the package identifier was checked against an authoritative upstream package definition or publisher source. `repository-confirmed` means availability was additionally checked against the relevant distribution/repository context. These states must never be assigned from package-name similarity alone.
+- The current starter mappings are explicitly `unverified`; previous metadata review dates refer to general publisher metadata and do not imply package ID verification.
+- The UI discloses mapping confidence. Unverified mappings must not be represented as install-ready or trusted. Before installation execution is enabled, a separate policy must decide whether to block, warn, or require confirmation for each status.
+
+
+## 18. Development and first-release validation policy
+
+- During active feature development, do not run automated tests, builds, formatting checks, or CI workflows after individual changes, batches, or milestones.
+- Keep development focused on implementation, code review, security reasoning, source-level inspection, and mandatory documentation updates.
+- Do not trigger or request CI as a routine development step. Existing historical CI results remain historical evidence for their exact commit only and must not be presented as validation of later changes.
+- Defer the comprehensive test/build/CI campaign until the first-release readiness phase, immediately before the first public release candidate.
+- At that phase, run the full supported validation matrix, resolve release-blocking findings, and record exact commit SHAs, environments, results, and remaining limitations in HANDOFF.md.
+- A narrowly scoped diagnostic check may be proposed only when an exceptional, concrete technical risk threatens data integrity, security, or the ability to continue implementation. Do not use this exception for routine confidence checks.
+- Source review and static reasoning during development are not tests and must never be reported as test results.
+
+
+### WinGet mapping evidence review — 2026-12-22
+
+- A source-level spot review found exact package identifiers in the Microsoft community WinGet manifest repository for 7zip.7zip, OBSProject.OBSStudio, Discord.Discord, and GitHub.cli.
+- Evidence pages: https://github.com/microsoft/winget-pkgs/tree/master/manifests/7/7zip/7zip ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OBSProject/OBSStudio ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/Discord/Discord ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/GitHub/cli
+- This confirms that those identifiers appear in the community WinGet source at review time. It does not establish publisher ownership, package authenticity, current availability on a user's machine, or successful installation.
+- No current verification status was upgraded: the existing upstream-confirmed label is reserved for an authoritative upstream package definition or publisher source, while repository-confirmed refers to a relevant distribution/repository context. A distinct status for package-manager-catalogue presence should be designed before representing this narrower evidence in the UI.
+- All other WinGet mappings and all APT/DNF/Pacman mappings remain unverified pending exact-source and distribution-context review.
+
+
+## 19. Package-manager catalogue listing evidence
+
+- Added the distinct mapping status `catalogue-listed` for evidence that an exact package identifier appears in a package-manager catalogue or manifest repository, without implying publisher-side confirmation or availability in the user's configured repositories.
+- This status is intentionally weaker than `upstream-confirmed` and `repository-confirmed`. It must not be interpreted as install readiness, authenticity, successful installation, or local availability.
+- Four WinGet mappings are labelled `catalogue-listed` based on exact manifest paths in the Microsoft community WinGet repository: `7zip.7zip`, `OBSProject.OBSStudio`, `Discord.Discord`, and `GitHub.cli`. Their source evidence is recorded in the preceding review entry.
+- All other starter mappings remain `unverified`. No APT, DNF, or Pacman mapping is upgraded by this change.
+
+
+## 20. Read-only installed software inventory
+
+- Added a separate asynchronous `list_installed_software` command so the installed-software inventory is not conflated with the system summary count.
+- Windows reads uninstall registry entries from machine/user and 64-bit/32-bit registry locations. It deliberately avoids `Win32_Product`, which can trigger Windows Installer consistency checks. System components and entries labelled as updates/hotfixes are filtered.
+- Linux queries the first available local package database in this order: dpkg, RPM, Pacman. It does not refresh repositories or invoke install/update operations.
+- Responses are bounded to 2 MiB and 5,000 entries; fields are length/control-character checked. The response includes source, completeness, and explicit coverage limitations.
+- Inventory records are evidence of package/registry registration only, not proof that an application is executable, current, publisher-authentic, or safe. Portable/manual installs may be missing. Do not match software by display name alone; exact manager-specific identifiers and conservative confidence rules are required before suppressing installation recommendations.
+- This is backend inventory groundwork only. Catalogue reconciliation and user-facing installed-state badges remain future work.
+- No automated tests, formatting, builds, or CI were run; first-release validation remains the agreed gate.
+
+
+## 21. Installed software inventory presentation
+
+- Added an Installed Apps destination to the main navigation and connected it to the asynchronous list_installed_software Tauri command.
+- The view displays source, inventory count, completeness, name, optional version/publisher, and source-specific identifier; it supports refresh and local search.
+- Loading, error, empty, filtered-empty, and incomplete-inventory states are presented explicitly. The UI explains that the scan is read-only and documents source coverage limitations.
+- Entries are labelled “In inventory”, not “Installed and verified”. No automatic matching against catalogue entries or installed-state suppression is performed. Display-name similarity and Windows uninstall product GUIDs are not treated as package-manager IDs.
+- The screen provides a direct route back to Browse Software. It does not expose uninstall/update actions.
+- No tests, builds, formatting checks, or CI were run, consistent with the first-release validation policy.
+
+
+## 22. Conservative installed-software catalogue association
+
+- The Installed Apps screen now also reads the enabled plugin catalogue and associates inventory rows only when the package database source identifies the manager unambiguously and the package identifier exactly equals a catalogue install-method identifier.
+- Currently eligible source-to-manager mappings are dpkg database → APT and Pacman local database → Pacman. Matching is exact and case-sensitive; no fuzzy name, publisher, or version matching is used.
+- Windows uninstall-registry product GUIDs are not interpreted as WinGet package IDs. RPM inventory is not auto-associated because the RPM database alone does not distinguish DNF from Zypper.
+- Exact associations are labelled “Exact package match” and display the catalogue entry and manager. Other rows remain “In inventory”; absence of a match is not evidence that the software is absent from the catalogue.
+- Search also includes exact-match catalogue names. Inventory retrieval and catalogue lookup fail independently: if catalogue loading fails, the inventory remains visible with a comparison-unavailable notice. The association is informational only and does not change installation selection, hide catalogue entries, or initiate updates/uninstalls.
+- No tests, builds, formatting checks, or CI were run under the first-release validation policy.
+
+
+## 23. Installed version context — update-awareness groundwork
+
+- Exact package-identity matches now display the installed version beside the catalogue-declared package version, where either value exists.
+- The catalogue metadata review date and publisher reference are displayed with the version context when available.
+- Catalogue version is descriptive metadata; its provenance/review timestamp does not establish that it is the newest upstream or repository release. The UI therefore calls it “Catalogue reference” and explicitly states that no update status has been determined.
+- No version ordering, “update available” badge, update command, remote release polling, or package-manager repository refresh is performed.
+- Inventory and catalogue remain read-only. This milestone is a transparent version-context foundation, not a software update checker.
+- No tests, builds, formatting checks, or CI were run under the first-release validation policy.
+
+
+## 24. Persistent setup selection and local backup/restore
+
+- The selected software catalogue IDs are now persisted in the application data directory and restored when Bifrost starts.
+- Selection persistence uses a bounded JSON file, strict canonical ID validation, duplicate rejection, and atomic sibling-temp replacement.
+- Backup snapshots are stored locally under the Bifrost application data directory. Each snapshot contains schema version, unique backup ID, creation timestamp, and selected software catalogue IDs.
+- The backup store is bounded to 20 retained snapshots; each file is limited to 1 MiB and each selection to 1,000 unique IDs. Backup discovery rejects symlink/non-regular files and skips malformed or unsupported snapshots.
+- Restore validates the snapshot identity, schema, bounds, and every package ID before replacing the saved selection. The UI asks for confirmation and clearly states that restore replaces only Bifrost's software selection.
+- These backups do not include installed applications, personal files, operating-system settings, credentials, plugin files, or installation history. They do not execute package managers or modify the host.
+- This is the first operational Backup & Restore milestone, not a full-system backup utility.
+- No tests, builds, formatting checks, or CI were run during development, per the first-release validation policy.
+
+
+### Backup/restore safety follow-up
+
+- Loading a missing workspace selection file yields an empty first-run selection. An existing malformed, oversized, symlink, or non-regular file is reported rather than silently replaced.
+- Automatic selection persistence is serialized in the UI so rapid selection changes are written in order.
+- If the saved selection cannot be read, automatic writes remain paused to preserve the original file for recovery.
+- Restore first loads the current catalogue and excludes backup IDs that are no longer available; it never silently resurrects unavailable package definitions.
+- Focused Rust tests have been authored for selection persistence, invalid/duplicate IDs, backup round-trip, and path traversal rejection. They have not been executed.
+
+
+## 24. Persistent appearance and motion preferences
+
+- Settings is now a functional page for Dark/Light appearance and a Reduce motion preference.
+- Preferences are stored in the application data directory as `preferences.json`, independently from selected software and backup snapshots.
+- The preference document has schema version 1, rejects unknown fields, unsupported schema versions and unknown theme values, and uses the existing bounded read and atomic-write safeguards.
+- Missing preferences use the safe defaults: Dark theme and motion enabled.
+- If an existing preferences file cannot be read or validated, the UI keeps controls read-only and does not overwrite the unreadable file automatically.
+- Theme selection applies to the Bifrost interface only, including dashboard diagnostics, catalogue, installer, backup and settings surfaces. Preference UI reports loading, saving, saved, failed and unavailable states. Reduce motion suppresses decorative CSS animation and transition effects; it does not alter operating-system accessibility settings or operational behavior.
+- English remains the only currently supported UI language. Arabic/RTL is explicitly identified as planned and is not exposed as a misleading selectable option.
+- Preference persistence tests were authored but not executed, in accordance with the development validation policy.
+
+
+## 25. Installed version reference comparison
+
+- When an installed inventory item has an exact package identity match and both installed and catalogue reference versions are present, the UI compares their trimmed text values for exact equality.
+- Results are deliberately worded as "Text matches catalogue reference" or "Text differs from catalogue reference". Missing values are shown as comparison unavailable.
+- This is not semantic version ordering, does not determine which version is newer, and does not indicate that an update is available or that software is current.
+- The existing warning remains visible: Bifrost has not checked the latest upstream release or repository version.
+- This comparison does not change installed software, catalogue metadata, package plans, or installation jobs.
+
+
+## 26. Installed Apps comparison clarity
+
+- Exact textual version comparisons are explicitly differentiated from semantic version ordering and update detection.
+- The Settings page distinguishes preference loading from a failed/unavailable preference store. It no longer describes the initial loading state as a read-only failure.
+- If a preference save fails, the page displays a warning that the visible choice may not persist after restart and permits another change/save attempt.
+
+
+## 27. Catalogue-backed environment quick-start profiles
+
+- Developer Environment includes optional "Core developer toolkit" and "GitHub workflow" selection profiles.
+- Gaming Environment includes optional "PC gaming essentials" and "Gaming creator toolkit" selection profiles.
+- Profiles reference only existing concrete catalogue IDs from the bundled catalogue. No profile invents package definitions or adds placeholders.
+- Profile application merges available IDs into the existing selection without duplicates and preserves all other selected software.
+- UI reports how many profile entries are present in the enabled catalogue and how many are already selected. Missing entries are omitted; a profile with no available entries cannot be applied.
+- Applying a profile only changes the saved software selection. It does not resolve, download, approve or install packages. The normal resolver and installation preview remain the next review step.
+
+
+## 28. Package mapping verification in installation previews
+
+- Installation preview steps now carry the selected package mapping's `verificationStatus` from catalogue metadata.
+- The Installer displays one of four explicit confidence labels: repository confirmed, upstream confirmed, listed in package catalogue, or not independently verified.
+- This status describes evidence for the package identifier mapping only. It is not a security/trust verdict, source authenticity guarantee, package availability check, or permission to execute.
+- Steps without a selected manager/mapping do not display a mapping-confidence badge.
+- Legacy serialized preview steps without this field deserialize as `unverified`, preventing older snapshots from receiving an optimistic status.
+- No execution behavior is enabled or changed; previews remain non-executing.
+- Compatibility and serialization tests were added but not executed during development.
+
+
+## 29. Catalogue metadata review-age awareness
+
+- Installed Apps computes a conservative age label from the catalogue metadata review date using UTC calendar days.
+- Review age labels: recently reviewed (0–180 days), aging (181–365 days), stale (over 365 days), or unknown (missing, malformed, invalid-calendar, or future date).
+- The label describes only the age of the catalogue metadata review. It does not establish that an installed version is current, that a package is available, or that a source is safe/authentic.
+- Exact installed-version text comparison remains unchanged and is not promoted to semantic version or update detection.
+- The UI explains the distinction next to the review-age label.
+
+
+## 30. Installed-software catalogue filters
+
+- Installed Apps provides three filters: all inventory entries, exact catalogue identity matches, and entries without an exact catalogue match.
+- Counts are based on the same conservative identity rule already defined: exact package ID plus an unambiguous supported manager/database source only.
+- Search text is applied together with the selected filter; sorting remains alphabetical.
+- If catalogue loading fails, catalogue-dependent filters are disabled and the view returns to All. The UI does not mislabel every installed app as unmatched when comparison data is unavailable.
+- Filtering is read-only and does not change installed software or setup selections.
+
+
+## 31. Installed-software package mapping evidence
+
+- Exact installed-software catalogue associations now carry the matched install method's `verificationStatus` into the Installed Apps view.
+- The UI labels the evidence level as Repository confirmed, Upstream confirmed, Listed in package catalogue, or Not independently verified. Missing legacy values default to `unverified`.
+- Evidence describes the degree of support for the package-ID mapping only. It is not a package authenticity verdict, publisher trust decision, repository availability check, latest-version check, or permission to execute an installation.
+- The evidence label is shown only when the existing exact identity association succeeds. No fuzzy matching or additional association rules are introduced.
+- Dark and light themes have distinct readable treatments for each evidence level.
+- This is display-only. Installed inventory remains read-only; no install, update, or uninstall action is added.
+- Validation remains deferred to the first-release gate; no tests, builds, formatting checks, or CI are run during development.
+
+## UX redesign (supersedes earlier navigation and dashboard layout)
+
+### Audit findings
+- Eleven navigation entries, several overlapping (Essential, Developer, Gaming, Advanced, Catalogue).
+- Home competed for attention: two hero areas, repeated calls to action, decoration, diagnostics.
+- “My Setup” listed the whole catalogue again instead of the user's choices.
+- Developer wording (dependency resolution, command preview, target architecture) sits in core flows.
+- Real installation is absent; screens must keep saying so plainly.
+
+### Direction
+- Journey: choose apps → check my list → save it.
+- Navigation: Home, Get apps, My list, On this computer, Saved lists; More: App sources, Settings.
+- One primary action per screen; technical detail behind disclosure; no decorative headers.
+
+### Remaining
+1. Merge goal collections into Get apps as filters.
+2. Rewrite My list and preview results in plain language.
+3. Loading, empty and error states per page, with a retry action.
+4. Keyboard and contrast review in both themes.
+
+### Decisions and batch 2
+- Approved: project name stays Bifrost Yggdrasil; technology stays Rust, Tauri 2, React and TypeScript.
+- Approved order: finish the UI, then real installation on Windows (WinGet) with confirmation, progress and errors, then Linux, then restore after reinstall. Installation is not implemented yet.
+- Implemented (not built or tested): goal collections are category filters inside Get apps; My list shows check results in plain language with technical details collapsed.
+
+### Approved sidebar (supersedes the navigation list above)
+Sidebar: Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Installed Apps (more may be added later). My list, Saved lists, App sources and Settings sit in the top bar. Home opens from the logo.
+
+### Approved: My list removed; direct install
+The My list page is removed. Users choose apps in any section and press Install, confirm, and see per-app results. Windows uses WinGet (one install at a time, catalogue package IDs only). Linux installation is not implemented. Not built or tested.
+
+### Update, remove and installed status (Windows)
+Cards mark catalogue apps that WinGet reports as installed (from `winget export`). Installed Apps offers Update and Remove (with confirmation) for those apps. Not built or tested.
+
+### App tiles and wider catalogue
+Sections show apps as icon tiles (brand icons from the simple-icons package, initials when none). Added Windows entries for apps in the early project proposal; WinGet IDs were checked against microsoft/winget-pkgs on 2026-12-22. Drivers are not included.

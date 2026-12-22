@@ -1,117 +1,633 @@
-import { useCallback, useEffect, useState } from "react";
+import { appIcons } from "./appIcons";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-type PluginSummary = {
-  id: string;
-  name: string;
-  version: string;
-  description: string;
-  status: "compatible" | "incompatible";
-  catalogueFileCount: number;
-  enabled: boolean;
+type UserPreferences = { schemaVersion: 1; theme: "dark" | "light"; reduceMotion: boolean };
+type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installed" | "installer" | "backup" | "plugins" | "settings";
+type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
+type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string; verificationStatus?: "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed" }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
+type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
+type StorageInfo = { name: string; totalBytes: number; freeBytes: number };
+type SystemInfo = {
+  operatingSystem: string; osVersion: string; architecture: string; computerName: string;
+  cpuName: string; logicalProcessors: number; totalMemoryBytes: number; gpus: string[];
+  storage: StorageInfo[]; installedApplicationsCount: number | null; discoveryNotes: string[];
 };
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "Unavailable";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let value = bytes; let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
 
-type CatalogueEntry = {
-  id: string;
-  name: string;
-  publisher: string;
-  summary: string;
-  category: string;
-  pluginId: string;
-};
+const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
+  { id: "essential", label: "Essential Apps", icon: "🧰", group: "Menu" },
+  { id: "developer", label: "Developer Environment", icon: "💻", group: "Menu" },
+  { id: "gaming", label: "Gaming Environment", icon: "🎮", group: "Menu" },
+  { id: "advanced", label: "Advanced Tools", icon: "⚙️", group: "Menu" },
+  { id: "installed", label: "Installed Apps", icon: "📦", group: "Menu" },
+];
 
-type PluginList = {
-  plugins: PluginSummary[];
-  catalogue: CatalogueEntry[];
-  errors: string[];
-};
+
+type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
+type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
+type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
+type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[]; installMethods: { manager: string; packageId: string }[] }[]; warnings: string[]; errors: string[] };
+type PackageManagerReport = { platform: string; architecture: string; managers: { id: string; name: string; available: boolean; executable: string; note: string }[]; limitations: string[] };
+type InstalledSoftwareItem = { name: string; version: string | null; publisher: string | null; source: string; packageId: string | null };
+type InstalledSoftwareInventory = { items: InstalledSoftwareItem[]; source: string; complete: boolean; notes: string[] };
+type CatalogueIdentityMatch = { id: string; name: string; manager: string; packageId: string; catalogueVersion?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null; verificationStatus: "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed" };
+
+function metadataReviewAge(reviewedAt?: string | null): { label: string; tone: string } {
+  if (!reviewedAt || !/^\d{4}-\d{2}-\d{2}$/.test(reviewedAt)) return { label: "Review date unavailable", tone: "unknown" };
+  const [year, month, day] = reviewedAt.split("-").map(Number);
+  const reviewed = new Date(Date.UTC(year, month - 1, day));
+  if (reviewed.getUTCFullYear() !== year || reviewed.getUTCMonth() !== month - 1 || reviewed.getUTCDate() !== day) return { label: "Review date invalid", tone: "unknown" };
+  const today = new Date();
+  const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const ageDays = Math.floor((todayUtc - reviewed.getTime()) / 86_400_000);
+  if (ageDays < 0) return { label: "Review date is in the future", tone: "unknown" };
+  if (ageDays <= 180) return { label: "Metadata recently reviewed", tone: "recent" };
+  if (ageDays <= 365) return { label: "Metadata review is aging", tone: "aging" };
+  return { label: "Metadata review is stale", tone: "stale" };
+}
+let cachedSystemSnapshot: SystemSnapshot | null = null;
+let cachedSystemScanError: string | null = null;
+let systemScanInFlight: Promise<SystemSnapshot> | null = null;
+
+async function loadSystemSnapshot(): Promise<SystemSnapshot> {
+  if (systemScanInFlight) return systemScanInFlight;
+  systemScanInFlight = (async () => {
+    const inventory = await invoke<SystemInfo>("discover_system");
+    let analysis: SystemAnalysis | null = null;
+    let analysisError = "";
+    try { analysis = await invoke<SystemAnalysis>("analyze_system", { info: inventory }); }
+    catch (reason) { analysisError = String(reason); }
+    const snapshot = { inventory, analysis, analysisError };
+    cachedSystemSnapshot = snapshot;
+    cachedSystemScanError = null;
+    return snapshot;
+  })();
+  try { return await systemScanInFlight; }
+  finally { systemScanInFlight = null; }
+}
+
+
+const sectionCategory: Partial<Record<SectionId, string>> = { essential: "Everyday", developer: "Developer", gaming: "Gaming", advanced: "Advanced", catalogue: "all" };
+const topLinks: { id: SectionId; label: string }[] = [
+  { id: "backup", label: "Saved lists" }, { id: "plugins", label: "App sources" }, { id: "settings", label: "Settings" },
+];
 
 function App() {
-  const [list, setList] = useState<PluginList | null>(null);
-  const [error, setError] = useState("");
+  const [active, setActive] = useState<SectionId>("essential");
+  const [pluginList, setPluginList] = useState<PluginList | null>(null);
+  const [pluginError, setPluginError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setList(await invoke<PluginList>("list_plugins"));
-    } catch (reason) {
-      setError(String(reason));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const toggle = async (plugin: PluginSummary) => {
-    setLoading(true);
-    try {
-      await invoke("set_plugin_enabled", { id: plugin.id, enabled: !plugin.enabled });
-      await refresh();
-    } catch (reason) {
-      setError(String(reason));
-      setLoading(false);
-    }
-  };
+  const [notice, setNotice] = useState("");
+  const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
+  const [selectionReady, setSelectionReady] = useState(false);
+  const [preferences, setPreferences] = useState<UserPreferences>({ schemaVersion: 1, theme: "dark", reduceMotion: false });
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const [preferencesStatus, setPreferencesStatus] = useState<"loading" | "saved" | "saving" | "error" | "unavailable">("loading");
+  const preferencesSaveQueue = useRef(Promise.resolve());
+  const selectionSaveQueue = useRef(Promise.resolve());
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    invoke<UserPreferences>("load_user_preferences")
+      .then((value) => {
+        if (!active) return;
+        setPreferences(value);
+        setPreferencesReady(true);
+        setPreferencesStatus("saved");
+      })
+      .catch((reason) => {
+        if (active) setPreferencesStatus("unavailable");
+        if (active) setNotice("Preferences could not be loaded. Saving is paused to protect the existing settings file: " + String(reason));
+      });
+    return () => { active = false; };
+  }, []);
 
-  return (
-    <main className="workspace">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow">Bifrost Yggdrasil</p>
-          <h1>Plugins</h1>
-          <p>View local catalogue plugin manifests.</p>
-        </div>
-        <button onClick={() => void refresh()} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh"}
-        </button>
-      </header>
-      <section aria-label="Plugin list" aria-live="polite">
-        {error && <p role="alert">Could not list plugins: {error}</p>}
-        {!error && list?.plugins.length === 0 && (
-          <p className="empty">No plugin manifests found.</p>
-        )}
-        {list?.plugins.map((plugin, index) => (
-          <article className="plugin" key={`${plugin.id}-${index}`}>
-            <div className="plugin-heading">
-              <h2>{plugin.name}</h2>
-              <span>{plugin.status}</span>
-            </div>
-            <p>{plugin.description}</p>
-            <small>{plugin.id} · {plugin.version} · {plugin.catalogueFileCount} catalogue files</small>
-            <button onClick={() => void toggle(plugin)} disabled={loading}>
-              {plugin.enabled ? "Disable" : "Enable"}
-            </button>
-          </article>
-        ))}
-        {!!list?.errors.length && (
-          <div role="alert">
-            <h2>Plugin and catalogue errors</h2>
-            <ul>{list.errors.map((message, index) => <li key={index}>{message}</li>)}</ul>
-          </div>
-        )}
-      </section>
-      <section className="catalogue" aria-label="Plugin catalogue" aria-live="polite">
-        <h2>Plugin catalogue</h2>
-        {list?.catalogue.length === 0 && <p className="empty">No catalogue entries found.</p>}
-        {list?.catalogue.map((entry) => (
-          <article className="plugin" key={entry.id}>
-            <div className="plugin-heading">
-              <h3>{entry.name}</h3>
-              <span>{entry.category}</span>
-            </div>
-            <p>{entry.summary}</p>
-            <small>{entry.publisher} · {entry.id} · {entry.pluginId}</small>
-          </article>
-        ))}
-      </section>
+  const updatePreferences = useCallback((next: UserPreferences) => {
+    if (!preferencesReady) return;
+    setPreferences(next);
+    setPreferencesStatus("saving");
+    preferencesSaveQueue.current = preferencesSaveQueue.current
+      .catch(() => undefined)
+      .then(async () => { await invoke("save_user_preferences", { preferences: next }); setPreferencesStatus("saved"); })
+      .catch((reason) => { setPreferencesStatus("error"); setNotice("Your preference change could not be saved: " + String(reason)); });
+  }, [preferencesReady]);
+
+  useEffect(() => {
+    let active = true;
+    invoke<string[]>("load_selected_packages")
+      .then((ids) => {
+        if (!active) return;
+        setSelectedPackageIds(ids);
+        setSelectionReady(true);
+      })
+      .catch((reason) => {
+        if (active) setNotice("Saved setup could not be loaded. Automatic saving is paused to protect the existing file: " + String(reason));
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectionReady) return;
+    selectionSaveQueue.current = selectionSaveQueue.current
+      .catch(() => undefined)
+      .then(async () => { await invoke("save_selected_packages", { selectedIds: selectedPackageIds }); })
+      .catch((reason) => setNotice("Your latest setup selection could not be saved: " + String(reason)));
+  }, [selectedPackageIds, selectionReady]);
+
+  const refreshPlugins = useCallback(async () => {
+    setLoading(true); setPluginError("");
+    try { setPluginList(await invoke<PluginList>("list_plugins")); }
+    catch (reason) { setPluginError(String(reason)); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { if (active === "plugins") void refreshPlugins(); }, [active, refreshPlugins]);
+
+  const togglePlugin = async (plugin: PluginSummary) => {
+    setLoading(true); setPluginError("");
+    try { await invoke("set_plugin_enabled", { id: plugin.id, enabled: !plugin.enabled }); await refreshPlugins(); }
+    catch (reason) { setPluginError(String(reason)); setLoading(false); }
+  };
+
+  const title = useMemo(() => nav.find((item) => item.id === active)?.label ?? topLinks.find((item) => item.id === active)?.label ?? (active === "dashboard" ? "Home" : "All apps"), [active]);
+  const groups = [...new Set(nav.map((item) => item.group))];
+
+  return <div className="app-shell" data-theme={preferences.theme} data-reduced-motion={preferences.reduceMotion ? "true" : "false"}>
+    <aside className="sidebar">
+      <button className="brand" onClick={() => setActive("dashboard")} aria-label="Bifrost dashboard">
+        <span className="brand-mark">B<span>✦</span></span><span className="brand-copy"><strong>BIFROST</strong><small>YGGDRASIL</small></span>
+      </button>
+            <nav className="main-nav" aria-label="Main navigation">
+        {groups.map((group) => <div className="nav-group" key={group}>
+          <div className="nav-group-title">{group}</div>
+          {nav.filter((item) => item.group === group).map((item) => <button key={item.id} className={active === item.id ? "nav-item active" : "nav-item"} onClick={() => { setActive(item.id); setNotice(""); }}>
+            <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.id === "installer" && selectedPackageIds.length > 0 && <span className="nav-count">{selectedPackageIds.length}</span>}
+          </button>)}
+        </div>)}
+      </nav>
+      <div className="sidebar-bottom"><div className="hugin-mark">H</div><div><strong>Hugin</strong><small>One System. Every Possibility.</small></div><span className="version-tag">0.1.0</span></div>
+    </aside>
+
+    <main className="main-area">
+      <header className="topbar"><strong>{title}</strong><nav className="top-links" aria-label="Your list and settings">{topLinks.map((link) => <button key={link.id} type="button" className={active === link.id ? "active" : ""} onClick={() => { setActive(link.id); setNotice(""); }}>{link.label}</button>)}</nav></header>
+      <div className="page-content">
+        {active === "dashboard" ? <Dashboard onStart={(value) => setActive(value === "Developer" ? "developer" : value === "Gaming" ? "gaming" : "essential")} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : sectionCategory[active] ? <Catalogue key={active} category={sectionCategory[active] ?? "all"} selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
+        <InstallBar selected={selectedPackageIds} setSelected={setSelectedPackageIds} />
+        {notice && <div className="notice" role="status">{notice}</div>}
+      </div>
     </main>
-  );
+  </div>;
+}
+
+function Dashboard({ onStart, onNavigate, count }: { onStart: (value: string) => void; onNavigate: (id: SectionId) => void; count: number }) {
+  const [system, setSystem] = useState<SystemInfo | null>(cachedSystemSnapshot?.inventory ?? null);
+  const [analysis, setAnalysis] = useState<SystemAnalysis | null>(cachedSystemSnapshot?.analysis ?? null);
+  const [analysisError, setAnalysisError] = useState(cachedSystemSnapshot?.analysisError ?? "");
+  const [systemError, setSystemError] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [scanSlow, setScanSlow] = useState(false);
+  const [managerReport, setManagerReport] = useState<PackageManagerReport | null>(null);
+  const [managerError, setManagerError] = useState("");
+  const [managerLoading, setManagerLoading] = useState(false);
+  const detectManagers = useCallback(async () => {
+    setManagerLoading(true); setManagerError("");
+    try { setManagerReport(await invoke<PackageManagerReport>("detect_package_managers")); }
+    catch (reason) { setManagerError(String(reason)); }
+    finally { setManagerLoading(false); }
+  }, []);
+  useEffect(() => { void detectManagers(); }, [detectManagers]);
+  const scanSystem = useCallback(async (force = false) => {
+    if (systemScanInFlight) {
+      setScanning(true);
+      try {
+        const snapshot = await systemScanInFlight;
+        setSystem(snapshot.inventory); setAnalysis(snapshot.analysis); setAnalysisError(snapshot.analysisError);
+      } catch (reason) { setSystemError(String(reason)); }
+      finally { setScanning(false); }
+      return;
+    }
+    if (!force && cachedSystemScanError) {
+      setSystemError(cachedSystemScanError);
+      return;
+    }
+    if (!force && cachedSystemSnapshot) {
+      setSystem(cachedSystemSnapshot.inventory); setAnalysis(cachedSystemSnapshot.analysis); setAnalysisError(cachedSystemSnapshot.analysisError);
+      return;
+    }
+    setScanning(true); setScanSlow(false); setSystemError("");
+    const slowTimer = window.setTimeout(() => setScanSlow(true), 8000);
+    try {
+      const snapshot = await loadSystemSnapshot();
+      setSystem(snapshot.inventory); setAnalysis(snapshot.analysis); setAnalysisError(snapshot.analysisError); setSystemError("");
+    } catch (reason) { const message = String(reason); cachedSystemScanError = message; setSystemError(message); setAnalysis(null); setAnalysisError(""); }
+    finally { window.clearTimeout(slowTimer); setScanSlow(false); setScanning(false); }
+  }, []);
+  useEffect(() => { void scanSystem(); }, [scanSystem]);
+  return <div className="dashboard-page">
+    <section className="home-start">
+      <h1>Set up your computer, one clear step at a time</h1>
+      <p>Pick the apps you want, then press Install. Nothing changes until you confirm.</p>
+      <button className="primary-button" onClick={() => onNavigate("essential")}>{count ? `Continue (${count} chosen)` : "Choose apps"}</button>
+    </section>
+    <h2 className="home-heading">Or start from what you do</h2>
+    <div className="home-goals">
+      <button onClick={() => onStart("Everyday")}><strong>Everyday use</strong><small>Common apps for any computer</small></button>
+      <button onClick={() => onStart("Developer")}><strong>Coding</strong><small>Tools for building software</small></button>
+      <button onClick={() => onStart("Gaming")}><strong>Gaming</strong><small>Game stores and helpers</small></button>
+    </div>
+    <details className="home-computer"><summary>About this computer</summary>
+    <div className="dashboard-bottom">
+      <section className="status-panel"><div className="panel-title"><div><span className="eyebrow">SYSTEM STATUS</span><h3>At a glance</h3></div><button className="status-badge" onClick={() => void scanSystem(true)} disabled={scanning}><i /> {scanning ? "Scanning…" : "↻ Refresh scan"}</button></div>
+        {systemError ? <div className="status-placeholder"><span className="status-symbol">!</span><div><strong>System discovery could not complete</strong><p>{systemError}</p></div></div> : !system ? <div className="status-placeholder"><span className="status-symbol">⌁</span><div><strong>{scanning ? (scanSlow ? "System scan is taking longer than expected…" : "Discovering your system…") : "Waiting for system information"}</strong><p>{scanning && scanSlow ? "The system query is still running. You can continue using Bifrost; this panel will update when it finishes." : "Bifrost is performing a read-only inventory. No settings or installed applications are being changed."}</p></div></div> : <div className="system-status-content">
+          <div className="status-placeholder"><span className="status-symbol">✓</span><div><strong>{system.operatingSystem} · {system.osVersion}</strong><p>{system.computerName} · {system.architecture} · {system.logicalProcessors || "—"} logical processors</p></div></div>
+          <details className="system-technical-details"><summary>Technical details · hardware, storage and analysis</summary><div className="status-meta"><span>Processor</span><b>{system.cpuName || "Unavailable"}</b></div>
+          <div className="status-meta"><span>Installed memory</span><b>{formatBytes(system.totalMemoryBytes)}</b></div>
+          <div className="status-meta"><span>Graphics</span><b>{system.gpus.length ? system.gpus.join(", ") : "Not detected"}</b></div>
+          <div className="status-meta"><span>Installed applications</span><b>{system.installedApplicationsCount === null ? "Not available on this platform" : system.installedApplicationsCount.toLocaleString()}</b></div>
+          {system.storage.slice(0, 3).map((drive) => <div className="status-meta" key={drive.name}><span>Storage · {drive.name}</span><b>{formatBytes(drive.freeBytes)} free / {formatBytes(drive.totalBytes)}</b></div>)}
+          {system.discoveryNotes.map((note) => <p className="system-note" key={note}>{note}</p>)}
+          <div className="status-meta"><span>System analysis</span><b>{analysis ? (analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear") : "Unavailable"}</b></div>
+          {analysisError && <p className="system-note">Analysis error: {analysisError}</p>}
+          {analysis && <div className="analysis-content">
+            <div className="analysis-summary" aria-label="System analysis summary">
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "critical").length}</strong><span>Critical</span></div>
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "warning").length}</strong><span>Warnings</span></div>
+              <div><strong>{analysis.findings.filter((finding) => finding.severity === "info").length}</strong><span>Information</span></div>
+              <span className={analysis.readiness === "review_required" ? "analysis-state review" : "analysis-state clear"}>{analysis.readiness === "review_required" ? "Review recommended" : "Baseline clear"}</span>
+            </div>
+            <details className="analysis-details">
+            <summary>View analysis details · {analysis.findings.length} finding{analysis.findings.length === 1 ? "" : "s"}</summary>
+            <div className="analysis-findings">
+              {analysis.findings.length === 0 && <p className="system-note">No baseline findings were reported.</p>}
+              {analysis.findings.map((finding) => <article className="analysis-finding" key={finding.id}>
+                <div className="analysis-finding-heading"><strong>{finding.title}</strong><span className={`analysis-severity ${finding.severity.toLowerCase()}`}>{finding.severity}</span></div>
+                <p>{finding.message}</p>
+                <p><b>Recommendation:</b> {finding.recommendation}</p>
+                <small>Evidence: {finding.evidence} · Confidence: {finding.confidence}</small>
+              </article>)}
+            </div>
+            {analysis.discoveryLimitations.length > 0 && <div className="analysis-limitations">
+              <strong>Scope and limitations</strong>
+              {analysis.discoveryLimitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}
+            </div>}
+          </details>
+          </div>}
+         </details>
+         </div>}
+      </section>
+      <section className="quick-panel"><span className="eyebrow">QUICK ACCESS</span><h3>Keep moving.</h3><p>Jump straight into the tools that help you manage your setup.</p><button onClick={() => onNavigate("catalogue")}><span>▦</span> Browse software catalogue <b>→</b></button><button onClick={() => onNavigate("essential")}><span>⇩</span> Installation manager <b>→</b></button><button onClick={() => onNavigate("backup")}><span>◫</span> Backup & restore <b>→</b></button></section>
+    </div>
+    <section className="manager-panel manager-panel-standalone">
+      <div className="manager-panel-heading">
+        <div><span className="eyebrow">PACKAGE SOURCES</span><h3>Package managers</h3><p>Read-only detection of supported package manager executables on this device.</p></div>
+        <button className="text-button" onClick={() => void detectManagers()} disabled={managerLoading}>{managerLoading ? "Checking…" : "↻ Check again"}</button>
+      </div>
+      {managerError ? <div className="manager-feedback error" role="status"><strong>Detection could not complete</strong><p>{managerError}</p></div> : managerLoading && !managerReport ? <div className="manager-feedback"><span className="manager-pulse" /> Checking executable availability…</div> : managerReport ? <>
+        <div className="manager-overview"><span>{managerReport.managers.filter((manager) => manager.available).length} of {managerReport.managers.length} detected</span><span>{managerReport.platform} · {managerReport.architecture}</span></div>
+        {managerReport.managers.length === 0 ? <div className="manager-feedback">Package-manager detection is not implemented for this platform yet.</div> : <div className="manager-list">{managerReport.managers.map((manager) => <article className={manager.available ? "manager-row is-available" : "manager-row"} key={manager.id}><span className={manager.available ? "manager-indicator available" : "manager-indicator"} /><div><strong>{manager.name}</strong><small>{manager.executable} · {manager.note}</small></div><span className="manager-status">{manager.available ? "Available" : "Not found"}</span></article>)}</div>}
+        <details className="manager-limitations"><summary>Detection limitations</summary>{managerReport.limitations.map((limitation) => <p className="system-note" key={limitation}>{limitation}</p>)}</details>
+      </> : <div className="manager-feedback">Package manager availability has not been checked yet.</div>}
+    </section>
+    <div className="dashboard-note"><span>✧</span><p><strong>A clear promise:</strong> Bifrost will always show you what it plans to change before anything is installed. You're in control.</p></div>
+    </details>
+  </div>;
+}
+
+
+const readySets = [
+  { category: "Developer", title: "Core developer toolkit", ids: ["developer.git.git", "developer.editor.vscode", "developer.runtime.python", "developer.runtime.nodejs"] },
+  { category: "Developer", title: "GitHub workflow", ids: ["developer.git.git", "developer.editor.vscode", "developer.github.cli"] },
+  { category: "Gaming", title: "PC gaming essentials", ids: ["gaming.platform.steam", "gaming.chat.discord"] },
+  { category: "Gaming", title: "Gaming creator toolkit", ids: ["gaming.platform.steam", "gaming.capture.obs", "gaming.chat.discord"] },
+];
+
+function Catalogue({ category, selected, setSelected }: { category: string; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; }) {
+  const [list, setList] = useState<PluginList | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const entries = list?.catalogue ?? [];
+  const installed = useInstalledIds();
+  const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
+  const selectedEntries = useMemo(() => entries.filter((entry) => selected.includes(entry.id)), [entries, selected]);
+  const filteredEntries = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return entries.filter((entry) => {
+      const matchesCategory = category === "all" || entry.category === category;
+      const searchable = [entry.name, entry.id, entry.publisher, entry.summary, entry.description ?? ""].join(" ").toLocaleLowerCase();
+      return matchesCategory && (!query || searchable.includes(query));
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }, [entries, search, category]);
+
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const result = await invoke<PluginList>("list_plugins");
+      setList(result);
+      setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
+    } catch (reason) { setError(String(reason)); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const toggle = (id: string) => {
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].sort());
+  };
+  const selectVisible = () => {
+    setSelected((current) => [...new Set([...current, ...filteredEntries.map((entry) => entry.id)])].sort());
+  };
+  const clearSelection = () => { setSelected([]); };
+
+
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Choose your apps</h1><p>Choose the apps you want on this computer. Nothing is installed until you confirm.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
+    
+    
+    <div className="catalogue-browser-tools">
+      <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What app are you looking for?" aria-label="Search software catalogue" /></label>
+            <div className="catalogue-selection-tools"><span>{filteredEntries.length} {filteredEntries.length === 1 ? "app" : "apps"} shown</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select all {filteredEntries.length}</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear choices</button></div>
+    </div>
+    {readySets.filter((set) => set.category === category).map((set) => {
+      const ids = set.ids.filter((id) => entries.some((entry) => entry.id === id));
+      return ids.length > 0 && <button key={set.title} type="button" className="secondary-button ready-set" onClick={() => setSelected((current) => [...new Set([...current, ...ids])].sort())}>Add “{set.title}” ({ids.length} apps)</button>;
+    })}
+    {selectedEntries.length > 0 && <section className="selected-apps-strip" aria-label="Your selected apps"><div><strong>Your setup ({selectedEntries.length})</strong><span>{selectedEntries.map((entry) => entry.name).join(" · ")}</span></div><button type="button" onClick={clearSelection}>Clear</button></section>}
+    {error && <div className="error-box" role="alert">{error}</div>}
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p></div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name.</p><button className="secondary-button" onClick={() => setSearch("")}>Clear search</button></div> : <div className="icon-grid">{filteredEntries.map((entry) => {
+      const icon = appIcons[entry.id];
+      const chosen = selected.includes(entry.id);
+      const done = isInstalled(entry, installed.ids);
+      return <button type="button" key={entry.id} className={chosen ? "app-tile chosen" : "app-tile"} aria-pressed={chosen} title={entry.name + " — " + entry.summary} onClick={() => toggle(entry.id)}>
+        <span className="app-icon">{icon ? <svg viewBox="0 0 24 24" aria-hidden="true" fill={"#" + icon.hex}><path d={icon.path} /></svg> : entry.name.slice(0, 2)}</span>
+        <span className="app-name">{entry.name}</span>
+        {(done || chosen) && <span className="app-mark">{chosen ? "✓" : "Installed"}</span>}
+      </button>;
+    })}</div>}
+    
+  </div>;
+}
+
+
+type WorkspaceBackupSummary = { id: string; createdAtUnixMs: number; selectedPackageCount: number };
+
+function Backup({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
+  const [backups, setBackups] = useState<WorkspaceBackupSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [restoring, setRestoring] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try { setBackups(await invoke<WorkspaceBackupSummary[]>("list_workspace_backups")); }
+    catch (reason) { setError("Saved backups could not be read: " + String(reason)); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const create = async () => {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const backup = await invoke<WorkspaceBackupSummary>("create_workspace_backup", { selectedIds: selected });
+      setNotice("Backup created successfully. Your current software selection is safely stored inside Bifrost.");
+      setBackups((current) => [backup, ...current.filter((item) => item.id !== backup.id)].sort((a, b) => b.createdAtUnixMs - a.createdAtUnixMs).slice(0, 20));
+    } catch (reason) { setError("Backup could not be created: " + String(reason)); }
+    finally { setSaving(false); }
+  };
+
+  const restore = async (backup: WorkspaceBackupSummary) => {
+    const confirmed = window.confirm("Restore this saved setup? Your current Bifrost software selection will be replaced. Installed applications and system settings will not be changed.");
+    if (!confirmed) return;
+    setRestoring(backup.id); setError(""); setNotice("");
+    try {
+      const currentCatalogue = await invoke<PluginList>("list_plugins");
+      const ids = await invoke<string[]>("restore_workspace_backup", { id: backup.id });
+      const availableIds = ids.filter((id) => currentCatalogue.catalogue.some((entry) => entry.id === id));
+      setSelected(availableIds);
+      const skipped = ids.length - availableIds.length;
+      setNotice(skipped
+        ? `Backup restored with ${skipped} unavailable catalogue selection(s) skipped. Review the result in My Setup.`
+        : "Saved software selection restored. Review it in My Setup before taking any further action.");
+    } catch (reason) { setError("Backup could not be restored: " + String(reason)); }
+    finally { setRestoring(""); }
+  };
+
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORKSPACE</div><h1>Backup & Restore</h1><p>Keep a recoverable copy of the software choices you have made in Bifrost.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>↻ Refresh</button></div>
+    <div className="package-warning"><strong>Safe, selection-only backups</strong><p>Backups preserve your selected software catalogue IDs. They do not copy installed applications, personal files, Windows/Linux settings, credentials, or plugin files, and restoring one never changes your computer.</p></div>
+    <section className="backup-create-panel">
+      <div><span className="eyebrow">CURRENT SETUP</span><h2>{selected.length} {selected.length === 1 ? "app" : "apps"} selected</h2><p>Create a local snapshot of your current selection. Bifrost keeps the latest 20 valid backups.</p></div>
+      <button className="primary-button" disabled={saving} onClick={() => void create()}>{saving ? "Creating backup…" : "Create backup →"}</button>
+    </section>
+    {error && <div className="error-box" role="alert">{error}</div>}
+    {notice && <div className="notice" role="status">{notice}</div>}
+    <section className="backup-list-panel">
+      <div className="section-heading"><div><span className="eyebrow">LOCAL BACKUP HISTORY</span><h2>Saved setups</h2></div><span className="muted-label">{backups.length} / 20</span></div>
+      {loading ? <div className="empty-state"><span>◌</span><h3>Reading saved backups</h3><p>Checking Bifrost's private application data folder.</p></div> : backups.length ? <div className="backup-list">{backups.map((backup) => <article className="backup-row" key={backup.id}><div className="backup-row-icon">◫</div><div className="backup-row-copy"><strong>{new Date(backup.createdAtUnixMs).toLocaleString()}</strong><small>{backup.selectedPackageCount} selected software {backup.selectedPackageCount === 1 ? "entry" : "entries"}</small><small className="backup-id">{backup.id}</small></div><button className="secondary-button" disabled={!!restoring} onClick={() => void restore(backup)}>{restoring === backup.id ? "Restoring…" : "Restore selection"}</button></article>)}</div> : <div className="empty-state"><span>◫</span><h3>No backups yet</h3><p>Create your first backup to preserve your current Bifrost software selection.</p></div>}
+    </section>
+  </div>;
+}
+
+function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+  const [inventory, setInventory] = useState<InstalledSoftwareInventory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [inventoryFilter, setInventoryFilter] = useState<"all" | "matched" | "unmatched">("all");
+  const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
+  const [catalogueError, setCatalogueError] = useState("");
+  const refresh = useCallback(async () => {
+    setLoading(true); setError(""); setCatalogueError("");
+    const [softwareResult, catalogueResult] = await Promise.allSettled([
+      invoke<InstalledSoftwareInventory>("list_installed_software"),
+      invoke<PluginList>("list_plugins"),
+    ]);
+    if (softwareResult.status === "fulfilled") setInventory(softwareResult.value);
+    else { setError(String(softwareResult.reason)); setInventory(null); }
+    if (catalogueResult.status === "fulfilled") setCatalogue(catalogueResult.value.catalogue);
+    else { setCatalogue([]); setInventoryFilter("all"); setCatalogueError(String(catalogueResult.reason)); }
+    setLoading(false);
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+  const matchByInventoryIdentity = useCallback((item: InstalledSoftwareItem): CatalogueIdentityMatch[] => {
+    // Only map a package database whose manager identity is unambiguous.
+    // Windows registry GUIDs are not WinGet IDs; RPM alone cannot distinguish
+    // DNF from Zypper, so neither is used for automatic catalogue association.
+    const manager = item.source === "dpkg database" ? "apt"
+      : item.source === "Pacman local database" ? "pacman" : null;
+    if (!manager || !item.packageId) return [];
+    return catalogue.flatMap((entry) => (entry.installMethods ?? [])
+      .filter((method) => method.manager === manager && method.packageId === item.packageId)
+      .map((method) => ({ id: entry.id, name: entry.name, manager, packageId: method.packageId, catalogueVersion: entry.version, metadataSource: entry.metadataSource, metadataReviewedAt: entry.metadataReviewedAt, verificationStatus: method.verificationStatus ?? "unverified" })));
+  }, [catalogue]);
+  const matchCounts = useMemo(() => {
+    let matched = 0;
+    for (const item of inventory?.items ?? []) if (matchByInventoryIdentity(item).length) matched += 1;
+    return { matched, unmatched: Math.max(0, (inventory?.items.length ?? 0) - matched) };
+  }, [inventory, matchByInventoryIdentity]);
+  const items = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return (inventory?.items ?? []).filter((item) => {
+      const hasMatch = matchByInventoryIdentity(item).length > 0;
+      if (inventoryFilter === "matched" && !hasMatch) return false;
+      if (inventoryFilter === "unmatched" && hasMatch) return false;
+      return !query || [item.name, item.version ?? "", item.publisher ?? "", item.packageId ?? "", item.source, ...matchByInventoryIdentity(item).map((match) => match.name)].join(" ").toLocaleLowerCase().includes(query);
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }, [inventory, search, inventoryFilter, matchByInventoryIdentity]);
+  return <div className="section-page">
+    <ManageApps />
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR COMPUTER</div><h1>Installed Apps</h1><p>See the software registered on this computer. This is a read-only inventory; it does not uninstall, update, or change anything.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Scanning…" : "↻ Refresh list"}</button></div>
+    {error && <div className="error-box" role="alert"><strong>Could not read installed apps</strong><p>{error}</p><button className="secondary-button" onClick={() => void refresh()}>Try again</button></div>}
+    {loading && !inventory && <div className="empty-state"><span>◌</span><h3>Reading installed apps</h3><p>Bifrost is checking local software records. Your system is not being modified.</p></div>}
+    {inventory && <>
+      <div className="plugin-summary-strip installed-summary"><div><strong>{inventory.items.length.toLocaleString()}</strong><span>Inventory entries</span></div><div><strong>{inventory.complete ? "Within source limit" : "May be incomplete"}</strong><span>Coverage status</span></div><div><strong>{inventory.source}</strong><span>Data source</span></div><div className="plugin-strip-caption">Read-only local records</div></div>
+      {catalogueError && <div className="package-warning"><strong>Catalogue comparison unavailable</strong><p>The inventory is still shown, but Bifrost could not load catalogue identities for comparison: {catalogueError}</p></div>}
+      {!inventory.complete && <div className="package-warning"><strong>Inventory may be incomplete</strong><p>The source reached its reporting limit. Some entries may not be shown.</p></div>}
+      <label className="catalogue-search installed-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, publisher, version, or catalogue match" aria-label="Search installed apps" /></label>
+      <div className="catalogue-selection-tools installed-results"><span>{items.length.toLocaleString()} {items.length === 1 ? "app" : "apps"} shown</span>{search && <button type="button" onClick={() => setSearch("")}>Clear search</button>}</div><div className="installed-filter-row" role="group" aria-label="Filter installed software"><button type="button" className={inventoryFilter === "all" ? "installed-filter active" : "installed-filter"} onClick={() => setInventoryFilter("all")}>All ({inventory?.items.length ?? 0})</button><button type="button" className={inventoryFilter === "matched" ? "installed-filter active" : "installed-filter"} disabled={!!catalogueError} onClick={() => setInventoryFilter("matched")}>Catalogue matches ({catalogueError ? "unavailable" : matchCounts.matched})</button><button type="button" className={inventoryFilter === "unmatched" ? "installed-filter active" : "installed-filter"} disabled={!!catalogueError} onClick={() => setInventoryFilter("unmatched")}>Other installed apps ({catalogueError ? "unavailable" : matchCounts.unmatched})</button></div>
+      {items.length ? <div className="installed-software-list">{items.map((item, index) => <article className="installed-software-row" key={item.source + ":" + item.name + ":" + (item.version ?? "") + ":" + index}><div className="installed-software-icon" aria-hidden="true">▣</div><div className="installed-software-main"><strong>{item.name}</strong><span>{[item.publisher, item.version ? "Version " + item.version : null].filter(Boolean).join(" · ") || "Version and publisher not provided"}</span>{item.packageId && <small>Source identifier: {item.packageId}</small>}</div>{(() => { const matches = matchByInventoryIdentity(item); return matches.length ? <div className="installed-catalogue-matches"><span className="state-chip enabled">Exact package match</span>{matches.map((match) => { const installedVersion = item.version?.trim(); const referenceVersion = match.catalogueVersion?.trim(); const comparison = installedVersion && referenceVersion ? (installedVersion === referenceVersion ? "same" : "different") : "unknown"; return <div className="installed-version-reference" key={match.id + ":" + match.manager}><strong>{match.name} · {match.manager}</strong><small>Installed version: {installedVersion || "Not reported"} · Catalogue reference: {referenceVersion || "Not provided"}</small><span className={"version-comparison " + comparison}>{comparison === "same" ? "Text matches catalogue reference" : comparison === "different" ? "Text differs from catalogue reference" : "Version comparison unavailable"}</span>{<><small>Catalogue metadata reviewed: {match.metadataReviewedAt || "Date not provided"}</small><span className={"metadata-review-age " + metadataReviewAge(match.metadataReviewedAt).tone}>{metadataReviewAge(match.metadataReviewedAt).label}</span><small>Package mapping evidence</small><span className={"mapping-evidence-chip " + match.verificationStatus}>{match.verificationStatus === "repository-confirmed" ? "Repository confirmed" : match.verificationStatus === "upstream-confirmed" ? "Upstream confirmed" : match.verificationStatus === "catalogue-listed" ? "Listed in package catalogue" : "Not independently verified"}</span></>}{match.metadataSource && <a className="catalogue-source-link" href={match.metadataSource} target="_blank" rel="noreferrer">Open metadata reference ↗</a>}<small className="version-awareness-note">This is an exact text comparison only, not a semantic version or update check. The review-age label measures when this catalogue metadata was last reviewed; it does not prove package currency or safety. Bifrost has not checked the latest upstream or repository version, so no update status can be determined.</small></div>; })}</div> : <span className="state-chip">In inventory</span>; })()}</article>)}</div> : <div className="empty-state"><span>⌕</span><h3>{inventory.items.length ? "No matching apps" : "No apps were reported"}</h3><p>{inventory.items.length ? "Try another search term or clear your search." : "The selected local inventory source returned no software entries. This does not prove that no applications are installed."}</p>{search && <button className="secondary-button" onClick={() => setSearch("")}>Clear search</button>}</div>}
+      <details className="software-details inventory-limitations"><summary>About this list and its limitations</summary><div className="catalogue-meta">Source: {inventory.source}. Records do not prove an application is launchable, current, authentic, or safe.</div>{inventory.notes.map((note, index) => <div className="catalogue-meta" key={index}>{note}</div>)}<div className="catalogue-meta">Portable apps and software without a registered package or uninstall record may not appear. Catalogue associations are shown only for exact package-ID matches from the dpkg/APT or Pacman database. Windows registry identifiers are not WinGet IDs; RPM inventory cannot reliably distinguish DNF from Zypper. Similar display names are never treated as proof.</div></details>
+      <div className="catalogue-review-action"><span>Looking for software to add?</span><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse available apps →</button></div>
+    </>}
+  </div>;
+}
+function Settings({ preferences, ready, status, onChange }: {
+  preferences: UserPreferences;
+  ready: boolean;
+  status: "loading" | "saved" | "saving" | "error" | "unavailable";
+  onChange: (value: UserPreferences) => void;
+}) {
+  const update = (patch: Partial<Pick<UserPreferences, "theme" | "reduceMotion">>) => onChange({ ...preferences, ...patch });
+  return <div className="section-page settings-page">
+    <div className="page-intro"><div><h1>Settings</h1><p>{status === "saving" ? "Saving…" : status === "error" ? "Your last change could not be saved. Try again." : status === "unavailable" ? "Settings are read-only because the saved file could not be read." : "Changes are saved on this computer."}</p></div></div>
+    <section className="simple-panel"><h2>Theme</h2>
+      {(["dark", "light"] as const).map((theme) => <label key={theme}><input type="radio" name="theme" checked={preferences.theme === theme} disabled={!ready} onChange={() => update({ theme })} /> {theme === "dark" ? "Dark" : "Light"}</label>)}
+    </section>
+    <section className="simple-panel"><h2>Motion</h2><label><input type="checkbox" checked={preferences.reduceMotion} disabled={!ready} onChange={(event) => update({ reduceMotion: event.target.checked })} /> Reduce animations</label></section>
+    <section className="simple-panel"><h2>Language</h2><p>English</p></section>
+  </div>;
+}
+
+function Plugins({ list, error, loading, onRefresh, onToggle }: { list: PluginList | null; error: string; loading: boolean; onRefresh: () => void; onToggle: (plugin: PluginSummary) => void }) {
+  return <div className="section-page">
+    <div className="page-intro"><div><h1>App sources</h1><p>A source is a list of apps that Bifrost can offer. Turn one off to hide its apps.</p></div><button className="secondary-button" onClick={onRefresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button></div>
+    {error && <div className="error-box" role="alert">Could not load app sources: {error}</div>}
+    {!error && list?.plugins.length === 0 && <p>No app sources found. Press Refresh to try again.</p>}
+    {list?.plugins.map((plugin, index) => <section className="simple-panel source-row" key={plugin.id + index}>
+      <div><h2>{plugin.name}</h2><p>{plugin.description}</p><details><summary>Technical details</summary><small>{plugin.id} · v{plugin.version} · dependencies {plugin.dependencyStatus}</small></details></div>
+      <button className="secondary-button" disabled={loading} onClick={() => onToggle(plugin)}>{plugin.enabled ? "Turn off" : "Turn on"}</button>
+    </section>)}
+    {!!list?.errors.length && <details className="error-box"><summary>Some sources have problems</summary>{list.errors.map((item) => <p key={item}>{item}</p>)}</details>}
+  </div>;
 }
 
 export default App;
+
+function InstallBar({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
+  const [queue, setQueue] = useState<{ id: string; name: string; status: string }[]>([]);
+  const [stage, setStage] = useState<"idle" | "confirm" | "running" | "done">("idle");
+  const [error, setError] = useState("");
+  const stopRequested = useRef(false);
+  const prepare = async () => {
+    setError("");
+    try {
+      const list = await invoke<PluginList>("list_plugins");
+      const known = selected.filter((id) => list.catalogue.some((entry) => entry.id === id));
+      const plan = await invoke<PackagePlan>("resolve_package_plan", { selectedIds: known, targetPlatform: "windows", targetArchitecture: "x86_64" });
+      if (!plan.installOrder.length) { setError("None of the chosen apps can be installed on Windows."); return; }
+      setQueue(plan.installOrder.map((id) => ({ id, name: list.catalogue.find((entry) => entry.id === id)?.name ?? id, status: "Waiting" })));
+      setStage("confirm");
+    } catch (reason) { setError(String(reason)); }
+  };
+  const install = async () => {
+    setStage("running");
+    stopRequested.current = false;
+    for (const item of queue.filter((row) => row.status !== "Installed" && row.status !== "Already installed")) {
+      if (stopRequested.current) break;
+      const mark = (status: string) => setQueue((current) => current.map((row) => row.id === item.id ? { ...row, status } : row));
+      mark("Installing…");
+      try {
+        mark(await invoke<string>("manage_app", { id: item.id, action: "install" }));
+        setSelected((current) => current.filter((id) => id !== item.id));
+      } catch (reason) { mark(String(reason)); }
+    }
+    setStage("done");
+    window.dispatchEvent(new Event("apps-changed"));
+  };
+  if (stage === "idle" && !selected.length) return null;
+  return <section className="install-bar" aria-live="polite">
+    {stage === "idle" ? <><strong>{selected.length} chosen</strong><button type="button" className="secondary-button" onClick={() => setSelected([])}>Clear</button><button type="button" className="primary-button" onClick={() => void prepare()}>Install</button></> : <>
+      {stage !== "confirm" && <progress max={queue.length} value={queue.filter((row) => row.status !== "Waiting" && row.status !== "Installing…").length} aria-label="Installation progress" />}
+      <ul>{queue.map((row) => <li key={row.id}><strong>{row.name}</strong> <span>{row.status}</span></li>)}</ul>
+      {stage === "confirm" && <><p>Bifrost will install these with WinGet and accept their licence agreements for you. Windows may ask for permission.</p><button type="button" className="secondary-button" onClick={() => setStage("idle")}>Cancel</button><button type="button" className="primary-button" onClick={() => void install()}>Yes, install</button></>}
+      {stage === "running" && <button type="button" className="secondary-button" onClick={() => { stopRequested.current = true; }}>Stop after this app</button>}
+      {stage === "done" && <>
+        {queue.some((row) => row.status !== "Installed" && row.status !== "Already installed") && <button type="button" className="secondary-button" onClick={() => void install()}>Try the rest again</button>}
+        <button type="button" className="primary-button" onClick={() => setStage("idle")}>Close</button>
+      </>}
+    </>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
+}
+
+function useInstalledIds() {
+  const [ids, setIds] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const load = () => { invoke<string[]>("installed_app_ids").then((value) => { setIds(value); setError(""); }).catch((reason) => setError(String(reason))); };
+    load();
+    window.addEventListener("apps-changed", load);
+    return () => window.removeEventListener("apps-changed", load);
+  }, []);
+  return { ids, error };
+}
+
+function isInstalled(entry: CatalogueEntry, ids: string[]) {
+  return !!entry.installMethods?.some((method) => method.manager === "winget" && ids.includes(method.packageId.toLowerCase()));
+}
+
+function ManageApps() {
+  const [entries, setEntries] = useState<CatalogueEntry[]>([]);
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState("");
+  const installed = useInstalledIds();
+  useEffect(() => { invoke<PluginList>("list_plugins").then((list) => setEntries(list.catalogue)).catch(() => setEntries([])); }, []);
+  const run = async (id: string, action: "upgrade" | "uninstall") => {
+    setBusy(true); setRemoving("");
+    setStatus((current) => ({ ...current, [id]: "Working…" }));
+    try {
+      const result = await invoke<string>("manage_app", { id, action });
+      setStatus((current) => ({ ...current, [id]: result }));
+      window.dispatchEvent(new Event("apps-changed"));
+    } catch (reason) { setStatus((current) => ({ ...current, [id]: String(reason) })); }
+    finally { setBusy(false); }
+  };
+  const mine = entries.filter((entry) => isInstalled(entry, installed.ids));
+  return <section className="manage-apps">
+    <h2>Update or remove</h2>
+    {installed.error ? <p role="alert">{installed.error}</p> : !mine.length && <p>No apps from the Bifrost catalogue were found yet.</p>}
+    <ul>{mine.map((entry) => <li key={entry.id}>
+      <strong>{entry.name}</strong><span>{status[entry.id]}</span>
+      {removing === entry.id ? <>
+        <span>Remove {entry.name}?</span>
+        <button type="button" className="secondary-button" onClick={() => setRemoving("")}>Keep</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(entry.id, "uninstall")}>Yes, remove</button>
+      </> : <>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(entry.id, "upgrade")}>Update</button>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => setRemoving(entry.id)}>Remove</button>
+      </>}
+    </li>)}</ul>
+  </section>;
+}
