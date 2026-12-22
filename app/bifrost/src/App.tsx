@@ -559,6 +559,7 @@ function InstallBar({ selected, setSelected }: { selected: string[]; setSelected
   const [queue, setQueue] = useState<{ id: string; name: string; status: string }[]>([]);
   const [stage, setStage] = useState<"idle" | "confirm" | "running" | "done">("idle");
   const [error, setError] = useState("");
+  const stopRequested = useRef(false);
   const prepare = async () => {
     setError("");
     try {
@@ -572,7 +573,9 @@ function InstallBar({ selected, setSelected }: { selected: string[]; setSelected
   };
   const install = async () => {
     setStage("running");
-    for (const item of queue) {
+    stopRequested.current = false;
+    for (const item of queue.filter((row) => row.status !== "Installed" && row.status !== "Already installed")) {
+      if (stopRequested.current) break;
       const mark = (status: string) => setQueue((current) => current.map((row) => row.id === item.id ? { ...row, status } : row));
       mark("Installing…");
       try {
@@ -586,9 +589,14 @@ function InstallBar({ selected, setSelected }: { selected: string[]; setSelected
   if (stage === "idle" && !selected.length) return null;
   return <section className="install-bar" aria-live="polite">
     {stage === "idle" ? <><strong>{selected.length} chosen</strong><button type="button" className="secondary-button" onClick={() => setSelected([])}>Clear</button><button type="button" className="primary-button" onClick={() => void prepare()}>Install</button></> : <>
+      {stage !== "confirm" && <progress max={queue.length} value={queue.filter((row) => row.status !== "Waiting" && row.status !== "Installing…").length} aria-label="Installation progress" />}
       <ul>{queue.map((row) => <li key={row.id}><strong>{row.name}</strong> <span>{row.status}</span></li>)}</ul>
       {stage === "confirm" && <><p>Bifrost will install these with WinGet and accept their licence agreements for you. Windows may ask for permission.</p><button type="button" className="secondary-button" onClick={() => setStage("idle")}>Cancel</button><button type="button" className="primary-button" onClick={() => void install()}>Yes, install</button></>}
-      {stage === "done" && <button type="button" className="primary-button" onClick={() => setStage("idle")}>Close</button>}
+      {stage === "running" && <button type="button" className="secondary-button" onClick={() => { stopRequested.current = true; }}>Stop after this app</button>}
+      {stage === "done" && <>
+        {queue.some((row) => row.status !== "Installed" && row.status !== "Already installed") && <button type="button" className="secondary-button" onClick={() => void install()}>Try the rest again</button>}
+        <button type="button" className="primary-button" onClick={() => setStage("idle")}>Close</button>
+      </>}
     </>}
     {error && <p role="alert">{error}</p>}
   </section>;

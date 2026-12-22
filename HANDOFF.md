@@ -728,3 +728,6 @@ manage_app and installed_app_ids commands, ManageApps panel, card badge. Unteste
 
 ## Icon tiles and catalogue growth
 simple-icons dependency added (run npm install). Starter catalogue migration covers the previous bundled list. Not built or tested.
+
+## Install progress and visual refresh
+Progress bar, stop, retry, missing-WinGet message, new colour tokens. Untested.

@@ -32,7 +32,10 @@ pub fn winget_run(action: &str, package_id: &str) -> Result<String, String> {
     }
     let result = command.output();
     BUSY.store(false, Ordering::SeqCst);
-    let output = result.map_err(|error| format!("Could not start WinGet: {error}"))?;
+    let output = result.map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => "WinGet was not found. Install “App Installer” from the Microsoft Store, then try again.".to_string(),
+        _ => format!("Could not start WinGet: {error}"),
+    })?;
     match output.status.code() {
         Some(0) => Ok(match action { "upgrade" => "Updated", "uninstall" => "Removed", _ => "Installed" }.into()),
         // WinGet: already installed / no newer version

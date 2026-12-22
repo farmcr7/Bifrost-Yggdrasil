@@ -610,3 +610,14 @@
 .app-icon svg{width:34px;height:34px}
 .app-name{font-size:12px;text-align:center}
 .app-mark{position:absolute;bottom:5px;font-size:11px;color:var(--cyan)}
+
+/* Visual refresh: one accent, flat surfaces */
+.app-shell{--bg:#14161c;--panel:#1d2028;--panel2:#272b36;--line:#333846;--muted:#a3a9b8;--text:#f2f3f7;--blue:#7aa2ff;--cyan:#6fd6a8}
+.app-shell[data-theme="light"]{--bg:#f5f6f8;--panel:#fff;--panel2:#eceef3;--line:#d9dce4;--muted:#5c6475;--text:#1a1e29;--blue:#2f5fd0;--cyan:#17784f}
+.app-shell .main-area{background:var(--bg)}
+.app-shell .sidebar,.app-shell .topbar{background:var(--panel);border-color:var(--line)}
+.app-shell .nav-item.active{background:var(--panel2);border-color:transparent;box-shadow:inset 3px 0 var(--blue);color:var(--text)}
+.app-shell .primary-button{background:var(--blue);color:var(--bg);box-shadow:none}
+.page-content .page-intro h1{font-size:24px}
+.selected-apps-strip{display:none}
+.install-bar progress{width:100%;accent-color:var(--blue)}
