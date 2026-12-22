@@ -114,11 +114,14 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 pub fn load_selected_packages(path: &Path) -> Result<Vec<String>, String> {
-    let bytes = match read_bounded(path) {
-        Ok(bytes) => bytes,
-        Err(error) if !path.exists() => return Ok(Vec::new()),
-        Err(error) => return Err(error),
-    };
+    match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("{}: {error}", path.display())),
+        Ok(metadata) if !metadata.file_type().is_file() || metadata.file_type().is_symlink() =>
+            return Err(format!("{} is not a regular workspace-state file", path.display())),
+        Ok(_) => {}
+    }
+    let bytes = read_bounded(path)?;
     let ids: Vec<String> = serde_json::from_slice(&bytes)
         .map_err(|error| format!("Invalid saved setup state: {error}"))?;
     validate_selection(&ids)?;
