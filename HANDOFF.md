@@ -548,3 +548,14 @@ The main branch has not been changed by this UI milestone.
 - Browse Software and category cards now disclose mapping confidence alongside manager/package identifiers. This is informational only; no install action was enabled.
 - Added regression coverage for legacy default, explicit supported status, and rejection of unknown status.
 - No tests/build/CI have been run for this batch yet.
+
+
+## Development validation policy — effective 2026-12-22
+
+- The project owner has explicitly chosen to defer all routine tests, builds, formatting checks, and CI until the first-release validation phase.
+- Do not run or trigger CI during normal feature development, including after a large implementation batch. Continue implementation, source review, security review, and documentation without executing the test suite.
+- Historical CI records above describe only the exact commits and runs they identify. They are not evidence that the current branch head has passed.
+- Before the first release candidate, perform one comprehensive release-validation campaign across the supported Windows and Linux environments, document exact SHAs and results, and resolve release blockers.
+- Exception: only a concrete exceptional risk to security, data integrity, or continued implementation can justify asking for a narrowly scoped diagnostic check. Routine reassurance is not sufficient.
+- Source inspection is not test execution. Never report tests/builds/CI as passed unless they were actually run and passed.
+- This policy supersedes earlier HANDOFF notes that suggested a fresh CI run after each development batch.
