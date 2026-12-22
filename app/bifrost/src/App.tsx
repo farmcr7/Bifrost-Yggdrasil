@@ -331,15 +331,8 @@ function Catalogue({ category, selected, setSelected }: { category: string; sele
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [result, host] = await Promise.all([
-        invoke<PluginList>("list_plugins"),
-        invoke<{ platform: string; architecture: string }>("detect_package_managers").catch(() => null),
-      ]);
+      const result = await invoke<PluginList>("list_plugins");
       setList(result);
-      if (host) {
-        setTargetPlatform(host.platform);
-        setTargetArchitecture(host.architecture);
-      }
       setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
     } catch (reason) { setError(String(reason)); }
     finally { setLoading(false); }
@@ -370,7 +363,7 @@ function Catalogue({ category, selected, setSelected }: { category: string; sele
     })}
     {selectedEntries.length > 0 && <section className="selected-apps-strip" aria-label="Your selected apps"><div><strong>Your setup ({selectedEntries.length})</strong><span>{selectedEntries.map((entry) => entry.name).join(" · ")}</span></div><button type="button" onClick={clearSelection}>Clear</button></section>}
     {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && }</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="icon-grid">{filteredEntries.map((entry) => {
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p></div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name.</p><button className="secondary-button" onClick={() => setSearch("")}>Clear search</button></div> : <div className="icon-grid">{filteredEntries.map((entry) => {
       const icon = appIcons[entry.id];
       const chosen = selected.includes(entry.id);
       const done = isInstalled(entry, installed.ids);

@@ -734,3 +734,6 @@ Progress bar, stop, retry, missing-WinGet message, new colour tokens. Untested.
 
 ## Settings and App sources simplified
 Plain-language rewrite of both pages. Old unused CSS remains. Untested.
+
+## Parse error fix
+Fixed a broken JSX line and leftover setter calls in App.tsx. TypeScript check and Vite build of the frontend passed; Rust behaviour and installs not tested.
