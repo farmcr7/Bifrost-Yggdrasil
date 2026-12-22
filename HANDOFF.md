@@ -673,3 +673,12 @@ The main branch has not been changed by this UI milestone.
 - Applying a profile adds only available IDs, deduplicates the user's existing selection, and does not install anything.
 - Updated responsive styling for dark and light themes.
 - No tests/build/formatter/CI were run.
+
+
+## Installer mapping-confidence visibility
+
+- Selected install methods now carry their catalogue `verificationStatus` into each generated installation preview step.
+- Installer preview UI shows the mapping evidence level alongside the selected manager and command preview. The label is explicitly about package-ID mapping evidence, not trust/safety or current package availability.
+- Missing fields in legacy preview records default to `unverified`.
+- Steps with no selected manager do not display a mapping badge.
+- Added serialization compatibility tests. Not executed. No build, tests, formatter, or CI run.
