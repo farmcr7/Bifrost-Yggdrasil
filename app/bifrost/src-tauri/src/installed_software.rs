@@ -146,7 +146,7 @@ mod platform {
                 "dpkg" | "rpm" => {
                     let fields: Vec<&str> = line.split('\t').collect();
                     match format {
-                        "dpkg" if fields.len() >= 2 => (fields[0], Some(fields[1]), None),
+                        "dpkg" if fields.len() >= 3 && fields[2].starts_with("ii ") => (fields[0], Some(fields[1]), None),
                         "rpm" if fields.len() >= 2 => (fields[0], Some(fields[1]), fields.get(2).copied()),
                         _ => continue,
                     }
@@ -182,7 +182,7 @@ mod platform {
     }
 
     pub fn discover() -> Result<InstalledSoftwareInventory, String> {
-        if let Some(result) = query("dpkg-query", &["-W", "-f=${binary:Package}\t${Version}\n"], "dpkg database", "dpkg") {
+        if let Some(result) = query("dpkg-query", &["-W", "-f=${binary:Package}\t${Version}\t${db:Status-Abbrev}\n"], "dpkg database", "dpkg") {
             return Ok(result);
         }
         if let Some(result) = query("rpm", &["-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\n"], "RPM database", "rpm") {
