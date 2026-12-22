@@ -222,6 +222,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn legacy_preview_steps_default_mapping_confidence_to_unverified() {
+        let legacy = serde_json::json!({
+            "packageId": "developer.git.git",
+            "packageName": "Git",
+            "packageVersion": null,
+            "manager": "winget",
+            "executable": "winget.exe",
+            "arguments": ["install", "--id", "Git.Git"],
+            "commandPreview": "winget.exe install --id Git.Git",
+            "status": "preview_ready",
+            "note": "Preview only",
+            "reasons": []
+        });
+        let step: InstallationStepPreview = serde_json::from_value(legacy).unwrap();
+        assert_eq!(step.mapping_verification_status, "unverified");
+    }
+
+    #[test]
+    fn preview_step_preserves_explicit_mapping_confidence() {
+        let step = InstallationStepPreview {
+            package_id: "developer.git.git".into(),
+            package_name: "Git".into(),
+            package_version: None,
+            manager: "winget".into(),
+            mapping_verification_status: "catalogue-listed".into(),
+            executable: "winget.exe".into(),
+            arguments: vec!["install".into(), "--id".into(), "Git.Git".into()],
+            command_preview: "winget.exe install --id Git.Git".into(),
+            status: "preview_ready".into(),
+            note: "Preview only".into(),
+            reasons: Vec::new(),
+        };
+        let encoded = serde_json::to_value(step).unwrap();
+        assert_eq!(encoded["mappingVerificationStatus"], "catalogue-listed");
+    }
+
+    #[test]
     fn adapters_produce_argument_vectors_without_shell_interpolation() {
         let arguments = adapter_arguments("winget", "Git.Git").unwrap();
         assert_eq!(arguments, vec![
