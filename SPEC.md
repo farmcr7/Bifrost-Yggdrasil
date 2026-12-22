@@ -1511,3 +1511,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - These backups do not include installed applications, personal files, operating-system settings, credentials, plugin files, or installation history. They do not execute package managers or modify the host.
 - This is the first operational Backup & Restore milestone, not a full-system backup utility.
 - No tests, builds, formatting checks, or CI were run during development, per the first-release validation policy.
+
+
+### Backup/restore safety follow-up
+
+- Loading a missing workspace selection file yields an empty first-run selection. An existing malformed, oversized, symlink, or non-regular file is reported rather than silently replaced.
+- Automatic selection persistence is serialized in the UI so rapid selection changes are written in order.
+- If the saved selection cannot be read, automatic writes remain paused to preserve the original file for recovery.
+- Restore first loads the current catalogue and excludes backup IDs that are no longer available; it never silently resurrects unavailable package definitions.
+- Focused Rust tests have been authored for selection persistence, invalid/duplicate IDs, backup round-trip, and path traversal rejection. They have not been executed.
