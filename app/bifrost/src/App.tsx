@@ -23,13 +23,11 @@ function formatBytes(bytes: number): string {
 }
 
 const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
-  { id: "dashboard", label: "Home", icon: "⌂", group: "Menu" },
-  { id: "catalogue", label: "Get apps", icon: "＋", group: "Menu" },
-  { id: "installer", label: "My list", icon: "✓", group: "Menu" },
-  { id: "installed", label: "On this computer", icon: "▣", group: "Menu" },
-  { id: "backup", label: "Saved lists", icon: "↺", group: "Menu" },
-  { id: "plugins", label: "App sources", icon: "◇", group: "More" },
-  { id: "settings", label: "Settings", icon: "⚙", group: "More" },
+  { id: "essential", label: "Essential Apps", icon: "🧰", group: "Menu" },
+  { id: "developer", label: "Developer Environment", icon: "💻", group: "Menu" },
+  { id: "gaming", label: "Gaming Environment", icon: "🎮", group: "Menu" },
+  { id: "advanced", label: "Advanced Tools", icon: "⚙️", group: "Menu" },
+  { id: "installed", label: "Installed Apps", icon: "📦", group: "Menu" },
 ];
 
 
@@ -77,13 +75,17 @@ async function loadSystemSnapshot(): Promise<SystemSnapshot> {
 }
 
 
+const sectionCategory: Partial<Record<SectionId, string>> = { essential: "Everyday", developer: "Developer", gaming: "Gaming", advanced: "Advanced", catalogue: "all" };
+const topLinks: { id: SectionId; label: string }[] = [
+  { id: "installer", label: "My list" }, { id: "backup", label: "Saved lists" }, { id: "plugins", label: "App sources" }, { id: "settings", label: "Settings" },
+];
+
 function App() {
-  const [active, setActive] = useState<SectionId>("dashboard");
+  const [active, setActive] = useState<SectionId>("essential");
   const [pluginList, setPluginList] = useState<PluginList | null>(null);
   const [pluginError, setPluginError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
-  const [appCategory, setAppCategory] = useState("all");
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [selectionReady, setSelectionReady] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>({ schemaVersion: 1, theme: "dark", reduceMotion: false });
@@ -155,7 +157,7 @@ function App() {
     catch (reason) { setPluginError(String(reason)); setLoading(false); }
   };
 
-  const title = useMemo(() => nav.find((item) => item.id === active)?.label ?? "Get apps", [active]);
+  const title = useMemo(() => nav.find((item) => item.id === active)?.label ?? topLinks.find((item) => item.id === active)?.label ?? (active === "dashboard" ? "Home" : "All apps"), [active]);
   const groups = [...new Set(nav.map((item) => item.group))];
 
   return <div className="app-shell" data-theme={preferences.theme} data-reduced-motion={preferences.reduceMotion ? "true" : "false"}>
@@ -175,9 +177,9 @@ function App() {
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><strong>{title}</strong></header>
+      <header className="topbar"><strong>{title}</strong><nav className="top-links" aria-label="Your list and settings">{topLinks.map((link) => <button key={link.id} type="button" className={active === link.id ? "active" : ""} onClick={() => { setActive(link.id); setNotice(""); }}>{link.label}{link.id === "installer" && selectedPackageIds.length > 0 ? ` (${selectedPackageIds.length})` : ""}</button>)}</nav></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onStart={(value) => { setAppCategory(value); setActive("catalogue"); }} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue category={appCategory} setCategory={setAppCategory} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
+        {active === "dashboard" ? <Dashboard onStart={(value) => setActive(value === "Developer" ? "developer" : value === "Gaming" ? "gaming" : "essential")} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : sectionCategory[active] ? <Catalogue key={active} category={sectionCategory[active] ?? "all"} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
         {notice && <div className="notice" role="status">{notice}</div>}
       </div>
     </main>
@@ -306,7 +308,7 @@ const readySets = [
   { category: "Gaming", title: "Gaming creator toolkit", ids: ["gaming.platform.steam", "gaming.capture.obs", "gaming.chat.discord"] },
 ];
 
-function Catalogue({ category, setCategory, selected, setSelected, onNavigate }: { category: string; setCategory: (value: string) => void; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
+function Catalogue({ category, selected, setSelected, onNavigate }: { category: string; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
   const [list, setList] = useState<PluginList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -317,8 +319,6 @@ function Catalogue({ category, setCategory, selected, setSelected, onNavigate }:
   const [search, setSearch] = useState("");
   const entries = list?.catalogue ?? [];
   const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
-  const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))].sort((a, b) => a.localeCompare(b)), [entries]);
-  const categoryCounts = useMemo(() => entries.reduce<Record<string, number>>((counts, entry) => { counts[entry.category] = (counts[entry.category] ?? 0) + 1; return counts; }, {}), [entries]);
   const selectedEntries = useMemo(() => entries.filter((entry) => selected.includes(entry.id)), [entries, selected]);
   const filteredEntries = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -373,7 +373,7 @@ function Catalogue({ category, setCategory, selected, setSelected, onNavigate }:
   };
 
   return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Browse software</h1><p>Choose the apps you want on this computer. Bifrost will prepare a review before anything can change.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Choose your apps</h1><p>Choose the apps you want on this computer. Bifrost will prepare a review before anything can change.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
     <details className="advanced-target-settings"><summary>Advanced · choose a different target system</summary><div className="catalogue-toolbar">
       <div><span className="eyebrow">TARGET SYSTEM</span><div className="catalogue-targets">
         <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
@@ -383,8 +383,7 @@ function Catalogue({ category, setCategory, selected, setSelected, onNavigate }:
     {selected.length > 0 && <div className="catalogue-review-action"><span>{selected.length === 0 ? "Choose at least one app to continue" : `${selected.length} ${selected.length === 1 ? "app" : "apps"} selected`}</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Checking choices…" : `Review ${selected.length} ${selected.length === 1 ? "app" : "apps"} →`}</button></div>}
     <div className="catalogue-browser-tools">
       <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What app are you looking for?" aria-label="Search software catalogue" /></label>
-      <div className="catalogue-category-filter" role="group" aria-label="Filter apps by category"><button type="button" className={category === "all" ? "category-chip active" : "category-chip"} onClick={() => setCategory("all")}>All <span>{entries.length}</span></button>{categories.map((item) => <button type="button" key={item} className={category === item ? "category-chip active" : "category-chip"} onClick={() => setCategory(item)}>{item} <span>{categoryCounts[item]}</span></button>)}</div>
-      <div className="catalogue-selection-tools"><span>{filteredEntries.length} {filteredEntries.length === 1 ? "app" : "apps"} shown</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select all {filteredEntries.length}</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear choices</button></div>
+            <div className="catalogue-selection-tools"><span>{filteredEntries.length} {filteredEntries.length === 1 ? "app" : "apps"} shown</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select all {filteredEntries.length}</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear choices</button></div>
     </div>
     {readySets.filter((set) => set.category === category).map((set) => {
       const ids = set.ids.filter((id) => entries.some((entry) => entry.id === id));

@@ -1623,3 +1623,6 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Approved: project name stays Bifrost Yggdrasil; technology stays Rust, Tauri 2, React and TypeScript.
 - Approved order: finish the UI, then real installation on Windows (WinGet) with confirmation, progress and errors, then Linux, then restore after reinstall. Installation is not implemented yet.
 - Implemented (not built or tested): goal collections are category filters inside Get apps; My list shows check results in plain language with technical details collapsed.
+
+### Approved sidebar (supersedes the navigation list above)
+Sidebar: Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Installed Apps (more may be added later). My list, Saved lists, App sources and Settings sit in the top bar. Home opens from the logo.

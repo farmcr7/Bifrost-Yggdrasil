@@ -589,3 +589,9 @@
 .advanced-target-settings{display:none}
 .catalogue-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .catalogue-description{display:none}
+.nav-group-title{display:none}
+.nav-item{text-align:left}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-links{display:flex;gap:6px;flex-wrap:wrap}
+.top-links button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);cursor:pointer}
+.top-links button.active{background:var(--panel2);border-color:var(--blue)}

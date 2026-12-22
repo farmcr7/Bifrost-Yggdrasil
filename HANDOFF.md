@@ -716,3 +716,6 @@ Removed SectionPage and sectionCopy; ready-made sets moved into Get apps; My lis
 
 ## Starter catalogue migration fix
 Old one-app starter lists were not upgraded when the manifest or line endings differed. Seeding now compares text ignoring line endings. Not built or tested.
+
+## Sidebar per user request
+Four category sections plus Installed Apps; secondary pages moved to the top bar. Not built or tested.
