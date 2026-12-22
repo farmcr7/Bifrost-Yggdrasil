@@ -1626,3 +1626,6 @@ The current interface is a functional engineering prototype, not an acceptable f
 
 ### Approved sidebar (supersedes the navigation list above)
 Sidebar: Essential Apps, Developer Environment, Gaming Environment, Advanced Tools, Installed Apps (more may be added later). My list, Saved lists, App sources and Settings sit in the top bar. Home opens from the logo.
+
+### Approved: My list removed; direct install
+The My list page is removed. Users choose apps in any section and press Install, confirm, and see per-app results. Windows uses WinGet (one install at a time, catalogue package IDs only). Linux installation is not implemented. Not built or tested.

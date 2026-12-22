@@ -719,3 +719,6 @@ Old one-app starter lists were not upgraded when the manifest or line endings di
 
 ## Sidebar per user request
 Four category sections plus Installed Apps; secondary pages moved to the top bar. Not built or tested.
+
+## Direct install (Windows)
+Added installer.rs, install_app command and InstallBar; removed Installer page. Untested. installation_engine commands remain unused by the UI.

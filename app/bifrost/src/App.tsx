@@ -77,7 +77,7 @@ async function loadSystemSnapshot(): Promise<SystemSnapshot> {
 
 const sectionCategory: Partial<Record<SectionId, string>> = { essential: "Everyday", developer: "Developer", gaming: "Gaming", advanced: "Advanced", catalogue: "all" };
 const topLinks: { id: SectionId; label: string }[] = [
-  { id: "installer", label: "My list" }, { id: "backup", label: "Saved lists" }, { id: "plugins", label: "App sources" }, { id: "settings", label: "Settings" },
+  { id: "backup", label: "Saved lists" }, { id: "plugins", label: "App sources" }, { id: "settings", label: "Settings" },
 ];
 
 function App() {
@@ -177,9 +177,10 @@ function App() {
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><strong>{title}</strong><nav className="top-links" aria-label="Your list and settings">{topLinks.map((link) => <button key={link.id} type="button" className={active === link.id ? "active" : ""} onClick={() => { setActive(link.id); setNotice(""); }}>{link.label}{link.id === "installer" && selectedPackageIds.length > 0 ? ` (${selectedPackageIds.length})` : ""}</button>)}</nav></header>
+      <header className="topbar"><strong>{title}</strong><nav className="top-links" aria-label="Your list and settings">{topLinks.map((link) => <button key={link.id} type="button" className={active === link.id ? "active" : ""} onClick={() => { setActive(link.id); setNotice(""); }}>{link.label}</button>)}</nav></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onStart={(value) => setActive(value === "Developer" ? "developer" : value === "Gaming" ? "gaming" : "essential")} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : sectionCategory[active] ? <Catalogue key={active} category={sectionCategory[active] ?? "all"} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
+        {active === "dashboard" ? <Dashboard onStart={(value) => setActive(value === "Developer" ? "developer" : value === "Gaming" ? "gaming" : "essential")} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : sectionCategory[active] ? <Catalogue key={active} category={sectionCategory[active] ?? "all"} selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
+        <InstallBar selected={selectedPackageIds} setSelected={setSelectedPackageIds} />
         {notice && <div className="notice" role="status">{notice}</div>}
       </div>
     </main>
@@ -233,8 +234,8 @@ function Dashboard({ onStart, onNavigate, count }: { onStart: (value: string) =>
   return <div className="dashboard-page">
     <section className="home-start">
       <h1>Set up your computer, one clear step at a time</h1>
-      <p>Pick the apps you want, check the list, and save it. Bifrost cannot install apps yet, so nothing on your computer changes.</p>
-      <button className="primary-button" onClick={() => onNavigate(count ? "installer" : "catalogue")}>{count ? `Check my list (${count})` : "Choose apps"}</button>
+      <p>Pick the apps you want, then press Install. Nothing changes until you confirm.</p>
+      <button className="primary-button" onClick={() => onNavigate("essential")}>{count ? `Continue (${count} chosen)` : "Choose apps"}</button>
     </section>
     <h2 className="home-heading">Or start from what you do</h2>
     <div className="home-goals">
@@ -308,14 +309,10 @@ const readySets = [
   { category: "Gaming", title: "Gaming creator toolkit", ids: ["gaming.platform.steam", "gaming.capture.obs", "gaming.chat.discord"] },
 ];
 
-function Catalogue({ category, selected, setSelected, onNavigate }: { category: string; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
+function Catalogue({ category, selected, setSelected }: { category: string; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; }) {
   const [list, setList] = useState<PluginList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [targetPlatform, setTargetPlatform] = useState("windows");
-  const [targetArchitecture, setTargetArchitecture] = useState("x86_64");
-  const [plan, setPlan] = useState<PackagePlan | null>(null);
-  const [planning, setPlanning] = useState(false);
   const [search, setSearch] = useState("");
   const entries = list?.catalogue ?? [];
   const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
@@ -342,7 +339,6 @@ function Catalogue({ category, selected, setSelected, onNavigate }: { category: 
         setTargetArchitecture(host.architecture);
       }
       setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
-      setPlan(null);
     } catch (reason) { setError(String(reason)); }
     finally { setLoading(false); }
   }, []);
@@ -351,36 +347,17 @@ function Catalogue({ category, selected, setSelected, onNavigate }: { category: 
 
   const toggle = (id: string) => {
     setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].sort());
-    setPlan(null);
   };
   const selectVisible = () => {
     setSelected((current) => [...new Set([...current, ...filteredEntries.map((entry) => entry.id)])].sort());
-    setPlan(null);
   };
-  const clearSelection = () => { setSelected([]); setPlan(null); };
+  const clearSelection = () => { setSelected([]); };
 
-  const createPlan = async () => {
-    setPlanning(true); setError("");
-    try {
-      const result = await invoke<PackagePlan>("resolve_package_plan", {
-        selectedIds: selected,
-        targetPlatform,
-        targetArchitecture,
-      });
-      setPlan(result);
-    } catch (reason) { setError(String(reason)); }
-    finally { setPlanning(false); }
-  };
 
   return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Choose your apps</h1><p>Choose the apps you want on this computer. Bifrost will prepare a review before anything can change.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
-    <details className="advanced-target-settings"><summary>Advanced · choose a different target system</summary><div className="catalogue-toolbar">
-      <div><span className="eyebrow">TARGET SYSTEM</span><div className="catalogue-targets">
-        <label>Platform<select value={targetPlatform} onChange={(event) => { setTargetPlatform(event.target.value); setPlan(null); }}><option value="windows">Windows</option><option value="linux">Linux</option></select></label>
-        <label>Architecture<select value={targetArchitecture} onChange={(event) => { setTargetArchitecture(event.target.value); setPlan(null); }}><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label>
-      </div></div>
-    </div></details>
-    {selected.length > 0 && <div className="catalogue-review-action"><span>{selected.length === 0 ? "Choose at least one app to continue" : `${selected.length} ${selected.length === 1 ? "app" : "apps"} selected`}</span><button className="primary-button" disabled={!selected.length || planning || loading} onClick={() => void createPlan()}>{planning ? "Checking choices…" : `Review ${selected.length} ${selected.length === 1 ? "app" : "apps"} →`}</button></div>}
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> FIND THE TOOLS YOU NEED</div><h1>Choose your apps</h1><p>Choose the apps you want on this computer. Nothing is installed until you confirm.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "↻ Refresh"}</button></div>
+    
+    
     <div className="catalogue-browser-tools">
       <label className="catalogue-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="What app are you looking for?" aria-label="Search software catalogue" /></label>
             <div className="catalogue-selection-tools"><span>{filteredEntries.length} {filteredEntries.length === 1 ? "app" : "apps"} shown</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select all {filteredEntries.length}</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear choices</button></div>
@@ -404,119 +381,10 @@ function Catalogue({ category, selected, setSelected, onNavigate }: { category: 
         {entry.metadataSource && <div className="catalogue-meta">Publisher reference: <a className="catalogue-source-link" href={entry.metadataSource} target="_blank" rel="noreferrer">Open official reference ↗</a></div>}
       </details>
     </article>)}</div>}
-    {plan && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">DEPENDENCY RESOLUTION</span><h2>Installation plan preview</h2></div><span className="muted-label">{plan.targetPlatform} · {plan.targetArchitecture}</span></div>
-      <p className="package-plan-note">Your choices have been checked. Nothing has been downloaded or changed.</p><div className="plan-next-step"><div><strong>Next step</strong><span>Review the proposed setup in My Setup.</span></div><button className="primary-button" onClick={() => onNavigate("installer")}>Continue to review →</button></div>
-      <div className="package-plan-summary"><div><strong>{plan.items.length}</strong><span>Packages evaluated</span></div><div><strong>{plan.items.filter((item) => item.status === "ready").length}</strong><span>Ready</span></div><div><strong>{plan.items.filter((item) => item.status !== "ready").length}</strong><span>Blocked</span></div><div><strong>{plan.warnings.length}</strong><span>Warnings</span></div></div>
-      {plan.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{plan.installOrder.join("  →  ")}</p></div>}
-      <div className="package-plan-items">{plan.items.map((item) => <article className="package-plan-item" key={item.id}><div><strong>{item.name}</strong><small>{item.id}{item.version ? " · v" + item.version : ""}</small>{item.installMethods.length > 0 ? <small className="package-methods">Sources: {item.installMethods.map((method) => method.manager + " · " + method.packageId).join(" / ")}</small> : <small className="package-methods unavailable">No package-manager mapping declared</small>}</div><span className={item.status === "ready" ? "state-chip enabled" : "state-chip"}>{item.status}</span>{item.reasons.map((reason) => <p className="package-reason" key={reason}>{reason}</p>)}</article>)}</div>
-      {!!plan.warnings.length && <div className="package-warning"><strong>Optional dependency notes</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div>}
-      {!!plan.errors.length && <div className="error-box">{plan.errors.map((item) => <p key={item}>{item}</p>)}</div>}
-    </section>}
-    {!!list?.errors.length && <div className="error-box"><strong>Catalogue diagnostics</strong>{list.errors.map((item, index) => <p key={index}>{item}</p>)}</div>}
+    
   </div>;
 }
 
-
-type InstallationJob = {
-  id: string;
-  createdAtUnixMs: number;
-  updatedAtUnixMs: number;
-  targetPlatform: string;
-  targetArchitecture: string;
-  selectedPackageIds: string[];
-  status: "draft" | "awaiting_approval" | "approved" | "running" | "succeeded" | "failed" | "cancelled" | "blocked";
-  attempt: number;
-  events: { timestampUnixMs: number; from: string | null; to: string; message: string }[];
-};
-
-type InstallationPreview = {
-  targetPlatform: string;
-  targetArchitecture: string;
-  installOrder: string[];
-  steps: { packageId: string; packageName: string; packageVersion: string | null; manager: string; mappingVerificationStatus: "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed"; executable: string; arguments: string[]; commandPreview: string; status: string; note: string; reasons: string[] }[];
-  blockedPackages: string[];
-  warnings: string[];
-  limitations: string[];
-  executionEnabled: boolean;
-};
-
-function Installer({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
-  const [catalogue, setCatalogue] = useState<PluginList | null>(null);
-  const [preview, setPreview] = useState<InstallationPreview | null>(null);
-  const [jobs, setJobs] = useState<InstallationJob[]>([]);
-  const [savingJob, setSavingJob] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [building, setBuilding] = useState(false);
-  const [error, setError] = useState("");
-  const [platform, setPlatform] = useState("");
-  const [architecture, setArchitecture] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const [result, host, history] = await Promise.all([
-        invoke<PluginList>("list_plugins"),
-        invoke<{ platform: string; architecture: string }>("detect_package_managers").catch(() => null),
-        invoke<InstallationJob[]>("list_installation_jobs").catch((reason) => {
-          setError("Saved installation history could not be loaded: " + String(reason));
-          return [];
-        }),
-      ]);
-      setPlatform(host?.platform ?? "");
-      setArchitecture(host?.architecture ?? "");
-      if (!host) setError("Host detection is unavailable. Catalogue browsing remains available, but installation previews are disabled.");
-      setCatalogue(result);
-      setJobs(history);
-      setSelected((current) => current.filter((id) => result.catalogue.some((entry) => entry.id === id)));
-      setPreview(null);
-    } catch (reason) { setError(String(reason)); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
-
-  const entries = catalogue?.catalogue ?? [];
-  const supportedHost = ["windows", "linux"].includes(platform) && ["x86_64", "aarch64"].includes(architecture);
-  const toggle = (id: string) => {
-    setSelected((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id].sort());
-    setPreview(null);
-  };
-  const savePreviewToHistory = async () => {
-    if (!preview) return;
-    setSavingJob(true); setError("");
-    try {
-      const job = await invoke<InstallationJob>("create_installation_job", {
-        selectedIds: selected,
-        targetPlatform: platform,
-        targetArchitecture: architecture,
-        expectedPreview: preview,
-      });
-      setJobs((current) => [job, ...current.filter((item) => item.id !== job.id)].slice(0, 100));
-    } catch (reason) { setError(String(reason)); }
-    finally { setSavingJob(false); }
-  };
-
-  const buildPreview = async () => {
-    setBuilding(true); setError(""); setPreview(null);
-    try {
-      const result = await invoke<InstallationPreview>("preview_installation", {
-        selectedIds: selected,
-        targetPlatform: platform,
-        targetArchitecture: architecture,
-      });
-      setPreview(result);
-    } catch (reason) { setError(String(reason)); }
-    finally { setBuilding(false); }
-  };
-
-  return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SELECTED APPS</div><h1>Review your setup</h1><p>Check what Bifrost has prepared. You stay in control before any system changes.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button></div>
-    <div className="package-warning"><strong>This version is review-only</strong><p>Bifrost can prepare and save a plan, but it cannot download or install apps yet. Your computer will not be changed.</p></div>
-    <div className="catalogue-plan-action"><span>{selected.length} apps in your list</span><button className="primary-button" disabled={!selected.length || !supportedHost || loading || building} onClick={() => void buildPreview()}>{building ? "Checking…" : "Check my list"}</button></div>
-    {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No apps are available yet</h3><p>Go to Browse Software to see the apps currently included with Bifrost.</p></div> : <div className="catalogue-grid">{!selected.length && <p>Your list is empty. Open “Get apps” to add some.</p>}{entries.filter((entry) => selected.includes(entry.id)).sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Include in my setup</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId + " — " + (method.verificationStatus === "repository-confirmed" ? "repository confirmed" : method.verificationStatus === "upstream-confirmed" ? "upstream confirmed" : method.verificationStatus === "catalogue-listed" ? "listed in package catalogue" : "not independently verified")).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
-    {preview && <section className="package-plan-panel"><h2>Check results</h2><p>Nothing was downloaded or changed. Bifrost cannot install apps yet.</p><ul className="check-list">{preview.steps.map((step) => <li key={step.packageId}><strong>{step.packageName}</strong><span>{step.status === "preview_ready" ? "Install steps prepared" : "Needs attention"}</span>{step.reasons.map((reason) => <small key={reason}>{reason}</small>)}<details><summary>Technical details</summary><small>{step.note}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>Source mapping: {step.mappingVerificationStatus}</small></details></li>)}</ul>{preview.warnings.map((item) => <p key={item}>{item}</p>)}<button className="secondary-button" disabled={savingJob || preview.executionEnabled} onClick={() => void savePreviewToHistory()}>{savingJob ? "Saving…" : "Save this list to history"}</button></section>}<details className="installation-history"><summary>Saved history ({jobs.length})</summary>{jobs.map((job) => <p key={job.id}>{new Date(Number(job.createdAtUnixMs)).toLocaleString()} · {job.selectedPackageIds.map((id) => entries.find((entry) => entry.id === id)?.name ?? id).join(", ")}</p>)}</details>
-  </div>;
-}
 
 type WorkspaceBackupSummary = { id: string; createdAtUnixMs: number; selectedPackageCount: number };
 
@@ -686,3 +554,41 @@ function Plugins({ list, error, loading, onRefresh, onToggle }: { list: PluginLi
 }
 
 export default App;
+
+function InstallBar({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
+  const [queue, setQueue] = useState<{ id: string; name: string; status: string }[]>([]);
+  const [stage, setStage] = useState<"idle" | "confirm" | "running" | "done">("idle");
+  const [error, setError] = useState("");
+  const prepare = async () => {
+    setError("");
+    try {
+      const list = await invoke<PluginList>("list_plugins");
+      const known = selected.filter((id) => list.catalogue.some((entry) => entry.id === id));
+      const plan = await invoke<PackagePlan>("resolve_package_plan", { selectedIds: known, targetPlatform: "windows", targetArchitecture: "x86_64" });
+      if (!plan.installOrder.length) { setError("None of the chosen apps can be installed on Windows."); return; }
+      setQueue(plan.installOrder.map((id) => ({ id, name: list.catalogue.find((entry) => entry.id === id)?.name ?? id, status: "Waiting" })));
+      setStage("confirm");
+    } catch (reason) { setError(String(reason)); }
+  };
+  const install = async () => {
+    setStage("running");
+    for (const item of queue) {
+      const mark = (status: string) => setQueue((current) => current.map((row) => row.id === item.id ? { ...row, status } : row));
+      mark("Installing…");
+      try {
+        mark(await invoke<string>("install_app", { id: item.id }));
+        setSelected((current) => current.filter((id) => id !== item.id));
+      } catch (reason) { mark(String(reason)); }
+    }
+    setStage("done");
+  };
+  if (stage === "idle" && !selected.length) return null;
+  return <section className="install-bar" aria-live="polite">
+    {stage === "idle" ? <><strong>{selected.length} chosen</strong><button type="button" className="secondary-button" onClick={() => setSelected([])}>Clear</button><button type="button" className="primary-button" onClick={() => void prepare()}>Install</button></> : <>
+      <ul>{queue.map((row) => <li key={row.id}><strong>{row.name}</strong> <span>{row.status}</span></li>)}</ul>
+      {stage === "confirm" && <><p>Bifrost will install these with WinGet and accept their licence agreements for you. Windows may ask for permission.</p><button type="button" className="secondary-button" onClick={() => setStage("idle")}>Cancel</button><button type="button" className="primary-button" onClick={() => void install()}>Yes, install</button></>}
+      {stage === "done" && <button type="button" className="primary-button" onClick={() => setStage("idle")}>Close</button>}
+    </>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
+}

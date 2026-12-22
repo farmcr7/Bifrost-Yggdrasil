@@ -112,6 +112,13 @@ struct PackageDependencySummary {
     optional: bool,
 }
 
+impl CatalogueEntry {
+    pub fn winget_id(&self, id: &str) -> Option<&str> {
+        if self.id != id { return None; }
+        self.install_methods.iter().find(|method| method.manager == "winget").map(|method| method.package_id.as_str())
+    }
+}
+
 const SUPPORTED_MANAGERS: &[&str] = &[
     "winget", "apt", "dnf", "pacman", "zypper", "flatpak", "snap", "brew",
 ];

@@ -1,4 +1,5 @@
 mod catalogue;
+mod installer;
 mod plugins;
 mod system_discovery;
 mod system_analysis;
@@ -178,6 +179,15 @@ fn resolve_package_plan(
     )
 }
 
+#[tauri::command]
+async fn install_app(app: tauri::AppHandle, id: String) -> Result<String, String> {
+    let list = list_plugins(app)?;
+    let package_id = list.catalogue.iter().find_map(|entry| entry.winget_id(&id))
+        .ok_or("This app has no WinGet source in the catalogue.")?.to_string();
+    tauri::async_runtime::spawn_blocking(move || installer::winget_install(&package_id))
+        .await.map_err(|error| error.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -190,6 +200,7 @@ pub fn run() {
             system_analysis::analyze_system,
             package_managers::detect_package_managers,
             resolve_package_plan,
+            install_app,
             installation_engine::preview_installation,
             list_installation_jobs,
             create_installation_job,
