@@ -117,9 +117,14 @@ function App() {
   useEffect(() => {
     let active = true;
     invoke<string[]>("load_selected_packages")
-      .then((ids) => { if (active) setSelectedPackageIds(ids); })
-      .catch((reason) => { if (active) setNotice("Saved setup could not be loaded: " + String(reason)); })
-      .finally(() => { if (active) setSelectionReady(true); });
+      .then((ids) => {
+        if (!active) return;
+        setSelectedPackageIds(ids);
+        setSelectionReady(true);
+      })
+      .catch((reason) => {
+        if (active) setNotice("Saved setup could not be loaded. Automatic saving is paused to protect the existing file: " + String(reason));
+      });
     return () => { active = false; };
   }, []);
 
@@ -127,7 +132,7 @@ function App() {
     if (!selectionReady) return;
     selectionSaveQueue.current = selectionSaveQueue.current
       .catch(() => undefined)
-      .then(() => invoke("save_selected_packages", { selectedIds: selectedPackageIds }))
+      .then(async () => { await invoke("save_selected_packages", { selectedIds: selectedPackageIds }); })
       .catch((reason) => setNotice("Your latest setup selection could not be saved: " + String(reason)));
   }, [selectedPackageIds, selectionReady]);
 
