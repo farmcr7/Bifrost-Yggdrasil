@@ -295,7 +295,7 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
             if !install_keys.insert((manager.clone(), method.package_id.clone())) {
                 return Err(format!("Duplicate install method for {}", package.id));
             }
-            if !matches!(method.verification_status.as_str(), "unverified" | "upstream-confirmed" | "repository-confirmed") {
+            if !matches!(method.verification_status.as_str(), "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed") {
                 return Err(format!("Invalid package mapping verification status for {}", package.id));
             }
             install_methods.push(InstallMethodSummary {
