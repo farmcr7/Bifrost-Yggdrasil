@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
+type UserPreferences = { schemaVersion: 1; theme: "dark" | "light"; reduceMotion: boolean };
 type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installed" | "installer" | "backup" | "plugins" | "settings";
 type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
 type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string; verificationStatus?: "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed" }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
@@ -112,7 +113,33 @@ function App() {
   const [notice, setNotice] = useState("");
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [selectionReady, setSelectionReady] = useState(false);
+  const [preferences, setPreferences] = useState<UserPreferences>({ schemaVersion: 1, theme: "dark", reduceMotion: false });
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const preferencesSaveQueue = useRef(Promise.resolve());
   const selectionSaveQueue = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let active = true;
+    invoke<UserPreferences>("load_user_preferences")
+      .then((value) => {
+        if (!active) return;
+        setPreferences(value);
+        setPreferencesReady(true);
+      })
+      .catch((reason) => {
+        if (active) setNotice("Preferences could not be loaded. Saving is paused to protect the existing settings file: " + String(reason));
+      });
+    return () => { active = false; };
+  }, []);
+
+  const updatePreferences = useCallback((next: UserPreferences) => {
+    if (!preferencesReady) return;
+    setPreferences(next);
+    preferencesSaveQueue.current = preferencesSaveQueue.current
+      .catch(() => undefined)
+      .then(async () => { await invoke("save_user_preferences", { preferences: next }); })
+      .catch((reason) => setNotice("Your preference change could not be saved: " + String(reason)));
+  }, [preferencesReady]);
 
   useEffect(() => {
     let active = true;
@@ -154,7 +181,7 @@ function App() {
   const title = useMemo(() => nav.find((item) => item.id === active)?.label ?? "Dashboard", [active]);
   const groups = [...new Set(nav.map((item) => item.group))];
 
-  return <div className="app-shell">
+  return <div className="app-shell" data-theme={preferences.theme} data-reduced-motion={preferences.reduceMotion ? "true" : "false"}>
     <aside className="sidebar">
       <button className="brand" onClick={() => setActive("dashboard")} aria-label="Bifrost dashboard">
         <span className="brand-mark">B<span>✦</span></span><span className="brand-copy"><strong>BIFROST</strong><small>YGGDRASIL</small></span>
@@ -174,7 +201,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -682,6 +709,37 @@ function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
       <div className="content-grid">{data.groups.map((group, index) => <article className="content-card" key={group.title}><div className="content-card-top"><span className="content-number">0{index + 1}</span><span className="content-decoration">{["✧", "⌘", "◈"][index % 3]}</span></div><h3>{group.title}</h3><p>{group.description}</p><ul>{group.items.map((item) => <li key={item}><span>✦</span>{item}</li>)}</ul><span className="coming-label">PLANNED CAPABILITY</span></article>)}</div>
       <div className="implementation-callout"><span className="callout-icon">◷</span><div><strong>This area is a UI preview, not an active feature.</strong><p>Backup and settings integrations are not connected yet. No software is being scanned, downloaded or installed from this screen.</p></div><button onClick={() => onAction("This capability is still being developed.")}>Got it</button></div>
     </>}
+  </div>;
+}
+
+function Settings({ preferences, ready, onChange }: {
+  preferences: UserPreferences;
+  ready: boolean;
+  onChange: (value: UserPreferences) => void;
+}) {
+  const update = (patch: Partial<Pick<UserPreferences, "theme" | "reduceMotion">>) => onChange({ ...preferences, ...patch });
+  return <div className="section-page settings-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONALIZE YOUR WORKSPACE</div><h1>Settings</h1><p>Adjust how Bifrost looks and moves. Your preferences are stored locally on this computer.</p></div><span className="planned-pill"><i /> {ready ? "Saved locally" : "Settings unavailable"}</span></div>
+    {!ready && <div className="package-warning" role="status"><strong>Preferences are read-only right now</strong><p>Bifrost could not load the existing preferences file. Changes are disabled so a damaged or unreadable file is never silently overwritten.</p></div>}
+    <section className="settings-group">
+      <div className="settings-group-heading"><span className="eyebrow">APPEARANCE</span><h2>Choose your workspace theme</h2><p>Switch between the original dark workspace and a brighter light theme.</p></div>
+      <div className="settings-choice-grid">
+        <button type="button" className={preferences.theme === "dark" ? "settings-choice selected" : "settings-choice"} onClick={() => update({ theme: "dark" })} disabled={!ready} aria-pressed={preferences.theme === "dark"}>
+          <span className="theme-preview theme-preview-dark"><i /><i /><i /><b /></span><strong>Dark</strong><small>Focused, low-glare workspace</small>
+        </button>
+        <button type="button" className={preferences.theme === "light" ? "settings-choice selected" : "settings-choice"} onClick={() => update({ theme: "light" })} disabled={!ready} aria-pressed={preferences.theme === "light"}>
+          <span className="theme-preview theme-preview-light"><i /><i /><i /><b /></span><strong>Light</strong><small>Bright, high-contrast workspace</small>
+        </button>
+      </div>
+    </section>
+    <section className="settings-group">
+      <div className="settings-group-heading"><span className="eyebrow">MOTION</span><h2>Animation and movement</h2><p>Reduce interface movement for a calmer experience. This affects decorative transitions and animations, not system operations.</p></div>
+      <label className="settings-toggle-row"><span><strong>Reduce motion</strong><small>Minimize animations and transition effects throughout the app.</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={(event) => update({ reduceMotion: event.target.checked })} disabled={!ready} /><span className="settings-toggle" aria-hidden="true" /></label>
+    </section>
+    <section className="settings-group settings-info">
+      <div className="settings-group-heading"><span className="eyebrow">LANGUAGE</span><h2>Application language</h2><p><strong>English</strong> is the currently supported interface language. Arabic and right-to-left layout are planned, but are not presented as available until the full interface is translated and reviewed.</p></div>
+    </section>
+    <div className="settings-footnote">These settings affect the Bifrost interface only. They do not change Windows, Linux, installed applications, or system accessibility preferences.</div>
   </div>;
 }
 
