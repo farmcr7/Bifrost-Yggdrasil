@@ -100,7 +100,6 @@ fn list_workspace_backups(app: tauri::AppHandle) -> Result<Vec<workspace_state::
 fn restore_workspace_backup(app: tauri::AppHandle, id: String) -> Result<Vec<String>, String> {
     let directory = app.path().app_data_dir().map_err(|error| error.to_string())?;
     let selected = workspace_state::restore_backup(&directory, &id)?;
-    workspace_state::save_selected_packages(&workspace_state_file(&app)?, &selected)?;
     Ok(selected)
 }
 
