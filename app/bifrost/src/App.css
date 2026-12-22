@@ -547,3 +547,7 @@
 .installed-filter:hover { border-color:var(--accent, #6b9bd1); color:var(--text-primary, #e6edf5); }
 .installed-filter.active { border-color:var(--accent, #6b9bd1); background:rgba(83,137,194,.16); color:var(--text-primary, #e6edf5); }
 .app-shell[data-reduced-motion="true"] .installed-filter { transition:none; }
+
+
+.installed-filter:disabled { opacity:.48; cursor:not-allowed; }
+.installed-filter:disabled:hover { border-color:var(--border-subtle, #344255); color:var(--text-secondary, #a9b8ca); }
