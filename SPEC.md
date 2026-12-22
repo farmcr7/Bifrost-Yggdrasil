@@ -1548,3 +1548,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Exact textual version comparisons are explicitly differentiated from semantic version ordering and update detection.
 - The Settings page distinguishes preference loading from a failed/unavailable preference store. It no longer describes the initial loading state as a read-only failure.
 - If a preference save fails, the page displays a warning that the visible choice may not persist after restart and permits another change/save attempt.
+
+
+## 27. Catalogue-backed environment quick-start profiles
+
+- Developer Environment includes optional "Core developer toolkit" and "GitHub workflow" selection profiles.
+- Gaming Environment includes optional "PC gaming essentials" and "Gaming creator toolkit" selection profiles.
+- Profiles reference only existing concrete catalogue IDs from the bundled catalogue. No profile invents package definitions or adds placeholders.
+- Profile application merges available IDs into the existing selection without duplicates and preserves all other selected software.
+- UI reports how many profile entries are present in the enabled catalogue and how many are already selected. Missing entries are omitted; a profile with no available entries cannot be applied.
+- Applying a profile only changes the saved software selection. It does not resolve, download, approve or install packages. The normal resolver and installation preview remain the next review step.
