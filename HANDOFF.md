@@ -605,5 +605,5 @@ The main branch has not been changed by this UI milestone.
 - Added exact identity association for dpkg/APT and Pacman only, using the inventory's package identifier and the exact manager/packageId tuple from catalogue install methods.
 - Exact associations show the catalogue entry name and manager. Non-matches remain explicitly labelled “In inventory”.
 - No fuzzy matching by display name, publisher, or version. Windows registry GUIDs are not treated as WinGet IDs. RPM inventory is not mapped to DNF/Zypper because its source does not identify which manager owns the package.
-- Association is read-only and informational; no catalogue entries are hidden and no installation/update/uninstall state is changed.
+- Association is read-only and informational; no catalogue entries are hidden and no installation/update/uninstall state is changed. Inventory and catalogue reads are isolated so a catalogue lookup failure does not hide a successfully retrieved inventory; the UI explains when comparison is unavailable.
 - No tests, builds, formatting checks, or CI were run.
