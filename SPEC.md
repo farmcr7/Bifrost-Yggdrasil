@@ -1499,3 +1499,15 @@ The current interface is a functional engineering prototype, not an acceptable f
 - No version ordering, “update available” badge, update command, remote release polling, or package-manager repository refresh is performed.
 - Inventory and catalogue remain read-only. This milestone is a transparent version-context foundation, not a software update checker.
 - No tests, builds, formatting checks, or CI were run under the first-release validation policy.
+
+
+## 24. Persistent setup selection and local backup/restore
+
+- The selected software catalogue IDs are now persisted in the application data directory and restored when Bifrost starts.
+- Selection persistence uses a bounded JSON file, strict canonical ID validation, duplicate rejection, and atomic sibling-temp replacement.
+- Backup snapshots are stored locally under the Bifrost application data directory. Each snapshot contains schema version, unique backup ID, creation timestamp, and selected software catalogue IDs.
+- The backup store is bounded to 20 retained snapshots; each file is limited to 1 MiB and each selection to 1,000 unique IDs. Backup discovery rejects symlink/non-regular files and skips malformed or unsupported snapshots.
+- Restore validates the snapshot identity, schema, bounds, and every package ID before replacing the saved selection. The UI asks for confirmation and clearly states that restore replaces only Bifrost's software selection.
+- These backups do not include installed applications, personal files, operating-system settings, credentials, plugin files, or installation history. They do not execute package managers or modify the host.
+- This is the first operational Backup & Restore milestone, not a full-system backup utility.
+- No tests, builds, formatting checks, or CI were run during development, per the first-release validation policy.
