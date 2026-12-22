@@ -1479,3 +1479,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Entries are labelled “In inventory”, not “Installed and verified”. No automatic matching against catalogue entries or installed-state suppression is performed. Display-name similarity and Windows uninstall product GUIDs are not treated as package-manager IDs.
 - The screen provides a direct route back to Browse Software. It does not expose uninstall/update actions.
 - No tests, builds, formatting checks, or CI were run, consistent with the first-release validation policy.
+
+
+## 22. Conservative installed-software catalogue association
+
+- The Installed Apps screen now also reads the enabled plugin catalogue and associates inventory rows only when the package database source identifies the manager unambiguously and the package identifier exactly equals a catalogue install-method identifier.
+- Currently eligible source-to-manager mappings are dpkg database → APT and Pacman local database → Pacman. Matching is exact and case-sensitive; no fuzzy name, publisher, or version matching is used.
+- Windows uninstall-registry product GUIDs are not interpreted as WinGet package IDs. RPM inventory is not auto-associated because the RPM database alone does not distinguish DNF from Zypper.
+- Exact associations are labelled “Exact package match” and display the catalogue entry and manager. Other rows remain “In inventory”; absence of a match is not evidence that the software is absent from the catalogue.
+- Search also includes exact-match catalogue names. The association is informational only and does not change installation selection, hide catalogue entries, or initiate updates/uninstalls.
+- No tests, builds, formatting checks, or CI were run under the first-release validation policy.
