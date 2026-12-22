@@ -540,3 +540,10 @@
 .app-shell[data-theme="light"] .metadata-review-age.recent { color:#286348; border-color:#c8e3d3; background:#edf8f1; }
 .app-shell[data-theme="light"] .metadata-review-age.aging { color:#795b27; border-color:#eadbb8; background:#fff8e9; }
 .app-shell[data-theme="light"] .metadata-review-age.stale { color:#8a3d3d; border-color:#eccaca; background:#fff0f0; }
+
+
+.installed-filter-row { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:10px 0 14px; }
+.installed-filter { appearance:none; border:1px solid var(--border-subtle, #344255); border-radius:999px; padding:7px 11px; background:var(--surface-muted, #182333); color:var(--text-secondary, #a9b8ca); font:inherit; font-size:10px; cursor:pointer; transition:background .16s ease,border-color .16s ease,color .16s ease; }
+.installed-filter:hover { border-color:var(--accent, #6b9bd1); color:var(--text-primary, #e6edf5); }
+.installed-filter.active { border-color:var(--accent, #6b9bd1); background:rgba(83,137,194,.16); color:var(--text-primary, #e6edf5); }
+.app-shell[data-reduced-motion="true"] .installed-filter { transition:none; }
