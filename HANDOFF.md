@@ -647,3 +647,12 @@ The main branch has not been changed by this UI milestone.
 - English is accurately shown as the only supported UI language; Arabic/RTL remains planned.
 - Added Rust tests for preference defaults, round-trip persistence, invalid theme and unknown schema. Not executed.
 - No build, test, formatter, or CI command was run.
+
+
+## Installed version reference comparison
+
+- Installed Apps now shows a conservative exact-text comparison when an exact package identity match and both version strings exist.
+- UI states whether the text matches or differs from the catalogue reference; absent versions are not comparable.
+- This is explicitly not semantic version comparison and never labels software as outdated, up to date, or update available.
+- Latest change is frontend-only plus CSS; no package manager or network query is performed.
+- No tests/build/formatter/CI were run.
