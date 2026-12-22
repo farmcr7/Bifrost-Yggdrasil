@@ -155,7 +155,7 @@
         {
           "manager": "winget",
           "packageId": "GitHub.cli",
-          "verificationStatus": "unverified"
+          "verificationStatus": "catalogue-listed"
         },
         {
           "manager": "apt",
@@ -308,7 +308,7 @@
         {
           "manager": "winget",
           "packageId": "7zip.7zip",
-          "verificationStatus": "unverified"
+          "verificationStatus": "catalogue-listed"
         }
       ],
       "dependencies": [],
@@ -424,7 +424,7 @@
         {
           "manager": "winget",
           "packageId": "OBSProject.OBSStudio",
-          "verificationStatus": "unverified"
+          "verificationStatus": "catalogue-listed"
         },
         {
           "manager": "apt",
@@ -460,7 +460,7 @@
         {
           "manager": "winget",
           "packageId": "Discord.Discord",
-          "verificationStatus": "unverified"
+          "verificationStatus": "catalogue-listed"
         }
       ],
       "dependencies": [],
