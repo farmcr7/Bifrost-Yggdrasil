@@ -432,3 +432,62 @@
   .settings-group { grid-template-columns:1fr; gap:18px; padding:18px; }
   .settings-choice-grid { max-width:520px; }
 }
+
+
+/* Light-theme coverage for dashboard diagnostics and catalogue/installer panels */
+.app-shell[data-theme="light"] .status-panel,
+.app-shell[data-theme="light"] .quick-panel,
+.app-shell[data-theme="light"] .analysis-details,
+.app-shell[data-theme="light"] .analysis-finding,
+.app-shell[data-theme="light"] .analysis-summary,
+.app-shell[data-theme="light"] .manager-row,
+.app-shell[data-theme="light"] .load-order-panel,
+.app-shell[data-theme="light"] .package-plan-panel,
+.app-shell[data-theme="light"] .installation-history,
+.app-shell[data-theme="light"] .installation-job-row,
+.app-shell[data-theme="light"] .backup-list,
+.app-shell[data-theme="light"] .backup-row { background:#fff; border-color:#dbe4ef; color:#2b4059; }
+.app-shell[data-theme="light"] .status-panel h3,
+.app-shell[data-theme="light"] .quick-panel h3,
+.app-shell[data-theme="light"] .analysis-details h3,
+.app-shell[data-theme="light"] .package-plan-panel h2,
+.app-shell[data-theme="light"] .installation-history h2 { color:#263d58; }
+.app-shell[data-theme="light"] .status-placeholder p,
+.app-shell[data-theme="light"] .status-meta,
+.app-shell[data-theme="light"] .system-note,
+.app-shell[data-theme="light"] .quick-panel>p,
+.app-shell[data-theme="light"] .analysis-finding p,
+.app-shell[data-theme="light"] .analysis-finding small,
+.app-shell[data-theme="light"] .manager-row>div small { color:#657991; }
+.app-shell[data-theme="light"] .status-meta b,
+.app-shell[data-theme="light"] .quick-panel>button { color:#385675; }
+.app-shell[data-theme="light"] .quick-panel>button { border-color:#e0e7f0; }
+.app-shell[data-theme="light"] .dashboard-note { background:#edf5fb; border-color:#d5e5f1; }
+.app-shell[data-theme="light"] .dashboard-note p { color:#526a82; }
+.app-shell[data-theme="light"] .analysis-details>summary { color:#365c7e; }
+.app-shell[data-theme="light"] .analysis-details[open]>summary { background:#f0f5fa; border-color:#dbe4ef; }
+.app-shell[data-theme="light"] .analysis-finding { background:#f9fbfd; }
+.app-shell[data-theme="light"] .analysis-finding p b { color:#314d6b; }
+.app-shell[data-theme="light"] .analysis-limitations>strong { color:#5f7894; }
+.app-shell[data-theme="light"] .manager-row.is-available { background:#eff8f2; border-color:#cfe5d6; }
+.app-shell[data-theme="light"] .manager-feedback { color:#5d7189; border-color:#d4dfeb; }
+.app-shell[data-theme="light"] .implementation-callout { background:#f5f8fc; border-color:#d9e3ed; }
+.app-shell[data-theme="light"] .implementation-callout strong { color:#2b435e; }
+.app-shell[data-theme="light"] .implementation-callout p { color:#687b91; }
+.app-shell[data-theme="light"] .installation-job-row small,
+.app-shell[data-theme="light"] .installation-job-events small { color:#647991; }
+.app-shell[data-theme="light"] .package-plan-note,
+.app-shell[data-theme="light"] .package-order,
+.app-shell[data-theme="light"] .package-plan-item { color:#4f647d; }
+.app-shell[data-theme="light"] .package-plan-item { background:#f8fafd; border-color:#dbe4ef; }
+.app-shell[data-theme="light"] .installer-command { background:#edf2f8; color:#2b4664; }
+.app-shell[data-theme="light"] .content-card li { color:#526780; }
+.app-shell[data-theme="light"] .coming-label,
+.app-shell[data-theme="light"] .content-number { color:#71869f; }
+.app-shell[data-theme="light"] .banner-symbol { color:#436b9022; text-shadow:none; }
+.app-shell[data-theme="light"] .planned-pill { color:#42637b; background:#eef5f8; border-color:#d1e2e8; }
+.app-shell[data-theme="light"] .catalogue-card-category,
+.app-shell[data-theme="light"] .plugin-meta { color:#657b94; }
+.app-shell[data-theme="light"] .installed-version-reference { background:#f5f8fc; border-color:#dce5ef; }
+.app-shell[data-theme="light"] .installed-version-reference strong { color:#304c6a; }
+.app-shell[data-theme="light"] .installed-version-reference small { color:#647991; }
