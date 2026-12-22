@@ -710,3 +710,6 @@ The main branch has not been changed by this UI milestone.
 
 ## Redesign batch 1
 New navigation, Home, My list shows only chosen apps, CSS redesign layer (see SPEC “UX redesign”). Not built or tested, per user instruction. Old CSS and unused section copy still need cleanup.
+
+## Redesign batch 2
+Removed SectionPage and sectionCopy; ready-made sets moved into Get apps; My list simplified. Not built or tested.

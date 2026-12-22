@@ -582,3 +582,7 @@
 .home-goals small{color:var(--muted);font-size:13px}
 .home-computer summary{cursor:pointer;padding:12px 0}
 @media (max-width:760px){.sidebar{width:72px}.main-area{margin-left:72px}.nav-item span:nth-child(2),.brand-copy,.nav-group-title,.sidebar-bottom{display:none}}
+.ready-set{margin:0 8px 12px 0}
+.check-list{list-style:none;padding:0}
+.check-list li{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--line)}
+.check-list small{color:var(--muted)}

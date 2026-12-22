@@ -32,44 +32,6 @@ const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
   { id: "settings", label: "Settings", icon: "⚙", group: "More" },
 ];
 
-const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins" | "installed">, { title: string; description: string; status: string; groups: { title: string; description: string; items: string[] }[] }> = {
-  essential: { title: "Essential Applications", description: "The everyday tools that make a fresh system feel like yours.", status: "Catalogue integration in progress", groups: [
-    { title: "Web & Communication", description: "Browse, connect and collaborate.", items: ["Web browsers", "Messaging & meetings", "Email clients"] },
-    { title: "Productivity", description: "Get work done with a clean toolkit.", items: ["Documents & PDF", "Notes & knowledge", "File management"] },
-    { title: "Utilities", description: "Small tools that make a big difference.", items: ["Archive managers", "Media players", "System utilities"] },
-  ]},
-  developer: { title: "Developer Environment", description: "Build the development setup that matches the way you work.", status: "Profiles and package resolver planned", groups: [
-    { title: "Development profiles", description: "Curated starting points. Every selection will remain customizable.", items: ["Full Stack Developer", "Flutter Developer", "Python Developer", "AI Engineer"] },
-    { title: "Build & ship", description: "Tools for the complete development lifecycle.", items: ["Frontend & Web", "Backend & APIs", "Databases", "DevOps & Cloud"] },
-    { title: "More disciplines", description: "Specialized toolchains for different projects.", items: ["Desktop Development", "Game Development", "Mobile Development", "Machine Learning"] },
-  ]},
-  gaming: { title: "Gaming Environment", description: "Gaming platforms, runtimes and useful companion tools.", status: "Hardware-aware recommendations planned", groups: [
-    { title: "Gaming platforms", description: "Your libraries and launchers in one place.", items: ["Steam", "Epic Games", "GOG", "Xbox app"] },
-    { title: "Runtimes & components", description: "Common components used by games.", items: ["Visual C++ Redistributables", ".NET Desktop Runtime", "DirectX components", "Vulkan components"] },
-    { title: "Gaming utilities", description: "Capture, communicate and monitor.", items: ["Discord", "OBS Studio", "MSI Afterburner", "RivaTuner Statistics Server"] },
-  ]},
-  advanced: { title: "Advanced Tools", description: "A carefully curated toolbox for users who want more control.", status: "Tool catalogue planned", groups: [
-    { title: "System & diagnostics", description: "Understand and maintain your system.", items: ["Hardware information", "System monitoring", "Disk analysis"] },
-    { title: "Network", description: "Inspect and troubleshoot connectivity.", items: ["Network diagnostics", "Connection tools", "DNS utilities"] },
-    { title: "Power tools", description: "More capable tools for advanced workflows.", items: ["Backup utilities", "Virtualization tools", "Security utilities"] },
-  ]},
-  catalogue: { title: "Software Catalogue", description: "Explore software definitions from trusted publishers and package sources.", status: "Metadata catalogue foundation in progress", groups: [
-    { title: "Browse categories", description: "Software will be organized into clear, searchable collections.", items: ["Essential", "Development", "Gaming", "Advanced"] },
-    { title: "Trust comes first", description: "Every supported package needs clear provenance and compatibility.", items: ["Official publisher sources", "Operating-system repositories", "Compatibility details", "Verification rules"] },
-  ]},
-  installer: { title: "Installation Manager", description: "Review planned changes and follow every operation from start to finish.", status: "Installation engine not connected", groups: [
-    { title: "Your operations", description: "This area will show live activity once the engine is implemented.", items: ["Installation queue", "Progress and logs", "Retry and safe cancellation", "Completed history"] },
-    { title: "User control", description: "Nothing should modify your system without your approval.", items: ["Review before execution", "Permission explanations", "Clear success and failure results"] },
-  ]},
-  backup: { title: "Backup & Restore", description: "Keep your Bifrost setup portable and recoverable.", status: "Backup engine planned", groups: [
-    { title: "Create a backup", description: "Choose what Bifrost should preserve.", items: ["Bifrost preferences", "Selected software lists", "Environment profiles", "Plugin state"] },
-    { title: "Restore safely", description: "Review backup contents before restoring.", items: ["Inspect backup", "Validate data", "Choose what to restore"] },
-  ]},
-  settings: { title: "Settings", description: "Shape Bifrost around your workflow.", status: "Settings panel planned", groups: [
-    { title: "Appearance", description: "Make the workspace comfortable.", items: ["Dark and light themes", "Language: English / العربية", "Motion preferences"] },
-    { title: "Application", description: "Manage how Bifrost behaves.", items: ["Startup preferences", "Storage locations", "Privacy & diagnostics"] },
-  ]},
-};
 
 type AnalysisFinding = { id: string; severity: string; title: string; message: string; recommendation: string; evidence: string; confidence: string };
 type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discoveryLimitations: string[] };
@@ -121,6 +83,7 @@ function App() {
   const [pluginError, setPluginError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [appCategory, setAppCategory] = useState("all");
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [selectionReady, setSelectionReady] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>({ schemaVersion: 1, theme: "dark", reduceMotion: false });
@@ -214,14 +177,14 @@ function App() {
     <main className="main-area">
       <header className="topbar"><strong>{title}</strong></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onStart={(value) => { setAppCategory(value); setActive("catalogue"); }} onNavigate={setActive} count={selectedPackageIds.length} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue category={appCategory} setCategory={setAppCategory} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : null}
         {notice && <div className="notice" role="status">{notice}</div>}
       </div>
     </main>
   </div>;
 }
 
-function Dashboard({ onNavigate, count }: { onNavigate: (id: SectionId) => void; count: number }) {
+function Dashboard({ onStart, onNavigate, count }: { onStart: (value: string) => void; onNavigate: (id: SectionId) => void; count: number }) {
   const [system, setSystem] = useState<SystemInfo | null>(cachedSystemSnapshot?.inventory ?? null);
   const [analysis, setAnalysis] = useState<SystemAnalysis | null>(cachedSystemSnapshot?.analysis ?? null);
   const [analysisError, setAnalysisError] = useState(cachedSystemSnapshot?.analysisError ?? "");
@@ -273,9 +236,9 @@ function Dashboard({ onNavigate, count }: { onNavigate: (id: SectionId) => void;
     </section>
     <h2 className="home-heading">Or start from what you do</h2>
     <div className="home-goals">
-      <button onClick={() => onNavigate("essential")}><strong>Everyday use</strong><small>Common apps for any computer</small></button>
-      <button onClick={() => onNavigate("developer")}><strong>Coding</strong><small>Tools for building software</small></button>
-      <button onClick={() => onNavigate("gaming")}><strong>Gaming</strong><small>Game stores and helpers</small></button>
+      <button onClick={() => onStart("Everyday")}><strong>Everyday use</strong><small>Common apps for any computer</small></button>
+      <button onClick={() => onStart("Developer")}><strong>Coding</strong><small>Tools for building software</small></button>
+      <button onClick={() => onStart("Gaming")}><strong>Gaming</strong><small>Game stores and helpers</small></button>
     </div>
     <details className="home-computer"><summary>About this computer</summary>
     <div className="dashboard-bottom">
@@ -336,7 +299,14 @@ function Dashboard({ onNavigate, count }: { onNavigate: (id: SectionId) => void;
 }
 
 
-function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
+const readySets = [
+  { category: "Developer", title: "Core developer toolkit", ids: ["developer.git.git", "developer.editor.vscode", "developer.runtime.python", "developer.runtime.nodejs"] },
+  { category: "Developer", title: "GitHub workflow", ids: ["developer.git.git", "developer.editor.vscode", "developer.github.cli"] },
+  { category: "Gaming", title: "PC gaming essentials", ids: ["gaming.platform.steam", "gaming.chat.discord"] },
+  { category: "Gaming", title: "Gaming creator toolkit", ids: ["gaming.platform.steam", "gaming.capture.obs", "gaming.chat.discord"] },
+];
+
+function Catalogue({ category, setCategory, selected, setSelected, onNavigate }: { category: string; setCategory: (value: string) => void; selected: string[]; setSelected: Dispatch<SetStateAction<string[]>>; onNavigate: (id: SectionId) => void }) {
   const [list, setList] = useState<PluginList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -345,7 +315,6 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
   const [plan, setPlan] = useState<PackagePlan | null>(null);
   const [planning, setPlanning] = useState(false);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
   const entries = list?.catalogue ?? [];
   const disabledSources = list?.plugins.filter((plugin) => !plugin.enabled) ?? [];
   const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))].sort((a, b) => a.localeCompare(b)), [entries]);
@@ -417,6 +386,10 @@ function Catalogue({ selected, setSelected, onNavigate }: { selected: string[]; 
       <div className="catalogue-category-filter" role="group" aria-label="Filter apps by category"><button type="button" className={category === "all" ? "category-chip active" : "category-chip"} onClick={() => setCategory("all")}>All <span>{entries.length}</span></button>{categories.map((item) => <button type="button" key={item} className={category === item ? "category-chip active" : "category-chip"} onClick={() => setCategory(item)}>{item} <span>{categoryCounts[item]}</span></button>)}</div>
       <div className="catalogue-selection-tools"><span>{filteredEntries.length} {filteredEntries.length === 1 ? "app" : "apps"} shown</span><button type="button" onClick={selectVisible} disabled={!filteredEntries.length}>Select all {filteredEntries.length}</button><button type="button" onClick={clearSelection} disabled={!selected.length}>Clear choices</button></div>
     </div>
+    {readySets.filter((set) => set.category === category).map((set) => {
+      const ids = set.ids.filter((id) => entries.some((entry) => entry.id === id));
+      return ids.length > 0 && <button key={set.title} type="button" className="secondary-button ready-set" onClick={() => setSelected((current) => [...new Set([...current, ...ids])].sort())}>Add “{set.title}” ({ids.length} apps)</button>;
+    })}
     {selectedEntries.length > 0 && <section className="selected-apps-strip" aria-label="Your selected apps"><div><strong>Your setup ({selectedEntries.length})</strong><span>{selectedEntries.map((entry) => entry.name).join(" · ")}</span></div><button type="button" onClick={clearSelection}>Clear</button></section>}
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && <button className="secondary-button" onClick={() => onNavigate("plugins")}>Review software sources →</button>}</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
@@ -539,10 +512,10 @@ function Installer({ selected, setSelected }: { selected: string[]; setSelected:
   return <div className="section-page">
     <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR SELECTED APPS</div><h1>Review your setup</h1><p>Check what Bifrost has prepared. You stay in control before any system changes.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button></div>
     <div className="package-warning"><strong>This version is review-only</strong><p>Bifrost can prepare and save a plan, but it cannot download or install apps yet. Your computer will not be changed.</p></div>
-    <div className="catalogue-toolbar"><div><span className="eyebrow">DETECTED HOST TARGET</span><div className="catalogue-targets"><label>Platform<select value={platform} disabled><option value="windows">Windows</option><option value="linux">Linux</option></select></label><label>Architecture<select value={architecture} disabled><option value="x86_64">x86_64</option><option value="aarch64">ARM64 (aarch64)</option></select></label></div></div><div className="catalogue-plan-action"><span>{selected.length} apps chosen</span><button className="primary-button" disabled={!selected.length || !supportedHost || loading || building} onClick={() => void buildPreview()}>{building ? "Preparing review…" : "Prepare my review →"}</button></div></div>
+    <div className="catalogue-plan-action"><span>{selected.length} apps in your list</span><button className="primary-button" disabled={!selected.length || !supportedHost || loading || building} onClick={() => void buildPreview()}>{building ? "Checking…" : "Check my list"}</button></div>
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No apps are available yet</h3><p>Go to Browse Software to see the apps currently included with Bifrost.</p></div> : <div className="catalogue-grid">{!selected.length && <p>Your list is empty. Open “Get apps” to add some.</p>}{entries.filter((entry) => selected.includes(entry.id)).sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Include in my setup</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId + " — " + (method.verificationStatus === "repository-confirmed" ? "repository confirmed" : method.verificationStatus === "upstream-confirmed" ? "upstream confirmed" : method.verificationStatus === "catalogue-listed" ? "listed in package catalogue" : "not independently verified")).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
-    {preview && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">NON-EXECUTING COMMAND PREVIEW</span><h2>Installation preview</h2></div><span className="muted-label">{preview.targetPlatform} · {preview.targetArchitecture}</span></div><p className="package-plan-note">Preview only. Bifrost has not started a process, downloaded software, or modified your system.</p><div className="package-plan-summary"><div><strong>{preview.steps.length}</strong><span>Steps generated</span></div><div><strong>{preview.steps.filter((step) => step.status === "preview_ready").length}</strong><span>Preview ready</span></div><div><strong>{preview.blockedPackages.length}</strong><span>Blocked</span></div><div><strong>{preview.executionEnabled ? "Yes" : "No"}</strong><span>Execution enabled</span></div></div>{preview.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{preview.installOrder.join(" → ")}</p></div>}{!!preview.warnings.length && <div className="package-warning"><strong>Resolver warnings</strong>{preview.warnings.map((item, index) => <p key={index}>{item}</p>)}</div>}<div className="package-plan-items">{preview.steps.map((step) => <article className="package-plan-item" key={step.packageId}><div><strong>{step.packageName}</strong><small>{step.packageId}{step.packageVersion ? " · v" + step.packageVersion : ""} · {step.manager || "No manager"}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>{step.note}</small>{step.manager && <span className={"mapping-verification " + step.mappingVerificationStatus}>{step.mappingVerificationStatus === "repository-confirmed" ? "Repository mapping confirmed" : step.mappingVerificationStatus === "upstream-confirmed" ? "Upstream mapping confirmed" : step.mappingVerificationStatus === "catalogue-listed" ? "Listed in package catalogue" : "Mapping not independently verified"}</span>}{!!step.reasons.length && <ul className="package-step-reasons">{step.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}</div><span className={step.status === "preview_ready" ? "state-chip enabled" : "state-chip"}>{step.status.replace(/_/g, " ")}</span></article>)}</div>{!!preview.limitations.length && <div className="package-warning"><strong>Current safety and capability limits</strong>{preview.limitations.map((item) => <p key={item}>{item}</p>)}</div>}<div className="installer-save-row"><p>This saves a local plan snapshot only. It does not approve or execute installation.</p><button className="secondary-button" disabled={savingJob || preview.executionEnabled} onClick={() => void savePreviewToHistory()}>{savingJob ? "Saving plan…" : "Save plan to history"}</button></div></section>}{<section className="installation-history"><div className="section-heading"><div><span className="eyebrow">LOCAL ACTIVITY</span><h2>Installation history</h2></div><span className="muted-label">{jobs.length} saved plans</span></div>{jobs.length ? jobs.map((job) => <article className="installation-job-row" key={job.id}><div><strong>{job.selectedPackageIds.join(" · ")}</strong><small>{job.targetPlatform} · {job.targetArchitecture} · {new Date(Number(job.createdAtUnixMs)).toLocaleString()}</small><small>Retries {job.attempt} · {job.events.length} recorded events</small><div className="installation-job-events">{job.events.slice(-4).map((event, index) => <small key={index}>{event.to.replace(/_/g, " ")} · {event.message}</small>)}</div></div><span className={"state-chip " + (job.status === "draft" ? "enabled" : "")}>{job.status.replace(/_/g, " ")}</span></article>) : <div className="empty-state"><h3>No saved plans yet</h3><p>Prepare a preview and save it to create a local activity record.</p></div>}</section>}
+    {preview && <section className="package-plan-panel"><h2>Check results</h2><p>Nothing was downloaded or changed. Bifrost cannot install apps yet.</p><ul className="check-list">{preview.steps.map((step) => <li key={step.packageId}><strong>{step.packageName}</strong><span>{step.status === "preview_ready" ? "Install steps prepared" : "Needs attention"}</span>{step.reasons.map((reason) => <small key={reason}>{reason}</small>)}<details><summary>Technical details</summary><small>{step.note}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>Source mapping: {step.mappingVerificationStatus}</small></details></li>)}</ul>{preview.warnings.map((item) => <p key={item}>{item}</p>)}<button className="secondary-button" disabled={savingJob || preview.executionEnabled} onClick={() => void savePreviewToHistory()}>{savingJob ? "Saving…" : "Save this list to history"}</button></section>}<details className="installation-history"><summary>Saved history ({jobs.length})</summary>{jobs.map((job) => <p key={job.id}>{new Date(Number(job.createdAtUnixMs)).toLocaleString()} · {job.selectedPackageIds.map((id) => entries.find((entry) => entry.id === id)?.name ?? id).join(", ")}</p>)}</details>
   </div>;
 }
 
@@ -669,78 +642,6 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
     </>}
   </div>;
 }
-function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
-  section: Exclude<SectionId, "dashboard" | "plugins" | "installed">;
-  selected: string[];
-  setSelected: Dispatch<SetStateAction<string[]>>;
-  onNavigate: (id: SectionId) => void;
-  onAction: (message: string) => void;
-}) {
-  const data = sectionCopy[section];
-  const categoryBySection: Partial<Record<SectionId, string>> = {
-    essential: "Everyday",
-    developer: "Developer",
-    gaming: "Gaming",
-    advanced: "Advanced",
-  };
-  const category = categoryBySection[section];
-  const [list, setList] = useState<PluginList | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!category) return;
-    let active = true;
-    setLoading(true);
-    setError("");
-    invoke<PluginList>("list_plugins")
-      .then((result) => { if (active) setList(result); })
-      .catch((reason) => { if (active) setError(String(reason)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [category]);
-
-  const entries = useMemo(
-    () => (list?.catalogue ?? []).filter((entry) => entry.category === category).sort((a, b) => a.name.localeCompare(b.name)),
-    [list, category],
-  );
-  const toggle = (id: string) => setSelected((current) =>
-    current.includes(id) ? current.filter((value) => value !== id) : [...current, id].sort()
-  );
-  const profileDefinitions = section === "developer" ? [
-    { id: "developer-core", title: "Core developer toolkit", description: "A practical foundation for source control, editing and common scripting workflows.", packageIds: ["developer.git.git", "developer.editor.vscode", "developer.runtime.python", "developer.runtime.nodejs"] },
-    { id: "github-workflow", title: "GitHub workflow", description: "Work with local repositories, GitHub projects and pull requests.", packageIds: ["developer.git.git", "developer.editor.vscode", "developer.github.cli"] },
-  ] : section === "gaming" ? [
-    { id: "pc-gaming", title: "PC gaming essentials", description: "Start with a PC game library and community communication.", packageIds: ["gaming.platform.steam", "gaming.chat.discord"] },
-    { id: "gaming-creator", title: "Gaming creator toolkit", description: "Add game capture and streaming tools alongside your game library.", packageIds: ["gaming.platform.steam", "gaming.capture.obs", "gaming.chat.discord"] },
-  ] : [];
-  const availableCatalogueIds = new Set((list?.catalogue ?? []).map((entry) => entry.id));
-  const addProfile = (ids: string[]) => setSelected((current) => [...new Set([...current, ...ids.filter((id) => availableCatalogueIds.has(id))])].sort());
-  const toggleProfile = (ids: string[]) => addProfile(ids);
-
-  return <div className="section-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> BIFROST WORKSPACE</div><h1>{data.title}</h1><p>{data.description}</p></div><span className="planned-pill"><i /> {category ? "Connected to software catalogue" : data.status}</span></div>
-    {category ? <>
-      <div className="section-banner"><div><span className="hero-kicker">CURATED SOFTWARE</span><h2>Tools for your<br /><em>next possibility.</em></h2><p>These are real catalogue entries available from the enabled software sources. Add what you need; you can review every choice before any system changes.</p><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse all software →</button></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
-      {profileDefinitions.length > 0 && <section className="environment-profiles"><div className="section-heading"><div><span className="eyebrow">QUICK START</span><h2>Start with a ready-made setup</h2></div><span className="muted-label">Optional software selections</span></div><p className="environment-profile-intro">Choose a starting point. Bifrost only adds matching software from the enabled catalogue to your selection; nothing is installed until a future installation workflow is available and approved.</p><div className="environment-profile-grid">{profileDefinitions.map((profile) => { const profileEntries = profile.packageIds.filter((id) => availableCatalogueIds.has(id)); const alreadySelected = profileEntries.filter((id) => selected.includes(id)).length; return <article className="environment-profile-card" key={profile.id}><span className="eyebrow">{section === "developer" ? "DEVELOPER PROFILE" : "GAMING PROFILE"}</span><h3>{profile.title}</h3><p>{profile.description}</p><small>{profileEntries.length} of {profile.packageIds.length} catalogue entries available · {alreadySelected} already selected</small><button className="secondary-button" disabled={!profileEntries.length || profileEntries.every((id) => selected.includes(id))} onClick={() => toggleProfile(profileEntries)}>{!profileEntries.length ? "Not available in catalogue" : profileEntries.every((id) => selected.includes(id)) ? "Already in my setup" : "Add profile to my setup →"}</button></article>; })}</div></section>}
-      <div className="section-heading"><div><span className="eyebrow">AVAILABLE APPS</span><h2>{data.title}</h2></div><span className="muted-label">{entries.length} available</span></div>
-      {error && <div className="error-box" role="alert">Could not load the software catalogue: {error}</div>}
-      {loading && !list ? <div className="empty-state"><span>◌</span><h3>Loading available apps</h3><p>Reading your enabled software sources.</p></div> : entries.length ? <div className="catalogue-grid">{entries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
-        <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>{selected.includes(entry.id) ? "Added to my setup" : "Add to my setup"}</span></label>
-        <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>{entry.description && <p className="catalogue-description">{entry.description}</p>}
-        <div className="catalogue-meta">{entry.publisher}</div>
-        <details className="software-details"><summary>Compatibility and sources</summary><div className="catalogue-meta">{entry.platforms?.join(" / ") || "All supported platforms"} · {entry.architectures?.join(" / ") || "All supported architectures"}</div><div className="catalogue-meta">{entry.installMethods?.map((method) => method.manager + ": " + method.packageId + " (" + (method.verificationStatus === "repository-confirmed" ? "repository confirmed" : method.verificationStatus === "upstream-confirmed" ? "upstream confirmed" : method.verificationStatus === "catalogue-listed" ? "listed in package catalogue" : "not independently verified") + ")").join(" · ") || "No package source mapped"}</div></details>
-      </article>)}</div> : <div className="empty-state"><span>▦</span><h3>No apps in this collection yet</h3><p>This collection only shows software definitions that have been reviewed and added to an enabled source. We won't fill it with placeholder apps.</p><button className="secondary-button" onClick={() => onNavigate("catalogue")}>Browse all available software →</button></div>}
-      {selected.length > 0 && <div className="catalogue-review-action"><span>{selected.length} {selected.length === 1 ? "app" : "apps"} selected across your collections</span><button className="primary-button" onClick={() => onNavigate("installer")}>Review my setup →</button></div>}
-    </> : <>
-      <div className="section-banner"><div><span className="hero-kicker">BUILT AROUND YOUR WORKFLOW</span><h2>Everything in its<br /><em>right place.</em></h2><p>This section is part of the Bifrost experience. Its backup and preference integrations are still being designed.</p></div><div className="banner-symbol">{nav.find((item) => item.id === section)?.icon ?? "✦"}</div></div>
-      <div className="section-heading"><div><span className="eyebrow">EXPLORE</span><h2>What you'll find here</h2></div><span className="muted-label">Planned experience</span></div>
-      <div className="content-grid">{data.groups.map((group, index) => <article className="content-card" key={group.title}><div className="content-card-top"><span className="content-number">0{index + 1}</span><span className="content-decoration">{["✧", "⌘", "◈"][index % 3]}</span></div><h3>{group.title}</h3><p>{group.description}</p><ul>{group.items.map((item) => <li key={item}><span>✦</span>{item}</li>)}</ul><span className="coming-label">PLANNED CAPABILITY</span></article>)}</div>
-      <div className="implementation-callout"><span className="callout-icon">◷</span><div><strong>This area is a UI preview, not an active feature.</strong><p>Backup and settings integrations are not connected yet. No software is being scanned, downloaded or installed from this screen.</p></div><button onClick={() => onAction("This capability is still being developed.")}>Got it</button></div>
-    </>}
-  </div>;
-}
-
 function Settings({ preferences, ready, status, onChange }: {
   preferences: UserPreferences;
   ready: boolean;

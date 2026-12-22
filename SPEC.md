@@ -1618,3 +1618,8 @@ The current interface is a functional engineering prototype, not an acceptable f
 2. Rewrite My list and preview results in plain language.
 3. Loading, empty and error states per page, with a retry action.
 4. Keyboard and contrast review in both themes.
+
+### Decisions and batch 2
+- Approved: project name stays Bifrost Yggdrasil; technology stays Rust, Tauri 2, React and TypeScript.
+- Approved order: finish the UI, then real installation on Windows (WinGet) with confirmation, progress and errors, then Linux, then restore after reinstall. Installation is not implemented yet.
+- Implemented (not built or tested): goal collections are category filters inside Get apps; My list shows check results in plain language with technical details collapsed.
