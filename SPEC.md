@@ -1578,3 +1578,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - The label describes only the age of the catalogue metadata review. It does not establish that an installed version is current, that a package is available, or that a source is safe/authentic.
 - Exact installed-version text comparison remains unchanged and is not promoted to semantic version or update detection.
 - The UI explains the distinction next to the review-age label.
+
+
+## 30. Installed-software catalogue filters
+
+- Installed Apps provides three filters: all inventory entries, exact catalogue identity matches, and entries without an exact catalogue match.
+- Counts are based on the same conservative identity rule already defined: exact package ID plus an unambiguous supported manager/database source only.
+- Search text is applied together with the selected filter; sorting remains alphabetical.
+- If catalogue loading fails, catalogue-dependent filters are disabled and the view returns to All. The UI does not mislabel every installed app as unmatched when comparison data is unavailable.
+- Filtering is read-only and does not change installed software or setup selections.
