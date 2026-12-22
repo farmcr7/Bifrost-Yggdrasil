@@ -517,3 +517,15 @@
 .app-shell[data-theme="light"] .environment-profile-card p { color:#63778f; }
 .app-shell[data-theme="light"] .environment-profile-card small { color:#70839a; }
 .app-shell[data-theme="light"] .environment-profile-intro { color:#61758d; }
+
+
+.mapping-verification { display:inline-flex; width:fit-content; max-width:100%; margin-top:7px; padding:4px 8px; border:1px solid #465267; border-radius:20px; color:#aab8ca; background:#1b2635; font-size:9px; line-height:1.35; }
+.mapping-verification.catalogue-listed { color:#b5c8e5; border-color:#465f83; background:#1c2b40; }
+.mapping-verification.upstream-confirmed { color:#a9d8c0; border-color:#38684f; background:#192f27; }
+.mapping-verification.repository-confirmed { color:#9fd7c2; border-color:#33725b; background:#153329; }
+.mapping-verification.unverified { color:#e4c48f; border-color:#6b5638; background:#302719; }
+.app-shell[data-theme="light"] .mapping-verification { color:#65778d; border-color:#d9e2ec; background:#f3f6fa; }
+.app-shell[data-theme="light"] .mapping-verification.catalogue-listed { color:#46617f; border-color:#d1deed; background:#eff5fc; }
+.app-shell[data-theme="light"] .mapping-verification.upstream-confirmed,
+.app-shell[data-theme="light"] .mapping-verification.repository-confirmed { color:#286348; border-color:#c8e3d3; background:#edf8f1; }
+.app-shell[data-theme="light"] .mapping-verification.unverified { color:#795b27; border-color:#eadbb8; background:#fff8e9; }
