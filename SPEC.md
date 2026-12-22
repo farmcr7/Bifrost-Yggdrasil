@@ -1558,3 +1558,14 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Profile application merges available IDs into the existing selection without duplicates and preserves all other selected software.
 - UI reports how many profile entries are present in the enabled catalogue and how many are already selected. Missing entries are omitted; a profile with no available entries cannot be applied.
 - Applying a profile only changes the saved software selection. It does not resolve, download, approve or install packages. The normal resolver and installation preview remain the next review step.
+
+
+## 28. Package mapping verification in installation previews
+
+- Installation preview steps now carry the selected package mapping's `verificationStatus` from catalogue metadata.
+- The Installer displays one of four explicit confidence labels: repository confirmed, upstream confirmed, listed in package catalogue, or not independently verified.
+- This status describes evidence for the package identifier mapping only. It is not a security/trust verdict, source authenticity guarantee, package availability check, or permission to execute.
+- Steps without a selected manager/mapping do not display a mapping-confidence badge.
+- Legacy serialized preview steps without this field deserialize as `unverified`, preventing older snapshots from receiving an optimistic status.
+- No execution behavior is enabled or changed; previews remain non-executing.
+- Compatibility and serialization tests were added but not executed during development.
