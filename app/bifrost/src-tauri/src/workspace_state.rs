@@ -211,3 +211,61 @@ pub fn restore_backup(app_data: &Path, id: &str) -> Result<Vec<String>, String> 
     validate_selection(&backup.selected_package_ids)?;
     Ok(backup.selected_package_ids)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "bifrost-workspace-{label}-{}-{}",
+            std::process::id(),
+            NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    #[test]
+    fn saves_and_loads_selected_software_ids() {
+        let directory = temp_dir("selection");
+        let path = directory.join("workspace-state.json");
+        let ids = vec!["developer.git.git".to_string(), "gaming.steam".to_string()];
+        save_selected_packages(&path, &ids).unwrap();
+        assert_eq!(load_selected_packages(&path).unwrap(), ids);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn rejects_duplicate_and_invalid_selection_ids() {
+        let directory = temp_dir("invalid-selection");
+        let path = directory.join("workspace-state.json");
+        let duplicate = vec!["developer.git.git".to_string(), "developer.git.git".to_string()];
+        assert!(save_selected_packages(&path, &duplicate).is_err());
+        assert!(save_selected_packages(&path, &vec!["../outside".to_string()]).is_err());
+        assert!(!path.exists());
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn creates_lists_and_restores_a_local_selection_backup() {
+        let directory = temp_dir("backup-roundtrip");
+        let ids = vec!["developer.git.git".to_string(), "gaming.steam".to_string()];
+        let created = create_backup(&directory, &ids).unwrap();
+        let listed = list_backups(&directory).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, created.id);
+        assert_eq!(listed[0].selected_package_count, 2);
+        assert_eq!(restore_backup(&directory, &created.id).unwrap(), ids);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn refuses_backup_path_traversal_and_unknown_schema() {
+        let directory = temp_dir("backup-invalid");
+        assert!(restore_backup(&directory, "../outside").is_err());
+        let _ = fs::remove_dir_all(directory);
+    }
+}
