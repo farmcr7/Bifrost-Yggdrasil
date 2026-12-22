@@ -577,3 +577,13 @@ The main branch has not been changed by this UI milestone.
 - The catalogue parser accepts the new status, and both Browse Software and collection technical details render it as “listed in package catalogue”.
 - All remaining mappings stay unverified. No installation execution behavior changed.
 - Automated tests, formatting, builds, and CI were intentionally not run under the first-release validation policy.
+
+
+## Installed software inventory — development
+
+- Added `installed_software.rs` with a separate async Tauri command, `list_installed_software`.
+- Windows source: uninstall registry entries across HKLM/HKCU and 64/32-bit paths. Filters obvious system components/update entries and avoids `Win32_Product` side effects.
+- Linux source: first available local dpkg, RPM, or Pacman database. No repository refresh or package mutation.
+- Inventory has bounded output (2 MiB / 5,000 entries), sanitized fields, source labels, completeness flag, and coverage caveats.
+- Not yet connected to the frontend or catalogue reconciliation. Do not use display-name-only matching to infer installed state.
+- No tests, builds, formatting, or CI run, per first-release validation policy.
