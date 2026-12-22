@@ -19,7 +19,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Notepad++.Notepad++"
+          "packageId": "Notepad++.Notepad++",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -45,7 +46,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Microsoft.PowerToys"
+          "packageId": "Microsoft.PowerToys",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -72,15 +74,18 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Microsoft.VisualStudioCode"
+          "packageId": "Microsoft.VisualStudioCode",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "code"
+          "packageId": "code",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "dnf",
-          "packageId": "code"
+          "packageId": "code",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -106,19 +111,23 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Git.Git"
+          "packageId": "Git.Git",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "git"
+          "packageId": "git",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "dnf",
-          "packageId": "git"
+          "packageId": "git",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "git"
+          "packageId": "git",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -145,19 +154,23 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "GitHub.cli"
+          "packageId": "GitHub.cli",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "gh"
+          "packageId": "gh",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "dnf",
-          "packageId": "gh"
+          "packageId": "gh",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "github-cli"
+          "packageId": "github-cli",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -182,7 +195,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "GitHub.GitHubDesktop"
+          "packageId": "GitHub.GitHubDesktop",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -209,19 +223,23 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "OpenJS.NodeJS.LTS"
+          "packageId": "OpenJS.NodeJS.LTS",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "nodejs"
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "dnf",
-          "packageId": "nodejs"
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "nodejs"
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -248,19 +266,23 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Python.Python.3.13"
+          "packageId": "Python.Python.3.13",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "python3"
+          "packageId": "python3",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "dnf",
-          "packageId": "python3"
+          "packageId": "python3",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "python"
+          "packageId": "python",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -285,7 +307,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "7zip.7zip"
+          "packageId": "7zip.7zip",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -310,7 +333,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Google.Chrome"
+          "packageId": "Google.Chrome",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -335,7 +359,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Mozilla.Firefox"
+          "packageId": "Mozilla.Firefox",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -361,15 +386,18 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "VideoLAN.VLC"
+          "packageId": "VideoLAN.VLC",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "vlc"
+          "packageId": "vlc",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "vlc"
+          "packageId": "vlc",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -395,15 +423,18 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "OBSProject.OBSStudio"
+          "packageId": "OBSProject.OBSStudio",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "obs-studio"
+          "packageId": "obs-studio",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "obs-studio"
+          "packageId": "obs-studio",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -428,7 +459,8 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Discord.Discord"
+          "packageId": "Discord.Discord",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
@@ -454,15 +486,18 @@
       "installMethods": [
         {
           "manager": "winget",
-          "packageId": "Valve.Steam"
+          "packageId": "Valve.Steam",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "apt",
-          "packageId": "steam"
+          "packageId": "steam",
+          "verificationStatus": "unverified"
         },
         {
           "manager": "pacman",
-          "packageId": "steam"
+          "packageId": "steam",
+          "verificationStatus": "unverified"
         }
       ],
       "dependencies": [],
