@@ -698,3 +698,12 @@ The main branch has not been changed by this UI milestone.
 - Counts use exact package identity matches only; no fuzzy matching was added.
 - Catalogue-dependent filters are disabled when catalogue data cannot be loaded, preventing a false "unmatched" classification.
 - No install, update or uninstall operations are exposed. No tests/build/CI run.
+
+
+## Installed Apps: package mapping evidence
+
+- Exact catalogue matches now expose the matched install method's evidence status: repository-confirmed, upstream-confirmed, catalogue-listed, or unverified.
+- Missing status values on older catalogue records are displayed as unverified.
+- The label describes mapping evidence only; it is not a security/trust verdict, availability check, update check, or install authorization.
+- No fuzzy matching or system-changing action was added. Dark and light theme styles are included.
+- SPEC Section 31 records the behavior and safety boundary. No tests, builds, formatter, or CI were run during this development batch.
