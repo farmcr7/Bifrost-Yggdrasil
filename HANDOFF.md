@@ -663,3 +663,13 @@ The main branch has not been changed by this UI milestone.
 - Settings now shows a dedicated loading state while preferences are being read. The read-only warning appears only when the preference store is actually unavailable.
 - A failed save is surfaced separately and clarifies that the current displayed value may not survive restart.
 - Installed Apps version comparison remains exact-text only and is not an update signal.
+
+
+## Environment quick-start profiles
+
+- Developer Environment now offers Core developer toolkit (Git, VS Code, Python, Node.js) and GitHub workflow (Git, VS Code, GitHub CLI).
+- Gaming Environment now offers PC gaming essentials (Steam, Discord) and Gaming creator toolkit (Steam, OBS Studio, Discord).
+- Profile cards are derived only from actual catalogue IDs. Missing definitions are not fabricated; UI reports availability and selected counts.
+- Applying a profile adds only available IDs, deduplicates the user's existing selection, and does not install anything.
+- Updated responsive styling for dark and light themes.
+- No tests/build/formatter/CI were run.
