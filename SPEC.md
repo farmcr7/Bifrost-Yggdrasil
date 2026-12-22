@@ -1489,3 +1489,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Exact associations are labelled “Exact package match” and display the catalogue entry and manager. Other rows remain “In inventory”; absence of a match is not evidence that the software is absent from the catalogue.
 - Search also includes exact-match catalogue names. Inventory retrieval and catalogue lookup fail independently: if catalogue loading fails, the inventory remains visible with a comparison-unavailable notice. The association is informational only and does not change installation selection, hide catalogue entries, or initiate updates/uninstalls.
 - No tests, builds, formatting checks, or CI were run under the first-release validation policy.
+
+
+## 23. Installed version context — update-awareness groundwork
+
+- Exact package-identity matches now display the installed version beside the catalogue-declared package version, where either value exists.
+- The catalogue metadata review date and publisher reference are displayed with the version context when available.
+- Catalogue version is descriptive metadata; its provenance/review timestamp does not establish that it is the newest upstream or repository release. The UI therefore calls it “Catalogue reference” and explicitly states that no update status has been determined.
+- No version ordering, “update available” badge, update command, remote release polling, or package-manager repository refresh is performed.
+- Inventory and catalogue remain read-only. This milestone is a transparent version-context foundation, not a software update checker.
+- No tests, builds, formatting checks, or CI were run under the first-release validation policy.
