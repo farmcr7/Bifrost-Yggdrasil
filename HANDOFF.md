@@ -540,3 +540,11 @@ The main branch has not been changed by this UI milestone.
 - The starter catalogue records 2026-12-22 as its review checkpoint and uses the official publisher website as a metadata reference. This is not represented as proof of package ID correctness or repository availability.
 - Browse Software exposes the review date and publisher reference under Technical details, with keyboard-visible focus styling.
 - No tests, builds, or CI have been run for this batch yet.
+
+
+## Package mapping verification confidence — current development
+- Added per-install-method `verificationStatus` with strict allowed values: `unverified`, `upstream-confirmed`, and `repository-confirmed`. Legacy manifests default to `unverified`; unknown values are rejected.
+- The 15 starter package mappings are explicitly marked `unverified`. This intentionally avoids upgrading confidence based only on package-name resemblance or a general publisher website.
+- Browse Software and category cards now disclose mapping confidence alongside manager/package identifiers. This is informational only; no install action was enabled.
+- Added regression coverage for legacy default, explicit supported status, and rejection of unknown status.
+- No tests/build/CI have been run for this batch yet.
