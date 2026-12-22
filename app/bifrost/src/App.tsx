@@ -35,7 +35,7 @@ const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
   { id: "settings", label: "Settings", icon: "☷", group: "PREFERENCES" },
 ];
 
-const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins">, { title: string; description: string; status: string; groups: { title: string; description: string; items: string[] }[] }> = {
+const sectionCopy: Record<Exclude<SectionId, "dashboard" | "plugins" | "installed">, { title: string; description: string; status: string; groups: { title: string; description: string; items: string[] }[] }> = {
   essential: { title: "Essential Applications", description: "The everyday tools that make a fresh system feel like yours.", status: "Catalogue integration in progress", groups: [
     { title: "Web & Communication", description: "Browse, connect and collaborate.", items: ["Web browsers", "Messaging & meetings", "Email clients"] },
     { title: "Productivity", description: "Get work done with a clean toolkit.", items: ["Documents & PDF", "Notes & knowledge", "File management"] },
@@ -519,7 +519,7 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
   </div>;
 }
 function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
-  section: Exclude<SectionId, "dashboard" | "plugins">;
+  section: Exclude<SectionId, "dashboard" | "plugins" | "installed">;
   selected: string[];
   setSelected: Dispatch<SetStateAction<string[]>>;
   onNavigate: (id: SectionId) => void;
