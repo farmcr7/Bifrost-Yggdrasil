@@ -494,18 +494,18 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
+  const [catalogueError, setCatalogueError] = useState("");
   const refresh = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const [software, plugins] = await Promise.all([
-        invoke<InstalledSoftwareInventory>("list_installed_software"),
-        invoke<PluginList>("list_plugins"),
-      ]);
-      setInventory(software);
-      setCatalogue(plugins.catalogue);
-    }
-    catch (reason) { setError(String(reason)); setInventory(null); setCatalogue([]); }
-    finally { setLoading(false); }
+    setLoading(true); setError(""); setCatalogueError("");
+    const [softwareResult, catalogueResult] = await Promise.allSettled([
+      invoke<InstalledSoftwareInventory>("list_installed_software"),
+      invoke<PluginList>("list_plugins"),
+    ]);
+    if (softwareResult.status === "fulfilled") setInventory(softwareResult.value);
+    else { setError(String(softwareResult.reason)); setInventory(null); }
+    if (catalogueResult.status === "fulfilled") setCatalogue(catalogueResult.value.catalogue);
+    else { setCatalogue([]); setCatalogueError(String(catalogueResult.reason)); }
+    setLoading(false);
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   const matchByInventoryIdentity = useCallback((item: InstalledSoftwareItem): CatalogueIdentityMatch[] => {
@@ -529,8 +529,9 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
     {loading && !inventory && <div className="empty-state"><span>◌</span><h3>Reading installed apps</h3><p>Bifrost is checking local software records. Your system is not being modified.</p></div>}
     {inventory && <>
       <div className="plugin-summary-strip installed-summary"><div><strong>{inventory.items.length.toLocaleString()}</strong><span>Inventory entries</span></div><div><strong>{inventory.complete ? "Within source limit" : "May be incomplete"}</strong><span>Coverage status</span></div><div><strong>{inventory.source}</strong><span>Data source</span></div><div className="plugin-strip-caption">Read-only local records</div></div>
+      {catalogueError && <div className="package-warning"><strong>Catalogue comparison unavailable</strong><p>The inventory is still shown, but Bifrost could not load catalogue identities for comparison: {catalogueError}</p></div>}
       {!inventory.complete && <div className="package-warning"><strong>Inventory may be incomplete</strong><p>The source reached its reporting limit. Some entries may not be shown.</p></div>}
-      <label className="catalogue-search installed-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, publisher, or version" aria-label="Search installed apps" /></label>
+      <label className="catalogue-search installed-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, publisher, version, or catalogue match" aria-label="Search installed apps" /></label>
       <div className="catalogue-selection-tools installed-results"><span>{items.length.toLocaleString()} {items.length === 1 ? "app" : "apps"} shown</span>{search && <button type="button" onClick={() => setSearch("")}>Clear search</button>}</div>
       {items.length ? <div className="installed-software-list">{items.map((item, index) => <article className="installed-software-row" key={item.source + ":" + item.name + ":" + (item.version ?? "") + ":" + index}><div className="installed-software-icon" aria-hidden="true">▣</div><div className="installed-software-main"><strong>{item.name}</strong><span>{[item.publisher, item.version ? "Version " + item.version : null].filter(Boolean).join(" · ") || "Version and publisher not provided"}</span>{item.packageId && <small>Source identifier: {item.packageId}</small>}</div>{(() => { const matches = matchByInventoryIdentity(item); return matches.length ? <div className="installed-catalogue-matches"><span className="state-chip enabled">Exact package match</span><small>{matches.map((match) => match.name + " (" + match.manager + ")").join(" · ")}</small></div> : <span className="state-chip">In inventory</span>; })()}</article>)}</div> : <div className="empty-state"><span>⌕</span><h3>{inventory.items.length ? "No matching apps" : "No apps were reported"}</h3><p>{inventory.items.length ? "Try another search term or clear your search." : "The selected local inventory source returned no software entries. This does not prove that no applications are installed."}</p>{search && <button className="secondary-button" onClick={() => setSearch("")}>Clear search</button>}</div>}
       <details className="software-details inventory-limitations"><summary>About this list and its limitations</summary><div className="catalogue-meta">Source: {inventory.source}. Records do not prove an application is launchable, current, authentic, or safe.</div>{inventory.notes.map((note, index) => <div className="catalogue-meta" key={index}>{note}</div>)}<div className="catalogue-meta">Portable apps and software without a registered package or uninstall record may not appear. Catalogue associations are shown only for exact package-ID matches from the dpkg/APT or Pacman database. Windows registry identifiers are not WinGet IDs; RPM inventory cannot reliably distinguish DNF from Zypper. Similar display names are never treated as proof.</div></details>
