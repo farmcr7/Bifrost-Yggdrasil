@@ -74,6 +74,24 @@ fn workspace_state_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, St
     Ok(directory.join("workspace-state.json"))
 }
 
+fn preferences_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let directory = app.path().app_data_dir().map_err(|error| error.to_string())?;
+    Ok(directory.join("preferences.json"))
+}
+
+#[tauri::command]
+fn load_user_preferences(app: tauri::AppHandle) -> Result<workspace_state::UserPreferences, String> {
+    workspace_state::load_preferences(&preferences_file(&app)?)
+}
+
+#[tauri::command]
+fn save_user_preferences(
+    app: tauri::AppHandle,
+    preferences: workspace_state::UserPreferences,
+) -> Result<(), String> {
+    workspace_state::save_preferences(&preferences_file(&app)?, &preferences)
+}
+
 #[tauri::command]
 fn load_selected_packages(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     workspace_state::load_selected_packages(&workspace_state_file(&app)?)
@@ -176,6 +194,8 @@ pub fn run() {
             list_installation_jobs,
             create_installation_job,
             installed_software::list_installed_software,
+            load_user_preferences,
+            save_user_preferences,
             load_selected_packages,
             save_selected_packages,
             create_workspace_backup,
