@@ -5,7 +5,7 @@
 > **Developer identity:** Hugin  
 > **Tagline:** One System. Every Possibility.
 
-This document is the single source of truth for the project's approved decisions, scope, architecture, safety requirements, and implementation status. Read it before making significant changes. Update it whenever the user approves a meaningful decision or a feature is implemented and tested.
+This document is the single source of truth for the project's approved decisions, scope, architecture, safety requirements, and implementation status. Read it before making significant changes. Update it whenever the user approves a meaningful decision or a feature is implemented. Testing is intentionally deferred until the first-release validation phase; implementation documentation must not imply that unrun tests have passed.
 
 ---
 
@@ -1430,3 +1430,14 @@ The current interface is a functional engineering prototype, not an acceptable f
 - `upstream-confirmed` means the package identifier was checked against an authoritative upstream package definition or publisher source. `repository-confirmed` means availability was additionally checked against the relevant distribution/repository context. These states must never be assigned from package-name similarity alone.
 - The current starter mappings are explicitly `unverified`; previous metadata review dates refer to general publisher metadata and do not imply package ID verification.
 - The UI discloses mapping confidence. Unverified mappings must not be represented as install-ready or trusted. Before installation execution is enabled, a separate policy must decide whether to block, warn, or require confirmation for each status.
+
+
+## 18. Development and first-release validation policy
+
+- During active feature development, do not run automated tests, builds, formatting checks, or CI workflows after individual changes, batches, or milestones.
+- Keep development focused on implementation, code review, security reasoning, source-level inspection, and mandatory documentation updates.
+- Do not trigger or request CI as a routine development step. Existing historical CI results remain historical evidence for their exact commit only and must not be presented as validation of later changes.
+- Defer the comprehensive test/build/CI campaign until the first-release readiness phase, immediately before the first public release candidate.
+- At that phase, run the full supported validation matrix, resolve release-blocking findings, and record exact commit SHAs, environments, results, and remaining limitations in HANDOFF.md.
+- A narrowly scoped diagnostic check may be proposed only when an exceptional, concrete technical risk threatens data integrity, security, or the ability to continue implementation. Do not use this exception for routine confidence checks.
+- Source review and static reasoning during development are not tests and must never be reported as test results.
