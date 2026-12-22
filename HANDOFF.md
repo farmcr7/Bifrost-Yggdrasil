@@ -628,3 +628,11 @@ The main branch has not been changed by this UI milestone.
 - New module: `app/bifrost/src-tauri/src/workspace_state.rs`.
 - Commands registered in `lib.rs`: `load_selected_packages`, `save_selected_packages`, `create_workspace_backup`, `list_workspace_backups`, `restore_workspace_backup`.
 - No tests, builds, formatting checks, or CI were run.
+
+
+### Backup/restore integrity follow-up
+
+- Setup writes are serialized from the UI; unreadable existing state pauses automatic persistence rather than overwriting potentially recoverable data.
+- Restore reconciles backup IDs against the currently enabled catalogue before updating the active selection. Unavailable entries are skipped and reported.
+- Added focused Rust test cases in `workspace_state.rs`; intentionally not run during development.
+- The backup remains selection-only and local. No full-system or arbitrary-file backup is claimed.
