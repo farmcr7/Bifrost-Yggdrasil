@@ -314,4 +314,30 @@ mod tests {
         assert!(restore_backup(&directory, "../outside").is_err());
         let _ = fs::remove_dir_all(directory);
     }
+
+    #[test]
+    fn preferences_default_and_round_trip_are_stable() {
+        let directory = temp_dir("preferences");
+        let path = directory.join("preferences.json");
+        assert_eq!(load_preferences(&path).unwrap().theme, "dark");
+        let value = UserPreferences { schema_version: 1, theme: "light".into(), reduce_motion: true };
+        save_preferences(&path, &value).unwrap();
+        let loaded = load_preferences(&path).unwrap();
+        assert_eq!(loaded.theme, "light");
+        assert!(loaded.reduce_motion);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn preferences_reject_unknown_schema_and_invalid_theme() {
+        let directory = temp_dir("preferences-invalid");
+        let path = directory.join("preferences.json");
+        let invalid = UserPreferences { schema_version: 1, theme: "system".into(), reduce_motion: false };
+        assert!(save_preferences(&path, &invalid).is_err());
+        assert!(!path.exists());
+        fs::write(&path, br#"{"schemaVersion":2,"theme":"dark","reduceMotion":false}"#).unwrap();
+        assert!(load_preferences(&path).is_err());
+        let _ = fs::remove_dir_all(directory);
+    }
+
 }
