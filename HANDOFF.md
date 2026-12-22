@@ -559,3 +559,12 @@ The main branch has not been changed by this UI milestone.
 - Exception: only a concrete exceptional risk to security, data integrity, or continued implementation can justify asking for a narrowly scoped diagnostic check. Routine reassurance is not sufficient.
 - Source inspection is not test execution. Never report tests/builds/CI as passed unless they were actually run and passed.
 - This policy supersedes earlier HANDOFF notes that suggested a fresh CI run after each development batch.
+
+
+### WinGet mapping evidence review — 2026-12-22
+
+- A source-level spot review found exact package identifiers in the Microsoft community WinGet manifest repository for 7zip.7zip, OBSProject.OBSStudio, Discord.Discord, and GitHub.cli.
+- Evidence pages: https://github.com/microsoft/winget-pkgs/tree/master/manifests/7/7zip/7zip ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OBSProject/OBSStudio ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/Discord/Discord ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/GitHub/cli
+- This confirms that those identifiers appear in the community WinGet source at review time. It does not establish publisher ownership, package authenticity, current availability on a user's machine, or successful installation.
+- No current verification status was upgraded: the existing upstream-confirmed label is reserved for an authoritative upstream package definition or publisher source, while repository-confirmed refers to a relevant distribution/repository context. A distinct status for package-manager-catalogue presence should be designed before representing this narrower evidence in the UI.
+- All other WinGet mappings and all APT/DNF/Pacman mappings remain unverified pending exact-source and distribution-context review.
