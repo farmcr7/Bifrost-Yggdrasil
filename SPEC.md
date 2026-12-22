@@ -1450,3 +1450,11 @@ The current interface is a functional engineering prototype, not an acceptable f
 - This confirms that those identifiers appear in the community WinGet source at review time. It does not establish publisher ownership, package authenticity, current availability on a user's machine, or successful installation.
 - No current verification status was upgraded: the existing upstream-confirmed label is reserved for an authoritative upstream package definition or publisher source, while repository-confirmed refers to a relevant distribution/repository context. A distinct status for package-manager-catalogue presence should be designed before representing this narrower evidence in the UI.
 - All other WinGet mappings and all APT/DNF/Pacman mappings remain unverified pending exact-source and distribution-context review.
+
+
+## 19. Package-manager catalogue listing evidence
+
+- Added the distinct mapping status `catalogue-listed` for evidence that an exact package identifier appears in a package-manager catalogue or manifest repository, without implying publisher-side confirmation or availability in the user's configured repositories.
+- This status is intentionally weaker than `upstream-confirmed` and `repository-confirmed`. It must not be interpreted as install readiness, authenticity, successful installation, or local availability.
+- Four WinGet mappings are labelled `catalogue-listed` based on exact manifest paths in the Microsoft community WinGet repository: `7zip.7zip`, `OBSProject.OBSStudio`, `Discord.Discord`, and `GitHub.cli`. Their source evidence is recorded in the preceding review entry.
+- All other starter mappings remain `unverified`. No APT, DNF, or Pacman mapping is upgraded by this change.
