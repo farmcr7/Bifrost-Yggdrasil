@@ -19,10 +19,10 @@ pub struct InstallationStepPreview {
     pub reasons: Vec<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 fn default_mapping_verification_status() -> String { "unverified".into() }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InstallationPreview {
     pub target_platform: String,
     pub target_architecture: String,
