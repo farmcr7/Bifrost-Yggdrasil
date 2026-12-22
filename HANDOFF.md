@@ -587,3 +587,13 @@ The main branch has not been changed by this UI milestone.
 - Inventory has bounded output (2 MiB / 5,000 entries), sanitized fields, source labels, completeness flag, and coverage caveats.
 - Not yet connected to the frontend or catalogue reconciliation. Do not use display-name-only matching to infer installed state.
 - No tests, builds, formatting, or CI run, per first-release validation policy.
+
+
+## Installed Apps user interface — current development
+
+- Added the Installed Apps navigation destination and connected the frontend to the read-only list_installed_software command.
+- The view supports refresh, case-insensitive search across name/version/publisher/source identifier, inventory count/source/completeness summary, and explicit loading/error/empty/partial states.
+- Each row is labelled “In inventory”; the UI does not claim that registry/package database records prove an application is executable, current, authentic, or safe.
+- No catalogue reconciliation, display-name matching, uninstall action, or update action is implemented.
+- Added responsive styling and progressive disclosure for inventory coverage notes.
+- No tests, builds, formatting checks, or CI were run, per the agreed first-release validation policy.
