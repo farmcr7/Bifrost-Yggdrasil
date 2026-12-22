@@ -1,0 +1,508 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "advanced.editor.notepadpp",
+      "name": "Notepad++",
+      "publisher": "Don Ho",
+      "summary": "A fast text and source-code editor for Windows.",
+      "category": "Advanced",
+      "description": "A free source-code editor with syntax highlighting and plugin support.",
+      "website": "https://notepad-plus-plus.org",
+      "license": "GPL-3.0-or-later",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Notepad++.Notepad++",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://notepad-plus-plus.org",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "advanced.system.powertoys",
+      "name": "Microsoft PowerToys",
+      "publisher": "Microsoft",
+      "summary": "A collection of utilities that make Windows easier to customize.",
+      "category": "Advanced",
+      "description": "Power-user utilities for window management, keyboard remapping, file workflows and more.",
+      "website": "https://learn.microsoft.com/windows/powertoys",
+      "license": "MIT",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.PowerToys",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://learn.microsoft.com/windows/powertoys",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.editor.vscode",
+      "name": "Visual Studio Code",
+      "publisher": "Microsoft",
+      "summary": "A source-code editor with extensions, debugging and integrated terminal.",
+      "category": "Developer",
+      "description": "A lightweight but capable editor for web, desktop, cloud and many other development workflows.",
+      "website": "https://code.visualstudio.com",
+      "license": "Microsoft software license",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.VisualStudioCode",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "code",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "code",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://code.visualstudio.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.git.git",
+      "name": "Git",
+      "publisher": "Git project",
+      "summary": "Distributed version control.",
+      "category": "Developer",
+      "description": "A distributed version control system for tracking source changes.",
+      "website": "https://git-scm.com",
+      "license": "GPL-2.0",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Git.Git",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "git",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "git",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "git",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://git-scm.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.github.cli",
+      "name": "GitHub CLI",
+      "publisher": "GitHub",
+      "summary": "Work with GitHub repositories, issues and pull requests from a terminal.",
+      "category": "Developer",
+      "description": "The official GitHub command-line tool. Useful alongside Git for repository and pull-request workflows.",
+      "website": "https://cli.github.com",
+      "license": "MIT",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "GitHub.cli",
+          "verificationStatus": "catalogue-listed"
+        },
+        {
+          "manager": "apt",
+          "packageId": "gh",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "gh",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "github-cli",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://cli.github.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.github.desktop",
+      "name": "GitHub Desktop",
+      "publisher": "GitHub",
+      "summary": "A visual Git client for working with repositories and branches.",
+      "category": "Developer",
+      "description": "GitHub Desktop provides a graphical interface for Git workflows and GitHub-hosted repositories. It complements Git; it does not replace the Git command-line tools.",
+      "website": "https://desktop.github.com",
+      "license": "MIT",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "GitHub.GitHubDesktop",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://desktop.github.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.runtime.nodejs",
+      "name": "Node.js",
+      "publisher": "OpenJS Foundation",
+      "summary": "JavaScript runtime for web apps, tooling and server-side development.",
+      "category": "Developer",
+      "description": "Node.js is a cross-platform JavaScript runtime. Package versions on Linux follow the configured distribution repositories and are not guaranteed to track the LTS channel.",
+      "website": "https://nodejs.org",
+      "license": "MIT",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "OpenJS.NodeJS.LTS",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "nodejs",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://nodejs.org",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.runtime.python",
+      "name": "Python",
+      "publisher": "Python Software Foundation",
+      "summary": "A widely used programming language and runtime.",
+      "category": "Developer",
+      "description": "Python is used for automation, scripting, data analysis, backend services and machine learning.",
+      "website": "https://www.python.org",
+      "license": "PSF-2.0",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Python.Python.3.13",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "python3",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "dnf",
+          "packageId": "python3",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "python",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://www.python.org",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "essential.archive.7zip",
+      "name": "7-Zip",
+      "publisher": "Igor Pavlov",
+      "summary": "Create and extract common archive formats.",
+      "category": "Everyday",
+      "description": "A free file archiver with support for 7z, ZIP and many other formats.",
+      "website": "https://www.7-zip.org",
+      "license": "LGPL-2.1-or-later",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "7zip.7zip",
+          "verificationStatus": "catalogue-listed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://www.7-zip.org",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "essential.browser.chrome",
+      "name": "Google Chrome",
+      "publisher": "Google",
+      "summary": "A popular web browser with broad website and extension compatibility.",
+      "category": "Everyday",
+      "description": "Google Chrome provides browser sync, extensions and developer tools.",
+      "website": "https://www.google.com/chrome",
+      "license": "Proprietary",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Google.Chrome",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://www.google.com/chrome",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "essential.browser.firefox",
+      "name": "Mozilla Firefox",
+      "publisher": "Mozilla",
+      "summary": "A privacy-focused, open-source web browser.",
+      "category": "Everyday",
+      "description": "Browse the web with Mozilla Firefox and its extension ecosystem.",
+      "website": "https://www.mozilla.org/firefox",
+      "license": "MPL-2.0",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Mozilla.Firefox",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://www.mozilla.org/firefox",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "essential.media.vlc",
+      "name": "VLC media player",
+      "publisher": "VideoLAN",
+      "summary": "Play a wide range of audio and video formats.",
+      "category": "Everyday",
+      "description": "A free, open-source multimedia player for local media and streams.",
+      "website": "https://www.videolan.org/vlc",
+      "license": "GPL-2.0-or-later",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "VideoLAN.VLC",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "vlc",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "vlc",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://www.videolan.org/vlc",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.capture.obs",
+      "name": "OBS Studio",
+      "publisher": "OBS Project",
+      "summary": "Record video and stream to popular platforms.",
+      "category": "Gaming",
+      "description": "Free, open-source software for video recording and live streaming.",
+      "website": "https://obsproject.com",
+      "license": "GPL-2.0-or-later",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "OBSProject.OBSStudio",
+          "verificationStatus": "catalogue-listed"
+        },
+        {
+          "manager": "apt",
+          "packageId": "obs-studio",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "obs-studio",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://obsproject.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.chat.discord",
+      "name": "Discord",
+      "publisher": "Discord Inc.",
+      "summary": "Voice, video and text communication for gaming communities.",
+      "category": "Gaming",
+      "description": "Communicate with friends and communities while gaming or collaborating.",
+      "website": "https://discord.com",
+      "license": "Proprietary",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Discord.Discord",
+          "verificationStatus": "catalogue-listed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://discord.com",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.platform.steam",
+      "name": "Steam",
+      "publisher": "Valve",
+      "summary": "A digital game library, store and multiplayer platform.",
+      "category": "Gaming",
+      "description": "Install and manage PC games, updates, friends and community features.",
+      "website": "https://store.steampowered.com/about",
+      "license": "Proprietary",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Valve.Steam",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "apt",
+          "packageId": "steam",
+          "verificationStatus": "unverified"
+        },
+        {
+          "manager": "pacman",
+          "packageId": "steam",
+          "verificationStatus": "unverified"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://store.steampowered.com/about",
+      "metadataReviewedAt": "2026-12-22"
+    }
+  ]
+}

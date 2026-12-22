@@ -725,3 +725,6 @@ Added installer.rs, install_app command and InstallBar; removed Installer page. 
 
 ## Manage installed apps
 manage_app and installed_app_ids commands, ManageApps panel, card badge. Untested.
+
+## Icon tiles and catalogue growth
+simple-icons dependency added (run npm install). Starter catalogue migration covers the previous bundled list. Not built or tested.

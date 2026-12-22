@@ -1632,3 +1632,6 @@ The My list page is removed. Users choose apps in any section and press Install,
 
 ### Update, remove and installed status (Windows)
 Cards mark catalogue apps that WinGet reports as installed (from `winget export`). Installed Apps offers Update and Remove (with confirmation) for those apps. Not built or tested.
+
+### App tiles and wider catalogue
+Sections show apps as icon tiles (brand icons from the simple-icons package, initials when none). Added Windows entries for apps in the early project proposal; WinGet IDs were checked against microsoft/winget-pkgs on 2026-12-22. Drivers are not included.

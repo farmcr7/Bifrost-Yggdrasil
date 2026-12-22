@@ -1,0 +1,27 @@
+import { si7zip, siAndroidstudio, siBrave, siDiscord, siDocker, siDotnet, siEa, siEpicgames, siFirefoxbrowser, siGit, siGithub, siGogdotcom, siGooglechrome, siLibreoffice, siMsi, siNodedotjs, siObsstudio, siPython, siSpotify, siSteam, siTelegram, siUbisoft, siVlcmediaplayer } from "simple-icons";
+
+export const appIcons: Record<string, { path: string; hex: string }> = {
+  "essential.browser.chrome": siGooglechrome,
+  "essential.browser.firefox": siFirefoxbrowser,
+  "everyday.winget.bravebrave": siBrave,
+  "essential.archive.7zip": si7zip,
+  "essential.media.vlc": siVlcmediaplayer,
+  "everyday.winget.spotifyspotify": siSpotify,
+  "gaming.chat.discord": siDiscord,
+  "everyday.winget.telegramtelegramdesktop": siTelegram,
+  "everyday.winget.thedocumentfoundationlibreoffice": siLibreoffice,
+  "gaming.platform.steam": siSteam,
+  "gaming.winget.epicgamesepicgameslauncher": siEpicgames,
+  "gaming.winget.goggalaxy": siGogdotcom,
+  "gaming.winget.ubisoftconnect": siUbisoft,
+  "gaming.winget.electronicartseadesktop": siEa,
+  "gaming.winget.guru3dafterburner": siMsi,
+  "gaming.capture.obs": siObsstudio,
+  "gaming.winget.microsoftdotnetdesktopruntime8": siDotnet,
+  "developer.git.git": siGit,
+  "developer.runtime.python": siPython,
+  "developer.runtime.nodejs": siNodedotjs,
+  "developer.github.cli": siGithub,
+  "developer.winget.dockerdockerdesktop": siDocker,
+  "developer.winget.googleandroidstudio": siAndroidstudio,
+};

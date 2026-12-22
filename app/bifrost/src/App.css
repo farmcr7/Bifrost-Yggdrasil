@@ -602,3 +602,11 @@
 .manage-apps ul{list-style:none;padding:0}
 .manage-apps li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .manage-apps li strong{margin-right:auto}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.app-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 22px;background:var(--panel);color:var(--text);border:2px solid transparent;border-radius:14px;cursor:pointer}
+.app-tile:hover{background:var(--panel2)}
+.app-tile.chosen{border-color:var(--blue);background:var(--panel2)}
+.app-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#fff;color:#1b2b40;font-weight:700;font-size:18px}
+.app-icon svg{width:34px;height:34px}
+.app-name{font-size:12px;text-align:center}
+.app-mark{position:absolute;bottom:5px;font-size:11px;color:var(--cyan)}

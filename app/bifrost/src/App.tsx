@@ -1,3 +1,4 @@
+import { appIcons } from "./appIcons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -369,20 +370,16 @@ function Catalogue({ category, selected, setSelected }: { category: string; sele
     })}
     {selectedEntries.length > 0 && <section className="selected-apps-strip" aria-label="Your selected apps"><div><strong>Your setup ({selectedEntries.length})</strong><span>{selectedEntries.map((entry) => entry.name).join(" · ")}</span></div><button type="button" onClick={clearSelection}>Clear</button></section>}
     {error && <div className="error-box" role="alert">{error}</div>}
-    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && }</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="catalogue-grid">{filteredEntries.map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}>
-      <label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Add to my setup</span></label>
-      {isInstalled(entry, installed.ids) && <span className="installed-badge">✓ Installed</span>}
-      <div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p>
-      {entry.description && <p className="catalogue-description">{entry.description}</p>}
-      <div className="catalogue-meta">{entry.publisher}{entry.version ? " · v" + entry.version : ""}</div>
-      <details className="software-details"><summary>Technical details</summary>
-        <div className="catalogue-meta">{entry.platforms?.length ? entry.platforms.join(" / ") : "All supported platforms"} · {entry.architectures?.length ? entry.architectures.join(" / ") : "All supported architectures"}</div>
-        <div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId + " — " + (method.verificationStatus === "repository-confirmed" ? "repository confirmed" : method.verificationStatus === "upstream-confirmed" ? "upstream confirmed" : method.verificationStatus === "catalogue-listed" ? "listed in package catalogue" : "not independently verified")).join(" · ") : "No installation source mapped yet"}</div>
-        {!!entry.dependencies?.length && <div className="catalogue-meta">{entry.dependencies.length} declared dependencies</div>}
-        {entry.metadataReviewedAt && <div className="catalogue-meta">Metadata reviewed: {entry.metadataReviewedAt}</div>}
-        {entry.metadataSource && <div className="catalogue-meta">Publisher reference: <a className="catalogue-source-link" href={entry.metadataSource} target="_blank" rel="noreferrer">Open official reference ↗</a></div>}
-      </details>
-    </article>)}</div>}
+    {loading ? <div className="empty-state"><span>◌</span><h3>Loading catalogue</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>▦</span><h3>{disabledSources.length ? "A software source is turned off" : list?.errors.length ? "A software source needs attention" : "Your app collection is just getting started"}</h3><p>{disabledSources.length ? `The following source is disabled: ${disabledSources.map((plugin) => plugin.name).join(", ")}. Enable it to make its apps available.` : list?.errors.length ? "Bifrost found a problem while reading software sources. Review the diagnostics below, then refresh the catalogue." : list?.plugins.length ? "Your enabled software sources do not currently provide any app definitions." : "The bundled starter collection should provide Git. If it is missing, refresh the catalogue and review the source status in Plugins."}</p>{(disabledSources.length || list?.errors.length || !list?.plugins.length) && }</div> : !filteredEntries.length ? <div className="empty-state"><span>⌕</span><h3>We couldn’t find that app</h3><p>Try a shorter name or switch back to All categories.</p><button className="secondary-button" onClick={() => { setSearch(""); setCategory("all"); }}>Clear filters</button></div> : <div className="icon-grid">{filteredEntries.map((entry) => {
+      const icon = appIcons[entry.id];
+      const chosen = selected.includes(entry.id);
+      const done = isInstalled(entry, installed.ids);
+      return <button type="button" key={entry.id} className={chosen ? "app-tile chosen" : "app-tile"} aria-pressed={chosen} title={entry.name + " — " + entry.summary} onClick={() => toggle(entry.id)}>
+        <span className="app-icon">{icon ? <svg viewBox="0 0 24 24" aria-hidden="true" fill={"#" + icon.hex}><path d={icon.path} /></svg> : entry.name.slice(0, 2)}</span>
+        <span className="app-name">{entry.name}</span>
+        {(done || chosen) && <span className="app-mark">{chosen ? "✓" : "Installed"}</span>}
+      </button>;
+    })}</div>}
     
   </div>;
 }

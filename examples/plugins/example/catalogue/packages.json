@@ -503,6 +503,420 @@
       "dependencies": [],
       "metadataSource": "https://store.steampowered.com/about",
       "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.bravebrave",
+      "name": "Brave",
+      "publisher": "Brave Software",
+      "summary": "Brave for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Brave.Brave",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/b/Brave/Brave",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.m2teamnanazip",
+      "name": "NanaZip",
+      "publisher": "M2Team",
+      "summary": "NanaZip for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "M2Team.NanaZip",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/M2Team/NanaZip",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.spotifyspotify",
+      "name": "Spotify",
+      "publisher": "Spotify",
+      "summary": "Spotify for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Spotify.Spotify",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/s/Spotify/Spotify",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.telegramtelegramdesktop",
+      "name": "Telegram",
+      "publisher": "Telegram",
+      "summary": "Telegram for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Telegram.TelegramDesktop",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/Telegram/TelegramDesktop",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.thedocumentfoundationlibreoffice",
+      "name": "LibreOffice",
+      "publisher": "The Document Foundation",
+      "summary": "LibreOffice for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "TheDocumentFoundation.LibreOffice",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/TheDocumentFoundation/LibreOffice",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "everyday.winget.voidtoolseverything",
+      "name": "Everything",
+      "publisher": "voidtools",
+      "summary": "Everything for Windows.",
+      "category": "Everyday",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "voidtools.Everything",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/v/voidtools/Everything",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.epicgamesepicgameslauncher",
+      "name": "Epic Games",
+      "publisher": "Epic Games",
+      "summary": "Epic Games for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "EpicGames.EpicGamesLauncher",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/e/EpicGames/EpicGamesLauncher",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.goggalaxy",
+      "name": "GOG Galaxy",
+      "publisher": "GOG",
+      "summary": "GOG Galaxy for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "GOG.Galaxy",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/GOG/Galaxy",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.ubisoftconnect",
+      "name": "Ubisoft Connect",
+      "publisher": "Ubisoft",
+      "summary": "Ubisoft Connect for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Ubisoft.Connect",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/u/Ubisoft/Connect",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.electronicartseadesktop",
+      "name": "EA app",
+      "publisher": "Electronic Arts",
+      "summary": "EA app for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "ElectronicArts.EADesktop",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/e/ElectronicArts/EADesktop",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.guru3dafterburner",
+      "name": "MSI Afterburner",
+      "publisher": "MSI",
+      "summary": "MSI Afterburner for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Guru3D.Afterburner",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Guru3D/Afterburner",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.guru3drtss",
+      "name": "RivaTuner Statistics Server",
+      "publisher": "Guru3D",
+      "summary": "RivaTuner Statistics Server for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Guru3D.RTSS",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Guru3D/RTSS",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.microsoftdirectx",
+      "name": "DirectX Runtime",
+      "publisher": "Microsoft",
+      "summary": "DirectX Runtime for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.DirectX",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/Microsoft/DirectX",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.microsoftvcredist2015x64",
+      "name": "Visual C++ Redistributable",
+      "publisher": "Microsoft",
+      "summary": "Visual C++ Redistributable for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.VCRedist.2015+.x64",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/Microsoft/VCRedist/2015+/x64",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.microsoftdotnetdesktopruntime8",
+      "name": ".NET Desktop Runtime 8",
+      "publisher": "Microsoft",
+      "summary": ".NET Desktop Runtime 8 for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.DotNet.DesktopRuntime.8",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/Microsoft/DotNet/DesktopRuntime/8",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "gaming.winget.microsoftxnaredist",
+      "name": "XNA Framework",
+      "publisher": "Microsoft",
+      "summary": "XNA Framework for Windows.",
+      "category": "Gaming",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Microsoft.XNARedist",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/Microsoft/XNARedist",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.winget.dockerdockerdesktop",
+      "name": "Docker Desktop",
+      "publisher": "Docker",
+      "summary": "Docker Desktop for Windows.",
+      "category": "Developer",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Docker.DockerDesktop",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/Docker/DockerDesktop",
+      "metadataReviewedAt": "2026-12-22"
+    },
+    {
+      "id": "developer.winget.googleandroidstudio",
+      "name": "Android Studio",
+      "publisher": "Google",
+      "summary": "Android Studio for Windows.",
+      "category": "Developer",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x86_64"
+      ],
+      "installMethods": [
+        {
+          "manager": "winget",
+          "packageId": "Google.AndroidStudio",
+          "verificationStatus": "repository-confirmed"
+        }
+      ],
+      "dependencies": [],
+      "metadataSource": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Google/AndroidStudio",
+      "metadataReviewedAt": "2026-12-22"
     }
   ]
 }

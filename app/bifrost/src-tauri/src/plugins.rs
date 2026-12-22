@@ -67,6 +67,8 @@ const LEGACY_STARTER_CATALOGUE: &str = r###"{
 }
 "###;
 
+const PREVIOUS_STARTER_CATALOGUE: &str = include_str!("../previous_catalogue.json");
+
 /// Seeds the repository-shipped, data-only example catalogue on first use.
 /// Only the exact prior bundled starter catalogue may be migrated; customized
 /// plugin manifests and catalogue files are preserved.
@@ -135,7 +137,7 @@ pub fn seed_builtin_example_plugin(directory: &Path) -> Result<(), String> {
     // the manifest was written but before the catalogue file was created.
     let catalogue_path = catalogue_directory.join("packages.json");
     match fs::read_to_string(&catalogue_path) {
-        Ok(existing) if same_text(&existing, LEGACY_STARTER_CATALOGUE) => {
+        Ok(existing) if same_text(&existing, LEGACY_STARTER_CATALOGUE) || same_text(&existing, PREVIOUS_STARTER_CATALOGUE) => {
             // Migrate only the exact, untouched previous bundled starter. Custom edits
             // are never replaced. If writing is interrupted, the missing file is seeded
             // on the next launch from the bundled catalogue.
