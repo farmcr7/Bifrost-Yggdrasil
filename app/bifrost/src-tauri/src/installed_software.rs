@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::{io::Read, process::Command};
+use std::{io::Read, process::{Command, Stdio}};
 
 const MAX_INVENTORY_BYTES: usize = 2 * 1024 * 1024;
 const MAX_INVENTORY_ITEMS: usize = 5_000;
@@ -29,6 +29,29 @@ pub async fn list_installed_software() -> Result<InstalledSoftwareInventory, Str
     tauri::async_runtime::spawn_blocking(platform::discover)
         .await
         .map_err(|error| format!("Installed software worker failed: {error}"))?
+}
+
+
+fn run_bounded(command: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+    let mut child = Command::new(command)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("Could not start {command}: {error}"))?;
+    let stdout = child.stdout.take().ok_or_else(|| format!("{command} stdout was unavailable"))?;
+    let mut bytes = Vec::new();
+    stdout.take((MAX_INVENTORY_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|error| format!("Could not read {command} output: {error}"))?;
+    let status = child.wait().map_err(|error| format!("Could not wait for {command}: {error}"))?;
+    if !status.success() {
+        return Err(format!("{command} exited unsuccessfully"));
+    }
+    if bytes.len() > MAX_INVENTORY_BYTES {
+        return Err(format!("{command} output exceeded the inventory size limit"));
+    }
+    Ok(bytes)
 }
 
 fn clean_field(value: &str) -> Option<String> {
@@ -80,17 +103,9 @@ $items = @(Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object 
 } | Sort-Object name -Unique | Select-Object -First 5000)
 [pscustomobject]@{ items = @($items); complete = ($items.Count -lt 5000) } | ConvertTo-Json -Depth 4 -Compress
 "#;
-        let output = Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
-            .output()
-            .map_err(|error| format!("Could not start Windows installed-software inventory: {error}"))?;
-        if !output.status.success() {
-            return Err(format!("Windows installed-software inventory failed: {}", String::from_utf8_lossy(&output.stderr).trim()));
-        }
-        if output.stdout.len() > MAX_INVENTORY_BYTES {
-            return Err("Windows installed-software inventory exceeded the response size limit.".into());
-        }
-        let parsed: serde_json::Value = serde_json::from_slice(&output.stdout)
+        let stdout = run_bounded("powershell.exe", &["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+            .map_err(|error| format!("Windows installed-software inventory failed: {error}"))?;
+        let parsed: serde_json::Value = serde_json::from_slice(&stdout)
             .map_err(|error| format!("Could not parse Windows software inventory: {error}"))?;
         let entries: Vec<RegistryEntry> = serde_json::from_value(parsed["items"].clone())
             .map_err(|error| format!("Invalid Windows software inventory response: {error}"))?;
@@ -121,18 +136,24 @@ mod platform {
     use super::*;
 
     fn query(command: &str, args: &[&str], source: &str, format: &str) -> Option<InstalledSoftwareInventory> {
-        let output = Command::new(command).args(args).output().ok()?;
-        if !output.status.success() || output.stdout.len() > MAX_INVENTORY_BYTES {
-            return None;
-        }
-        let text = String::from_utf8(output.stdout).ok()?;
+        let stdout = run_bounded(command, args).ok()?;
+        let text = String::from_utf8(stdout).ok()?;
         let mut items = Vec::new();
         for line in text.lines().take(MAX_INVENTORY_ITEMS + 1) {
-            let fields: Vec<&str> = line.split('\t').collect();
             let (name, version, publisher) = match format {
-                "dpkg" if fields.len() >= 2 => (fields[0], Some(fields[1]), None),
-                "rpm" if fields.len() >= 2 => (fields[0], Some(fields[1]), fields.get(2).copied()),
-                "pacman" if fields.len() >= 2 => (fields[0], Some(fields[1]), None),
+                "dpkg" | "rpm" => {
+                    let fields: Vec<&str> = line.split('\t').collect();
+                    match format {
+                        "dpkg" if fields.len() >= 2 => (fields[0], Some(fields[1]), None),
+                        "rpm" if fields.len() >= 2 => (fields[0], Some(fields[1]), fields.get(2).copied()),
+                        _ => continue,
+                    }
+                }
+                "pacman" => {
+                    let mut fields = line.split_whitespace();
+                    let (Some(name), Some(version)) = (fields.next(), fields.next()) else { continue };
+                    (name, Some(version), None)
+                }
                 _ => continue,
             };
             let Some(name) = clean_field(name) else { continue };
