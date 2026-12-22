@@ -5,6 +5,7 @@ mod system_analysis;
 mod package_managers;
 mod installation_engine;
 mod installation_jobs;
+mod installed_software;
 mod state;
 
 use tauri::Manager;
@@ -138,7 +139,8 @@ pub fn run() {
             resolve_package_plan,
             installation_engine::preview_installation,
             list_installation_jobs,
-            create_installation_job
+            create_installation_job,
+            installed_software::list_installed_software
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
