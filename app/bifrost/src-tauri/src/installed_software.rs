@@ -44,12 +44,14 @@ fn run_bounded(command: &str, args: &[&str]) -> Result<Vec<u8>, String> {
     stdout.take((MAX_INVENTORY_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
         .map_err(|error| format!("Could not read {command} output: {error}"))?;
+    if bytes.len() > MAX_INVENTORY_BYTES {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(format!("{command} output exceeded the inventory size limit"));
+    }
     let status = child.wait().map_err(|error| format!("Could not wait for {command}: {error}"))?;
     if !status.success() {
         return Err(format!("{command} exited unsuccessfully"));
-    }
-    if bytes.len() > MAX_INVENTORY_BYTES {
-        return Err(format!("{command} output exceeded the inventory size limit"));
     }
     Ok(bytes)
 }
