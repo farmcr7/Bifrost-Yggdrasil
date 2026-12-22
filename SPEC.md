@@ -1421,3 +1421,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - The UI exposes the review date and a clearly labelled publisher reference inside the progressive-disclosure technical details, not as a claim that the package manager repository is currently available.
 - A publisher reference does not prove a package-manager identifier, repository state, signature, or installability. Those require separate source-specific verification before execution is enabled.
 - The bundled starter catalogue records its current review date as 2026-12-22 and uses each publisher's official website as the reference. This is a review checkpoint, not a guarantee of current upstream state.
+
+
+## 17. Package mapping verification status
+
+- Each package-manager mapping may declare `verificationStatus`: `unverified`, `upstream-confirmed`, or `repository-confirmed`.
+- Missing status is interpreted as `unverified` for backwards compatibility. Unknown status values reject the catalogue entry.
+- `upstream-confirmed` means the package identifier was checked against an authoritative upstream package definition or publisher source. `repository-confirmed` means availability was additionally checked against the relevant distribution/repository context. These states must never be assigned from package-name similarity alone.
+- The current starter mappings are explicitly `unverified`; previous metadata review dates refer to general publisher metadata and do not imply package ID verification.
+- The UI discloses mapping confidence. Unverified mappings must not be represented as install-ready or trusted. Before installation execution is enabled, a separate policy must decide whether to block, warn, or require confirmation for each status.
