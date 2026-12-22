@@ -1487,5 +1487,5 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Currently eligible source-to-manager mappings are dpkg database → APT and Pacman local database → Pacman. Matching is exact and case-sensitive; no fuzzy name, publisher, or version matching is used.
 - Windows uninstall-registry product GUIDs are not interpreted as WinGet package IDs. RPM inventory is not auto-associated because the RPM database alone does not distinguish DNF from Zypper.
 - Exact associations are labelled “Exact package match” and display the catalogue entry and manager. Other rows remain “In inventory”; absence of a match is not evidence that the software is absent from the catalogue.
-- Search also includes exact-match catalogue names. The association is informational only and does not change installation selection, hide catalogue entries, or initiate updates/uninstalls.
+- Search also includes exact-match catalogue names. Inventory retrieval and catalogue lookup fail independently: if catalogue loading fails, the inventory remains visible with a comparison-unavailable notice. The association is informational only and does not change installation selection, hide catalogue entries, or initiate updates/uninstalls.
 - No tests, builds, formatting checks, or CI were run under the first-release validation policy.
