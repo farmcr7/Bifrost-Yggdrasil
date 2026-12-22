@@ -1529,6 +1529,6 @@ The current interface is a functional engineering prototype, not an acceptable f
 - The preference document has schema version 1, rejects unknown fields, unsupported schema versions and unknown theme values, and uses the existing bounded read and atomic-write safeguards.
 - Missing preferences use the safe defaults: Dark theme and motion enabled.
 - If an existing preferences file cannot be read or validated, the UI keeps controls read-only and does not overwrite the unreadable file automatically.
-- Theme selection applies to the Bifrost interface only. Reduce motion suppresses decorative CSS animation and transition effects; it does not alter operating-system accessibility settings or operational behavior.
+- Theme selection applies to the Bifrost interface only, including dashboard diagnostics, catalogue, installer, backup and settings surfaces. Preference UI reports loading, saving, saved, failed and unavailable states. Reduce motion suppresses decorative CSS animation and transition effects; it does not alter operating-system accessibility settings or operational behavior.
 - English remains the only currently supported UI language. Arabic/RTL is explicitly identified as planned and is not exposed as a misleading selectable option.
 - Preference persistence tests were authored but not executed, in accordance with the development validation policy.
