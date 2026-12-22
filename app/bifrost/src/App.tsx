@@ -111,6 +111,22 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
+  const [selectionReady, setSelectionReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    invoke<string[]>("load_selected_packages")
+      .then((ids) => { if (active) setSelectedPackageIds(ids); })
+      .catch((reason) => { if (active) setNotice("Saved setup could not be loaded: " + String(reason)); })
+      .finally(() => { if (active) setSelectionReady(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectionReady) return;
+    void invoke("save_selected_packages", { selectedIds: selectedPackageIds })
+      .catch((reason) => setNotice("Your latest setup selection could not be saved: " + String(reason)));
+  }, [selectedPackageIds, selectionReady]);
 
   const refreshPlugins = useCallback(async () => {
     setLoading(true); setPluginError("");
@@ -150,7 +166,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -485,6 +501,62 @@ function Installer({ selected, setSelected }: { selected: string[]; setSelected:
     {error && <div className="error-box" role="alert">{error}</div>}
     {loading ? <div className="empty-state"><span>◌</span><h3>Loading software sources</h3><p>Reading enabled plugin catalogue metadata.</p></div> : !entries.length ? <div className="empty-state"><span>⇩</span><h3>No apps are available yet</h3><p>Go to Browse Software to see the apps currently included with Bifrost.</p></div> : <div className="catalogue-grid">{entries.slice().sort((a,b) => a.name.localeCompare(b.name)).map((entry) => <article className={selected.includes(entry.id) ? "catalogue-card selected" : "catalogue-card"} key={entry.id}><label className="catalogue-select"><input type="checkbox" checked={selected.includes(entry.id)} onChange={() => toggle(entry.id)} /><span>Include in my setup</span></label><div className="catalogue-card-category">{entry.category}</div><h3>{entry.name}</h3><p>{entry.summary}</p><div className="catalogue-meta">{entry.publisher} · {entry.id}</div><div className="catalogue-meta">{entry.installMethods?.length ? entry.installMethods.map((method) => method.manager + ": " + method.packageId).join(" · ") : "No installation mapping declared"}</div></article>)}</div>}
     {preview && <section className="package-plan-panel"><div className="section-heading"><div><span className="eyebrow">NON-EXECUTING COMMAND PREVIEW</span><h2>Installation preview</h2></div><span className="muted-label">{preview.targetPlatform} · {preview.targetArchitecture}</span></div><p className="package-plan-note">Preview only. Bifrost has not started a process, downloaded software, or modified your system.</p><div className="package-plan-summary"><div><strong>{preview.steps.length}</strong><span>Steps generated</span></div><div><strong>{preview.steps.filter((step) => step.status === "preview_ready").length}</strong><span>Preview ready</span></div><div><strong>{preview.blockedPackages.length}</strong><span>Blocked</span></div><div><strong>{preview.executionEnabled ? "Yes" : "No"}</strong><span>Execution enabled</span></div></div>{preview.installOrder.length > 0 && <div className="package-order"><strong>Dependency-first order</strong><p>{preview.installOrder.join(" → ")}</p></div>}{!!preview.warnings.length && <div className="package-warning"><strong>Resolver warnings</strong>{preview.warnings.map((item, index) => <p key={index}>{item}</p>)}</div>}<div className="package-plan-items">{preview.steps.map((step) => <article className="package-plan-item" key={step.packageId}><div><strong>{step.packageName}</strong><small>{step.packageId}{step.packageVersion ? " · v" + step.packageVersion : ""} · {step.manager || "No manager"}</small>{step.commandPreview && <code className="installer-command">{step.commandPreview}</code>}<small>{step.note}</small>{!!step.reasons.length && <ul className="package-step-reasons">{step.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}</div><span className={step.status === "preview_ready" ? "state-chip enabled" : "state-chip"}>{step.status.replace(/_/g, " ")}</span></article>)}</div>{!!preview.limitations.length && <div className="package-warning"><strong>Current safety and capability limits</strong>{preview.limitations.map((item) => <p key={item}>{item}</p>)}</div>}<div className="installer-save-row"><p>This saves a local plan snapshot only. It does not approve or execute installation.</p><button className="secondary-button" disabled={savingJob || preview.executionEnabled} onClick={() => void savePreviewToHistory()}>{savingJob ? "Saving plan…" : "Save plan to history"}</button></div></section>}{<section className="installation-history"><div className="section-heading"><div><span className="eyebrow">LOCAL ACTIVITY</span><h2>Installation history</h2></div><span className="muted-label">{jobs.length} saved plans</span></div>{jobs.length ? jobs.map((job) => <article className="installation-job-row" key={job.id}><div><strong>{job.selectedPackageIds.join(" · ")}</strong><small>{job.targetPlatform} · {job.targetArchitecture} · {new Date(Number(job.createdAtUnixMs)).toLocaleString()}</small><small>Retries {job.attempt} · {job.events.length} recorded events</small><div className="installation-job-events">{job.events.slice(-4).map((event, index) => <small key={index}>{event.to.replace(/_/g, " ")} · {event.message}</small>)}</div></div><span className={"state-chip " + (job.status === "draft" ? "enabled" : "")}>{job.status.replace(/_/g, " ")}</span></article>) : <div className="empty-state"><h3>No saved plans yet</h3><p>Prepare a preview and save it to create a local activity record.</p></div>}</section>}
+  </div>;
+}
+
+type WorkspaceBackupSummary = { id: string; createdAtUnixMs: number; selectedPackageCount: number };
+
+function Backup({ selected, setSelected }: { selected: string[]; setSelected: Dispatch<SetStateAction<string[]>> }) {
+  const [backups, setBackups] = useState<WorkspaceBackupSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [restoring, setRestoring] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try { setBackups(await invoke<WorkspaceBackupSummary[]>("list_workspace_backups")); }
+    catch (reason) { setError("Saved backups could not be read: " + String(reason)); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const create = async () => {
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const backup = await invoke<WorkspaceBackupSummary>("create_workspace_backup", { selectedIds: selected });
+      setNotice("Backup created successfully. Your current software selection is safely stored inside Bifrost.");
+      setBackups((current) => [backup, ...current.filter((item) => item.id !== backup.id)].sort((a, b) => b.createdAtUnixMs - a.createdAtUnixMs).slice(0, 20));
+    } catch (reason) { setError("Backup could not be created: " + String(reason)); }
+    finally { setSaving(false); }
+  };
+
+  const restore = async (backup: WorkspaceBackupSummary) => {
+    const confirmed = window.confirm("Restore this saved setup? Your current Bifrost software selection will be replaced. Installed applications and system settings will not be changed.");
+    if (!confirmed) return;
+    setRestoring(backup.id); setError(""); setNotice("");
+    try {
+      const ids = await invoke<string[]>("restore_workspace_backup", { id: backup.id });
+      setSelected(ids);
+      setNotice("Saved software selection restored. Review it in My Setup before taking any further action.");
+    } catch (reason) { setError("Backup could not be restored: " + String(reason)); }
+    finally { setRestoring(""); }
+  };
+
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORKSPACE</div><h1>Backup & Restore</h1><p>Keep a recoverable copy of the software choices you have made in Bifrost.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>↻ Refresh</button></div>
+    <div className="package-warning"><strong>Safe, selection-only backups</strong><p>Backups preserve your selected software catalogue IDs. They do not copy installed applications, personal files, Windows/Linux settings, credentials, or plugin files, and restoring one never changes your computer.</p></div>
+    <section className="backup-create-panel">
+      <div><span className="eyebrow">CURRENT SETUP</span><h2>{selected.length} {selected.length === 1 ? "app" : "apps"} selected</h2><p>Create a local snapshot of your current selection. Bifrost keeps the latest 20 valid backups.</p></div>
+      <button className="primary-button" disabled={saving} onClick={() => void create()}>{saving ? "Creating backup…" : "Create backup →"}</button>
+    </section>
+    {error && <div className="error-box" role="alert">{error}</div>}
+    {notice && <div className="notice" role="status">{notice}</div>}
+    <section className="backup-list-panel">
+      <div className="section-heading"><div><span className="eyebrow">LOCAL BACKUP HISTORY</span><h2>Saved setups</h2></div><span className="muted-label">{backups.length} / 20</span></div>
+      {loading ? <div className="empty-state"><span>◌</span><h3>Reading saved backups</h3><p>Checking Bifrost's private application data folder.</p></div> : backups.length ? <div className="backup-list">{backups.map((backup) => <article className="backup-row" key={backup.id}><div className="backup-row-icon">◫</div><div className="backup-row-copy"><strong>{new Date(backup.createdAtUnixMs).toLocaleString()}</strong><small>{backup.selectedPackageCount} selected software {backup.selectedPackageCount === 1 ? "entry" : "entries"}</small><small className="backup-id">{backup.id}</small></div><button className="secondary-button" disabled={!!restoring} onClick={() => void restore(backup)}>{restoring === backup.id ? "Restoring…" : "Restore selection"}</button></article>)}</div> : <div className="empty-state"><span>◫</span><h3>No backups yet</h3><p>Create your first backup to preserve your current Bifrost software selection.</p></div>}
+    </section>
   </div>;
 }
 
