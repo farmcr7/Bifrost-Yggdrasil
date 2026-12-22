@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
@@ -112,6 +112,7 @@ function App() {
   const [notice, setNotice] = useState("");
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
   const [selectionReady, setSelectionReady] = useState(false);
+  const selectionSaveQueue = useRef(Promise.resolve());
 
   useEffect(() => {
     let active = true;
@@ -124,7 +125,9 @@ function App() {
 
   useEffect(() => {
     if (!selectionReady) return;
-    void invoke("save_selected_packages", { selectedIds: selectedPackageIds })
+    selectionSaveQueue.current = selectionSaveQueue.current
+      .catch(() => undefined)
+      .then(() => invoke("save_selected_packages", { selectedIds: selectedPackageIds }))
       .catch((reason) => setNotice("Your latest setup selection could not be saved: " + String(reason)));
   }, [selectedPackageIds, selectionReady]);
 
@@ -537,9 +540,14 @@ function Backup({ selected, setSelected }: { selected: string[]; setSelected: Di
     if (!confirmed) return;
     setRestoring(backup.id); setError(""); setNotice("");
     try {
+      const currentCatalogue = await invoke<PluginList>("list_plugins");
       const ids = await invoke<string[]>("restore_workspace_backup", { id: backup.id });
-      setSelected(ids);
-      setNotice("Saved software selection restored. Review it in My Setup before taking any further action.");
+      const availableIds = ids.filter((id) => currentCatalogue.catalogue.some((entry) => entry.id === id));
+      setSelected(availableIds);
+      const skipped = ids.length - availableIds.length;
+      setNotice(skipped
+        ? `Backup restored with ${skipped} unavailable catalogue selection(s) skipped. Review the result in My Setup.`
+        : "Saved software selection restored. Review it in My Setup before taking any further action.");
     } catch (reason) { setError("Backup could not be restored: " + String(reason)); }
     finally { setRestoring(""); }
   };
