@@ -1520,3 +1520,15 @@ The current interface is a functional engineering prototype, not an acceptable f
 - If the saved selection cannot be read, automatic writes remain paused to preserve the original file for recovery.
 - Restore first loads the current catalogue and excludes backup IDs that are no longer available; it never silently resurrects unavailable package definitions.
 - Focused Rust tests have been authored for selection persistence, invalid/duplicate IDs, backup round-trip, and path traversal rejection. They have not been executed.
+
+
+## 24. Persistent appearance and motion preferences
+
+- Settings is now a functional page for Dark/Light appearance and a Reduce motion preference.
+- Preferences are stored in the application data directory as `preferences.json`, independently from selected software and backup snapshots.
+- The preference document has schema version 1, rejects unknown fields, unsupported schema versions and unknown theme values, and uses the existing bounded read and atomic-write safeguards.
+- Missing preferences use the safe defaults: Dark theme and motion enabled.
+- If an existing preferences file cannot be read or validated, the UI keeps controls read-only and does not overwrite the unreadable file automatically.
+- Theme selection applies to the Bifrost interface only. Reduce motion suppresses decorative CSS animation and transition effects; it does not alter operating-system accessibility settings or operational behavior.
+- English remains the only currently supported UI language. Arabic/RTL is explicitly identified as planned and is not exposed as a misleading selectable option.
+- Preference persistence tests were authored but not executed, in accordance with the development validation policy.
