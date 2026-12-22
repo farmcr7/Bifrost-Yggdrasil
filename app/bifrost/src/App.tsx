@@ -81,6 +81,7 @@ type PackagePlan = { targetPlatform: string; targetArchitecture: string; selecte
 type PackageManagerReport = { platform: string; architecture: string; managers: { id: string; name: string; available: boolean; executable: string; note: string }[]; limitations: string[] };
 type InstalledSoftwareItem = { name: string; version: string | null; publisher: string | null; source: string; packageId: string | null };
 type InstalledSoftwareInventory = { items: InstalledSoftwareItem[]; source: string; complete: boolean; notes: string[] };
+type CatalogueIdentityMatch = { id: string; name: string; manager: string; packageId: string };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
 let cachedSystemScanError: string | null = null;
 let systemScanInFlight: Promise<SystemSnapshot> | null = null;
@@ -492,17 +493,36 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
-    try { setInventory(await invoke<InstalledSoftwareInventory>("list_installed_software")); }
-    catch (reason) { setError(String(reason)); setInventory(null); }
+    try {
+      const [software, plugins] = await Promise.all([
+        invoke<InstalledSoftwareInventory>("list_installed_software"),
+        invoke<PluginList>("list_plugins"),
+      ]);
+      setInventory(software);
+      setCatalogue(plugins.catalogue);
+    }
+    catch (reason) { setError(String(reason)); setInventory(null); setCatalogue([]); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  const matchByInventoryIdentity = useCallback((item: InstalledSoftwareItem): CatalogueIdentityMatch[] => {
+    // Only map a package database whose manager identity is unambiguous.
+    // Windows registry GUIDs are not WinGet IDs; RPM alone cannot distinguish
+    // DNF from Zypper, so neither is used for automatic catalogue association.
+    const manager = item.source === "dpkg database" ? "apt"
+      : item.source === "Pacman local database" ? "pacman" : null;
+    if (!manager || !item.packageId) return [];
+    return catalogue.flatMap((entry) => (entry.installMethods ?? [])
+      .filter((method) => method.manager === manager && method.packageId === item.packageId)
+      .map((method) => ({ id: entry.id, name: entry.name, manager, packageId: method.packageId })));
+  }, [catalogue]);
   const items = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return (inventory?.items ?? []).filter((item) => !query || [item.name, item.version ?? "", item.publisher ?? "", item.packageId ?? "", item.source].join(" ").toLocaleLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
-  }, [inventory, search]);
+    return (inventory?.items ?? []).filter((item) => !query || [item.name, item.version ?? "", item.publisher ?? "", item.packageId ?? "", item.source, ...matchByInventoryIdentity(item).map((match) => match.name)].join(" ").toLocaleLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
+  }, [inventory, search, matchByInventoryIdentity]);
   return <div className="section-page">
     <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR COMPUTER</div><h1>Installed Apps</h1><p>See the software registered on this computer. This is a read-only inventory; it does not uninstall, update, or change anything.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Scanning…" : "↻ Refresh list"}</button></div>
     {error && <div className="error-box" role="alert"><strong>Could not read installed apps</strong><p>{error}</p><button className="secondary-button" onClick={() => void refresh()}>Try again</button></div>}
@@ -512,8 +532,8 @@ function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void
       {!inventory.complete && <div className="package-warning"><strong>Inventory may be incomplete</strong><p>The source reached its reporting limit. Some entries may not be shown.</p></div>}
       <label className="catalogue-search installed-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, publisher, or version" aria-label="Search installed apps" /></label>
       <div className="catalogue-selection-tools installed-results"><span>{items.length.toLocaleString()} {items.length === 1 ? "app" : "apps"} shown</span>{search && <button type="button" onClick={() => setSearch("")}>Clear search</button>}</div>
-      {items.length ? <div className="installed-software-list">{items.map((item, index) => <article className="installed-software-row" key={item.source + ":" + item.name + ":" + (item.version ?? "") + ":" + index}><div className="installed-software-icon" aria-hidden="true">▣</div><div className="installed-software-main"><strong>{item.name}</strong><span>{[item.publisher, item.version ? "Version " + item.version : null].filter(Boolean).join(" · ") || "Version and publisher not provided"}</span>{item.packageId && <small>Source identifier: {item.packageId}</small>}</div><span className="state-chip enabled">In inventory</span></article>)}</div> : <div className="empty-state"><span>⌕</span><h3>{inventory.items.length ? "No matching apps" : "No apps were reported"}</h3><p>{inventory.items.length ? "Try another search term or clear your search." : "The selected local inventory source returned no software entries. This does not prove that no applications are installed."}</p>{search && <button className="secondary-button" onClick={() => setSearch("")}>Clear search</button>}</div>}
-      <details className="software-details inventory-limitations"><summary>About this list and its limitations</summary><div className="catalogue-meta">Source: {inventory.source}. Records do not prove an application is launchable, current, authentic, or safe.</div>{inventory.notes.map((note, index) => <div className="catalogue-meta" key={index}>{note}</div>)}<div className="catalogue-meta">Portable apps and software without a registered package or uninstall record may not appear. Bifrost does not infer a catalogue match from a similar display name.</div></details>
+      {items.length ? <div className="installed-software-list">{items.map((item, index) => <article className="installed-software-row" key={item.source + ":" + item.name + ":" + (item.version ?? "") + ":" + index}><div className="installed-software-icon" aria-hidden="true">▣</div><div className="installed-software-main"><strong>{item.name}</strong><span>{[item.publisher, item.version ? "Version " + item.version : null].filter(Boolean).join(" · ") || "Version and publisher not provided"}</span>{item.packageId && <small>Source identifier: {item.packageId}</small>}</div>{(() => { const matches = matchByInventoryIdentity(item); return matches.length ? <div className="installed-catalogue-matches"><span className="state-chip enabled">Exact package match</span><small>{matches.map((match) => match.name + " (" + match.manager + ")").join(" · ")}</small></div> : <span className="state-chip">In inventory</span>; })()}</article>)}</div> : <div className="empty-state"><span>⌕</span><h3>{inventory.items.length ? "No matching apps" : "No apps were reported"}</h3><p>{inventory.items.length ? "Try another search term or clear your search." : "The selected local inventory source returned no software entries. This does not prove that no applications are installed."}</p>{search && <button className="secondary-button" onClick={() => setSearch("")}>Clear search</button>}</div>}
+      <details className="software-details inventory-limitations"><summary>About this list and its limitations</summary><div className="catalogue-meta">Source: {inventory.source}. Records do not prove an application is launchable, current, authentic, or safe.</div>{inventory.notes.map((note, index) => <div className="catalogue-meta" key={index}>{note}</div>)}<div className="catalogue-meta">Portable apps and software without a registered package or uninstall record may not appear. Catalogue associations are shown only for exact package-ID matches from the dpkg/APT or Pacman database. Windows registry identifiers are not WinGet IDs; RPM inventory cannot reliably distinguish DNF from Zypper. Similar display names are never treated as proof.</div></details>
       <div className="catalogue-review-action"><span>Looking for software to add?</span><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse available apps →</button></div>
     </>}
   </div>;
