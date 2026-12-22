@@ -597,3 +597,13 @@ The main branch has not been changed by this UI milestone.
 - No catalogue reconciliation, display-name matching, uninstall action, or update action is implemented.
 - Added responsive styling and progressive disclosure for inventory coverage notes.
 - No tests, builds, formatting checks, or CI were run, per the agreed first-release validation policy.
+
+
+## Conservative catalogue association — current development
+
+- Installed Apps now loads the plugin catalogue alongside the local inventory.
+- Added exact identity association for dpkg/APT and Pacman only, using the inventory's package identifier and the exact manager/packageId tuple from catalogue install methods.
+- Exact associations show the catalogue entry name and manager. Non-matches remain explicitly labelled “In inventory”.
+- No fuzzy matching by display name, publisher, or version. Windows registry GUIDs are not treated as WinGet IDs. RPM inventory is not mapped to DNF/Zypper because its source does not identify which manager owns the package.
+- Association is read-only and informational; no catalogue entries are hidden and no installation/update/uninstall state is changed.
+- No tests, builds, formatting checks, or CI were run.
