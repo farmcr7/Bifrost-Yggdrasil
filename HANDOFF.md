@@ -616,3 +616,15 @@ The main branch has not been changed by this UI milestone.
 - UI deliberately avoids asserting that catalogue version is latest or that an update exists. It states that no update status has been determined because the catalogue currently lacks an authoritative latest-version feed/check result.
 - No remote polling, repository refresh, update action, or version-order comparison was introduced.
 - No tests, builds, formatting checks, or CI were run.
+
+
+## Persistent setup selection and local backup/restore — current development
+
+- Root workspace selection now loads from and saves to the local Bifrost app-data state file.
+- Added Rust workspace state module with strict package-ID validation, duplicate/size bounds, bounded reads, and atomic writes.
+- Added local backup create/list/restore commands. Snapshots are versioned, bounded, validated, and retained to the latest 20 entries.
+- Backup UI is now operational for software selections: create snapshots, list history, confirm restore, and replace the current selected catalogue IDs. Restore does not install/uninstall software or modify system settings.
+- Scope is intentionally explicit: no personal files, credentials, installed binaries, OS settings, plugin files, or installation jobs are included.
+- New module: `app/bifrost/src-tauri/src/workspace_state.rs`.
+- Commands registered in `lib.rs`: `load_selected_packages`, `save_selected_packages`, `create_workspace_backup`, `list_workspace_backups`, `restore_workspace_backup`.
+- No tests, builds, formatting checks, or CI were run.
