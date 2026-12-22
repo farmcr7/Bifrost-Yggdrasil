@@ -1587,3 +1587,14 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Search text is applied together with the selected filter; sorting remains alphabetical.
 - If catalogue loading fails, catalogue-dependent filters are disabled and the view returns to All. The UI does not mislabel every installed app as unmatched when comparison data is unavailable.
 - Filtering is read-only and does not change installed software or setup selections.
+
+
+## 31. Installed-software package mapping evidence
+
+- Exact installed-software catalogue associations now carry the matched install method's `verificationStatus` into the Installed Apps view.
+- The UI labels the evidence level as Repository confirmed, Upstream confirmed, Listed in package catalogue, or Not independently verified. Missing legacy values default to `unverified`.
+- Evidence describes the degree of support for the package-ID mapping only. It is not a package authenticity verdict, publisher trust decision, repository availability check, latest-version check, or permission to execute an installation.
+- The evidence label is shown only when the existing exact identity association succeeds. No fuzzy matching or additional association rules are introduced.
+- Dark and light themes have distinct readable treatments for each evidence level.
+- This is display-only. Installed inventory remains read-only; no install, update, or uninstall action is added.
+- Validation remains deferred to the first-release gate; no tests, builds, formatting checks, or CI are run during development.
