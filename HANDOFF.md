@@ -707,3 +707,6 @@ The main branch has not been changed by this UI milestone.
 - The label describes mapping evidence only; it is not a security/trust verdict, availability check, update check, or install authorization.
 - No fuzzy matching or system-changing action was added. Dark and light theme styles are included.
 - SPEC Section 31 records the behavior and safety boundary. No tests, builds, formatter, or CI were run during this development batch.
+
+## Redesign batch 1
+New navigation, Home, My list shows only chosen apps, CSS redesign layer (see SPEC “UX redesign”). Not built or tested, per user instruction. Old CSS and unused section copy still need cleanup.

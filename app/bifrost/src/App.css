@@ -564,3 +564,21 @@
 .app-shell[data-theme="light"] .mapping-evidence-chip.upstream-confirmed { color:#315d91; border-color:#cbdcf1; background:#eff5fc; }
 .app-shell[data-theme="light"] .mapping-evidence-chip.catalogue-listed { color:#795b27; border-color:#eadbb8; background:#fff8e9; }
 .app-shell[data-theme="light"] .mapping-evidence-chip.unverified { color:#65778d; border-color:#d9e2ec; background:#f3f6fa; }
+
+/* Redesign layer: calm, readable, one primary action */
+.sidebar-bottom small,.version-tag{display:none}
+.nav-item{min-height:42px;font-size:14px}
+.nav-count{margin-left:auto;min-width:22px;border-radius:11px;background:var(--blue);color:var(--bg);font-weight:700;text-align:center}
+.page-content .eyebrow,.page-content .hero-kicker,.section-banner{display:none}
+.page-content p{font-size:15px;line-height:1.6;max-width:68ch}
+.page-content button{min-height:40px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.home-start{padding:32px 0}
+.home-start h1{font-size:30px;max-width:22ch;margin:0 0 8px}
+.home-heading{font-size:17px}
+.home-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:28px}
+.home-goals button{display:grid;gap:4px;padding:18px;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.home-goals button:hover{border-color:var(--blue)}
+.home-goals small{color:var(--muted);font-size:13px}
+.home-computer summary{cursor:pointer;padding:12px 0}
+@media (max-width:760px){.sidebar{width:72px}.main-area{margin-left:72px}.nav-item span:nth-child(2),.brand-copy,.nav-group-title,.sidebar-bottom{display:none}}

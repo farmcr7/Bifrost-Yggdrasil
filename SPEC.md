@@ -1598,3 +1598,23 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Dark and light themes have distinct readable treatments for each evidence level.
 - This is display-only. Installed inventory remains read-only; no install, update, or uninstall action is added.
 - Validation remains deferred to the first-release gate; no tests, builds, formatting checks, or CI are run during development.
+
+## UX redesign (supersedes earlier navigation and dashboard layout)
+
+### Audit findings
+- Eleven navigation entries, several overlapping (Essential, Developer, Gaming, Advanced, Catalogue).
+- Home competed for attention: two hero areas, repeated calls to action, decoration, diagnostics.
+- “My Setup” listed the whole catalogue again instead of the user's choices.
+- Developer wording (dependency resolution, command preview, target architecture) sits in core flows.
+- Real installation is absent; screens must keep saying so plainly.
+
+### Direction
+- Journey: choose apps → check my list → save it.
+- Navigation: Home, Get apps, My list, On this computer, Saved lists; More: App sources, Settings.
+- One primary action per screen; technical detail behind disclosure; no decorative headers.
+
+### Remaining
+1. Merge goal collections into Get apps as filters.
+2. Rewrite My list and preview results in plain language.
+3. Loading, empty and error states per page, with a retry action.
+4. Keyboard and contrast review in both themes.
