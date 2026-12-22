@@ -1532,3 +1532,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Theme selection applies to the Bifrost interface only, including dashboard diagnostics, catalogue, installer, backup and settings surfaces. Preference UI reports loading, saving, saved, failed and unavailable states. Reduce motion suppresses decorative CSS animation and transition effects; it does not alter operating-system accessibility settings or operational behavior.
 - English remains the only currently supported UI language. Arabic/RTL is explicitly identified as planned and is not exposed as a misleading selectable option.
 - Preference persistence tests were authored but not executed, in accordance with the development validation policy.
+
+
+## 25. Installed version reference comparison
+
+- When an installed inventory item has an exact package identity match and both installed and catalogue reference versions are present, the UI compares their trimmed text values for exact equality.
+- Results are deliberately worded as "Text matches catalogue reference" or "Text differs from catalogue reference". Missing values are shown as comparison unavailable.
+- This is not semantic version ordering, does not determine which version is newer, and does not indicate that an update is available or that software is current.
+- The existing warning remains visible: Bifrost has not checked the latest upstream release or repository version.
+- This comparison does not change installed software, catalogue metadata, package plans, or installation jobs.
