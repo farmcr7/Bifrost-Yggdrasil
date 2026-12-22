@@ -213,6 +213,52 @@ pub fn restore_backup(app_data: &Path, id: &str) -> Result<Vec<String>, String> 
 }
 
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UserPreferences {
+    pub schema_version: u32,
+    pub theme: String,
+    pub reduce_motion: bool,
+}
+
+impl Default for UserPreferences {
+    fn default() -> Self {
+        Self { schema_version: 1, theme: "dark".into(), reduce_motion: false }
+    }
+}
+
+fn validate_preferences(value: &UserPreferences) -> Result<(), String> {
+    if value.schema_version != 1 {
+        return Err("Unsupported preferences schema version".into());
+    }
+    if value.theme != "dark" && value.theme != "light" {
+        return Err("Theme must be either dark or light".into());
+    }
+    Ok(())
+}
+
+pub fn load_preferences(path: &Path) -> Result<UserPreferences, String> {
+    match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(UserPreferences::default()),
+        Err(error) => return Err(format!("{}: {error}", path.display())),
+        Ok(metadata) if !metadata.file_type().is_file() || metadata.file_type().is_symlink() =>
+            return Err(format!("{} is not a regular preferences file", path.display())),
+        Ok(_) => {}
+    }
+    let bytes = read_bounded(path)?;
+    let value: UserPreferences = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("Invalid preferences file: {error}"))?;
+    validate_preferences(&value)?;
+    Ok(value)
+}
+
+pub fn save_preferences(path: &Path, value: &UserPreferences) -> Result<(), String> {
+    validate_preferences(value)?;
+    let bytes = serde_json::to_vec(value).map_err(|error| error.to_string())?;
+    atomic_write(path, &bytes)
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
