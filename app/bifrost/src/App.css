@@ -293,3 +293,23 @@
 .installed-version-reference small { color:#91a5bc; font-size:9px; line-height:1.45; overflow-wrap:anywhere; }
 .installed-version-reference .version-awareness-note { color:#d0b98b; }
 .installed-version-reference .catalogue-source-link { width:max-content; max-width:100%; font-size:9px; }
+
+
+/* Workspace backup and restore */
+.backup-create-panel, .backup-list-panel { margin-top:22px; padding:22px; border:1px solid var(--border, rgba(132,157,184,.16)); border-radius:16px; background:rgba(15,25,39,.62); }
+.backup-create-panel { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.backup-create-panel h2, .backup-list-panel h2 { margin:7px 0; color:#e7eef8; font-size:19px; }
+.backup-create-panel p { margin:0; color:#91a5bc; font-size:12px; line-height:1.6; max-width:540px; }
+.backup-list { display:grid; gap:9px; }
+.backup-row { display:flex; align-items:center; gap:14px; padding:13px 14px; border:1px solid rgba(112,151,188,.15); border-radius:11px; background:rgba(9,18,29,.45); }
+.backup-row-icon { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; border-radius:10px; background:rgba(91,140,190,.12); color:#a9c8e8; font-size:20px; }
+.backup-row-copy { display:grid; gap:4px; flex:1; min-width:0; }
+.backup-row-copy strong { color:#dce8f5; font-size:12px; }
+.backup-row-copy small { color:#91a5bc; font-size:10px; }
+.backup-row-copy .backup-id { overflow-wrap:anywhere; opacity:.72; }
+@media (max-width: 700px) {
+  .backup-create-panel { align-items:flex-start; flex-direction:column; }
+  .backup-row { align-items:flex-start; flex-wrap:wrap; }
+  .backup-row-copy { flex-basis:calc(100% - 56px); }
+  .backup-row > button { margin-left:52px; }
+}
