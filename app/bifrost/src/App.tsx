@@ -115,6 +115,7 @@ function App() {
   const [selectionReady, setSelectionReady] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>({ schemaVersion: 1, theme: "dark", reduceMotion: false });
   const [preferencesReady, setPreferencesReady] = useState(false);
+  const [preferencesStatus, setPreferencesStatus] = useState<"loading" | "saved" | "saving" | "error" | "unavailable">("loading");
   const preferencesSaveQueue = useRef(Promise.resolve());
   const selectionSaveQueue = useRef(Promise.resolve());
 
@@ -125,8 +126,10 @@ function App() {
         if (!active) return;
         setPreferences(value);
         setPreferencesReady(true);
+        setPreferencesStatus("saved");
       })
       .catch((reason) => {
+        if (active) setPreferencesStatus("unavailable");
         if (active) setNotice("Preferences could not be loaded. Saving is paused to protect the existing settings file: " + String(reason));
       });
     return () => { active = false; };
@@ -135,10 +138,11 @@ function App() {
   const updatePreferences = useCallback((next: UserPreferences) => {
     if (!preferencesReady) return;
     setPreferences(next);
+    setPreferencesStatus("saving");
     preferencesSaveQueue.current = preferencesSaveQueue.current
       .catch(() => undefined)
-      .then(async () => { await invoke("save_user_preferences", { preferences: next }); })
-      .catch((reason) => setNotice("Your preference change could not be saved: " + String(reason)));
+      .then(async () => { await invoke("save_user_preferences", { preferences: next }); setPreferencesStatus("saved"); })
+      .catch((reason) => { setPreferencesStatus("error"); setNotice("Your preference change could not be saved: " + String(reason)); });
   }, [preferencesReady]);
 
   useEffect(() => {
@@ -201,7 +205,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "backup" ? <Backup selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : active === "settings" ? <Settings preferences={preferences} ready={preferencesReady} status={preferencesStatus} onChange={updatePreferences} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -712,14 +716,15 @@ function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
   </div>;
 }
 
-function Settings({ preferences, ready, onChange }: {
+function Settings({ preferences, ready, status, onChange }: {
   preferences: UserPreferences;
   ready: boolean;
+  status: "loading" | "saved" | "saving" | "error" | "unavailable";
   onChange: (value: UserPreferences) => void;
 }) {
   const update = (patch: Partial<Pick<UserPreferences, "theme" | "reduceMotion">>) => onChange({ ...preferences, ...patch });
   return <div className="section-page settings-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONALIZE YOUR WORKSPACE</div><h1>Settings</h1><p>Adjust how Bifrost looks and moves. Your preferences are stored locally on this computer.</p></div><span className="planned-pill"><i /> {ready ? "Saved locally" : "Settings unavailable"}</span></div>
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONALIZE YOUR WORKSPACE</div><h1>Settings</h1><p>Adjust how Bifrost looks and moves. Your preferences are stored locally on this computer.</p></div><span className="planned-pill"><i /> {status === "saving" ? "Saving…" : status === "saved" ? "Saved locally" : status === "error" ? "Save failed" : status === "loading" ? "Loading…" : "Settings unavailable"}</span></div>
     {!ready && <div className="package-warning" role="status"><strong>Preferences are read-only right now</strong><p>Bifrost could not load the existing preferences file. Changes are disabled so a damaged or unreadable file is never silently overwritten.</p></div>}
     <section className="settings-group">
       <div className="settings-group-heading"><span className="eyebrow">APPEARANCE</span><h2>Choose your workspace theme</h2><p>Switch between the original dark workspace and a brighter light theme.</p></div>
