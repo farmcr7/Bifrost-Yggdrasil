@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installer" | "backup" | "plugins" | "settings";
+type SectionId = "dashboard" | "essential" | "developer" | "gaming" | "advanced" | "catalogue" | "installed" | "installer" | "backup" | "plugins" | "settings";
 type PluginSummary = { id: string; name: string; version: string; description: string; status: "compatible" | "incompatible"; catalogueFileCount: number; enabled: boolean; dependencyStatus: "pending" | "satisfied" | "blocked" | "cycle" | "duplicate"; dependencies: { id: string; requirement: string; status: string }[] };
 type CatalogueEntry = { id: string; name: string; publisher: string; summary: string; category: string; pluginId: string; description?: string; version?: string | null; metadataSource?: string | null; metadataReviewedAt?: string | null; platforms?: string[]; architectures?: string[]; installMethods?: { manager: string; packageId: string; verificationStatus?: "unverified" | "catalogue-listed" | "upstream-confirmed" | "repository-confirmed" }[]; dependencies?: { id: string; version: string; optional: boolean }[] };
 type PluginList = { plugins: PluginSummary[]; catalogue: CatalogueEntry[]; loadOrder: string[]; errors: string[] };
@@ -28,6 +28,7 @@ const nav: { id: SectionId; label: string; icon: string; group: string }[] = [
   { id: "gaming", label: "For Gaming", icon: "◈", group: "ENVIRONMENTS" },
   { id: "advanced", label: "Advanced Tools", icon: "⚙", group: "ENVIRONMENTS" },
   { id: "catalogue", label: "Browse Software", icon: "▦", group: "MANAGEMENT" },
+  { id: "installed", label: "Installed Apps", icon: "✓", group: "MANAGEMENT" },
   { id: "installer", label: "My Setup", icon: "⇩", group: "MANAGEMENT" },
   { id: "backup", label: "Backup", icon: "◫", group: "MANAGEMENT" },
   { id: "plugins", label: "Plugins", icon: "⌬", group: "MANAGEMENT" },
@@ -78,6 +79,8 @@ type SystemAnalysis = { readiness: string; findings: AnalysisFinding[]; discover
 type SystemSnapshot = { inventory: SystemInfo; analysis: SystemAnalysis | null; analysisError: string };
 type PackagePlan = { targetPlatform: string; targetArchitecture: string; selectedIds: string[]; installOrder: string[]; items: { id: string; name: string; version: string | null; status: string; reasons: string[]; installMethods: { manager: string; packageId: string }[] }[]; warnings: string[]; errors: string[] };
 type PackageManagerReport = { platform: string; architecture: string; managers: { id: string; name: string; available: boolean; executable: string; note: string }[]; limitations: string[] };
+type InstalledSoftwareItem = { name: string; version: string | null; publisher: string | null; source: string; packageId: string | null };
+type InstalledSoftwareInventory = { items: InstalledSoftwareItem[]; source: string; complete: boolean; notes: string[] };
 let cachedSystemSnapshot: SystemSnapshot | null = null;
 let cachedSystemScanError: string | null = null;
 let systemScanInFlight: Promise<SystemSnapshot> | null = null;
@@ -146,7 +149,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{title}</strong></div><div className="topbar-right"><span className="system-pill"><i /> Local workspace</span><div className="avatar">H</div></div></header>
       <div className="page-content">
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} /> : active === "installed" ? <InstalledSoftware onNavigate={setActive} /> : active === "plugins" ? <Plugins list={pluginList} error={pluginError} loading={loading} onRefresh={() => void refreshPlugins()} onToggle={togglePlugin} /> : active === "catalogue" ? <Catalogue selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} /> : active === "installer" ? <Installer selected={selectedPackageIds} setSelected={setSelectedPackageIds} /> : <SectionPage section={active} selected={selectedPackageIds} setSelected={setSelectedPackageIds} onNavigate={setActive} onAction={(message) => setNotice(message)} />}
         {notice && <div className="notice" role="status">{notice}</div>}
         <footer className="page-footer"><span>BIFROST YGGDRASIL</span><span>Built for your next possibility <b>✦</b></span></footer>
       </div>
@@ -484,6 +487,37 @@ function Installer({ selected, setSelected }: { selected: string[]; setSelected:
   </div>;
 }
 
+function InstalledSoftware({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+  const [inventory, setInventory] = useState<InstalledSoftwareInventory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const refresh = useCallback(async () => {
+    setLoading(true); setError("");
+    try { setInventory(await invoke<InstalledSoftwareInventory>("list_installed_software")); }
+    catch (reason) { setError(String(reason)); setInventory(null); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+  const items = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return (inventory?.items ?? []).filter((item) => !query || [item.name, item.version ?? "", item.publisher ?? "", item.packageId ?? "", item.source].join(" ").toLocaleLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
+  }, [inventory, search]);
+  return <div className="section-page">
+    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> YOUR COMPUTER</div><h1>Installed Apps</h1><p>See the software registered on this computer. This is a read-only inventory; it does not uninstall, update, or change anything.</p></div><button className="secondary-button" onClick={() => void refresh()} disabled={loading}>{loading ? "Scanning…" : "↻ Refresh list"}</button></div>
+    {error && <div className="error-box" role="alert"><strong>Could not read installed apps</strong><p>{error}</p><button className="secondary-button" onClick={() => void refresh()}>Try again</button></div>}
+    {loading && !inventory && <div className="empty-state"><span>◌</span><h3>Reading installed apps</h3><p>Bifrost is checking local software records. Your system is not being modified.</p></div>}
+    {inventory && <>
+      <div className="plugin-summary-strip installed-summary"><div><strong>{inventory.items.length.toLocaleString()}</strong><span>Inventory entries</span></div><div><strong>{inventory.complete ? "Within source limit" : "May be incomplete"}</strong><span>Coverage status</span></div><div><strong>{inventory.source}</strong><span>Data source</span></div><div className="plugin-strip-caption">Read-only local records</div></div>
+      {!inventory.complete && <div className="package-warning"><strong>Inventory may be incomplete</strong><p>The source reached its reporting limit. Some entries may not be shown.</p></div>}
+      <label className="catalogue-search installed-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, publisher, or version" aria-label="Search installed apps" /></label>
+      <div className="catalogue-selection-tools installed-results"><span>{items.length.toLocaleString()} {items.length === 1 ? "app" : "apps"} shown</span>{search && <button type="button" onClick={() => setSearch("")}>Clear search</button>}</div>
+      {items.length ? <div className="installed-software-list">{items.map((item, index) => <article className="installed-software-row" key={item.source + ":" + item.name + ":" + (item.version ?? "") + ":" + index}><div className="installed-software-icon" aria-hidden="true">▣</div><div className="installed-software-main"><strong>{item.name}</strong><span>{[item.publisher, item.version ? "Version " + item.version : null].filter(Boolean).join(" · ") || "Version and publisher not provided"}</span>{item.packageId && <small>Source identifier: {item.packageId}</small>}</div><span className="state-chip enabled">In inventory</span></article>)}</div> : <div className="empty-state"><span>⌕</span><h3>{inventory.items.length ? "No matching apps" : "No apps were reported"}</h3><p>{inventory.items.length ? "Try another search term or clear your search." : "The selected local inventory source returned no software entries. This does not prove that no applications are installed."}</p>{search && <button className="secondary-button" onClick={() => setSearch("")}>Clear search</button>}</div>}
+      <details className="software-details inventory-limitations"><summary>About this list and its limitations</summary><div className="catalogue-meta">Source: {inventory.source}. Records do not prove an application is launchable, current, authentic, or safe.</div>{inventory.notes.map((note, index) => <div className="catalogue-meta" key={index}>{note}</div>)}<div className="catalogue-meta">Portable apps and software without a registered package or uninstall record may not appear. Bifrost does not infer a catalogue match from a similar display name.</div></details>
+      <div className="catalogue-review-action"><span>Looking for software to add?</span><button className="primary-button" onClick={() => onNavigate("catalogue")}>Browse available apps →</button></div>
+    </>}
+  </div>;
+}
 function SectionPage({ section, selected, setSelected, onNavigate, onAction }: {
   section: Exclude<SectionId, "dashboard" | "plugins">;
   selected: string[];
