@@ -1441,3 +1441,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - At that phase, run the full supported validation matrix, resolve release-blocking findings, and record exact commit SHAs, environments, results, and remaining limitations in HANDOFF.md.
 - A narrowly scoped diagnostic check may be proposed only when an exceptional, concrete technical risk threatens data integrity, security, or the ability to continue implementation. Do not use this exception for routine confidence checks.
 - Source review and static reasoning during development are not tests and must never be reported as test results.
+
+
+### WinGet mapping evidence review — 2026-12-22
+
+- A source-level spot review found exact package identifiers in the Microsoft community WinGet manifest repository for 7zip.7zip, OBSProject.OBSStudio, Discord.Discord, and GitHub.cli.
+- Evidence pages: https://github.com/microsoft/winget-pkgs/tree/master/manifests/7/7zip/7zip ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/o/OBSProject/OBSStudio ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/Discord/Discord ; https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/GitHub/cli
+- This confirms that those identifiers appear in the community WinGet source at review time. It does not establish publisher ownership, package authenticity, current availability on a user's machine, or successful installation.
+- No current verification status was upgraded: the existing upstream-confirmed label is reserved for an authoritative upstream package definition or publisher source, while repository-confirmed refers to a relevant distribution/repository context. A distinct status for package-manager-catalogue presence should be designed before representing this narrower evidence in the UI.
+- All other WinGet mappings and all APT/DNF/Pacman mappings remain unverified pending exact-source and distribution-context review.
