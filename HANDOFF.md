@@ -607,3 +607,12 @@ The main branch has not been changed by this UI milestone.
 - No fuzzy matching by display name, publisher, or version. Windows registry GUIDs are not treated as WinGet IDs. RPM inventory is not mapped to DNF/Zypper because its source does not identify which manager owns the package.
 - Association is read-only and informational; no catalogue entries are hidden and no installation/update/uninstall state is changed. Inventory and catalogue reads are isolated so a catalogue lookup failure does not hide a successfully retrieved inventory; the UI explains when comparison is unavailable.
 - No tests, builds, formatting checks, or CI were run.
+
+
+## Installed version context — current development
+
+- Exact dpkg/APT and Pacman inventory matches now show installed version next to the catalogue-declared reference version.
+- When present, catalogue metadata review date and publisher metadata reference are shown beside the reference version.
+- UI deliberately avoids asserting that catalogue version is latest or that an update exists. It states that no update status has been determined because the catalogue currently lacks an authoritative latest-version feed/check result.
+- No remote polling, repository refresh, update action, or version-order comparison was introduced.
+- No tests, builds, formatting checks, or CI were run.
