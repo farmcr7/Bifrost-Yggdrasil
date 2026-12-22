@@ -682,3 +682,11 @@ The main branch has not been changed by this UI milestone.
 - Missing fields in legacy preview records default to `unverified`.
 - Steps with no selected manager do not display a mapping badge.
 - Added serialization compatibility tests. Not executed. No build, tests, formatter, or CI run.
+
+
+## Catalogue metadata review-age awareness
+
+- Installed Apps now shows review recency beside exact catalogue identity matches: recently reviewed (up to 180 days), aging (181–365 days), stale (over 365 days), or unknown for missing/invalid/future dates.
+- Calendar validation and age calculations use UTC dates. This is only metadata-review recency, not an update signal or package-trust assessment.
+- Exact text version comparison remains unchanged; no latest-version lookup or update status is claimed.
+- Not built or tested during development.
