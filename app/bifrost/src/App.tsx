@@ -517,39 +517,25 @@ function Settings({ preferences, ready, status, onChange }: {
 }) {
   const update = (patch: Partial<Pick<UserPreferences, "theme" | "reduceMotion">>) => onChange({ ...preferences, ...patch });
   return <div className="section-page settings-page">
-    <div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> PERSONALIZE YOUR WORKSPACE</div><h1>Settings</h1><p>Adjust how Bifrost looks and moves. Your preferences are stored locally on this computer.</p></div><span className="planned-pill"><i /> {status === "saving" ? "Saving…" : status === "saved" ? "Saved locally" : status === "error" ? "Save failed" : status === "loading" ? "Loading…" : "Settings unavailable"}</span></div>
-    {status === "loading" && <div className="manager-feedback" role="status">Loading your saved preferences…</div>}{status === "unavailable" && <div className="package-warning" role="status"><strong>Preferences are read-only right now</strong><p>Bifrost could not load the existing preferences file. Changes are disabled so a damaged or unreadable file is never silently overwritten.</p></div>}{status === "error" && <div className="package-warning" role="status"><strong>Could not save the latest change</strong><p>The displayed preference may not survive an application restart. Try changing it again; Bifrost will report whether the next save succeeds.</p></div>}
-    <section className="settings-group">
-      <div className="settings-group-heading"><span className="eyebrow">APPEARANCE</span><h2>Choose your workspace theme</h2><p>Switch between the original dark workspace and a brighter light theme.</p></div>
-      <div className="settings-choice-grid">
-        <button type="button" className={preferences.theme === "dark" ? "settings-choice selected" : "settings-choice"} onClick={() => update({ theme: "dark" })} disabled={!ready} aria-pressed={preferences.theme === "dark"}>
-          <span className="theme-preview theme-preview-dark"><i /><i /><i /><b /></span><strong>Dark</strong><small>Focused, low-glare workspace</small>
-        </button>
-        <button type="button" className={preferences.theme === "light" ? "settings-choice selected" : "settings-choice"} onClick={() => update({ theme: "light" })} disabled={!ready} aria-pressed={preferences.theme === "light"}>
-          <span className="theme-preview theme-preview-light"><i /><i /><i /><b /></span><strong>Light</strong><small>Bright, high-contrast workspace</small>
-        </button>
-      </div>
+    <div className="page-intro"><div><h1>Settings</h1><p>{status === "saving" ? "Saving…" : status === "error" ? "Your last change could not be saved. Try again." : status === "unavailable" ? "Settings are read-only because the saved file could not be read." : "Changes are saved on this computer."}</p></div></div>
+    <section className="simple-panel"><h2>Theme</h2>
+      {(["dark", "light"] as const).map((theme) => <label key={theme}><input type="radio" name="theme" checked={preferences.theme === theme} disabled={!ready} onChange={() => update({ theme })} /> {theme === "dark" ? "Dark" : "Light"}</label>)}
     </section>
-    <section className="settings-group">
-      <div className="settings-group-heading"><span className="eyebrow">MOTION</span><h2>Animation and movement</h2><p>Reduce interface movement for a calmer experience. This affects decorative transitions and animations, not system operations.</p></div>
-      <label className="settings-toggle-row"><span><strong>Reduce motion</strong><small>Minimize animations and transition effects throughout the app.</small></span><input type="checkbox" checked={preferences.reduceMotion} onChange={(event) => update({ reduceMotion: event.target.checked })} disabled={!ready} /><span className="settings-toggle" aria-hidden="true" /></label>
-    </section>
-    <section className="settings-group settings-info">
-      <div className="settings-group-heading"><span className="eyebrow">LANGUAGE</span><h2>Application language</h2><p><strong>English</strong> is the currently supported interface language. Arabic and right-to-left layout are planned, but are not presented as available until the full interface is translated and reviewed.</p></div>
-    </section>
-    <div className="settings-footnote">These settings affect the Bifrost interface only. They do not change Windows, Linux, installed applications, or system accessibility preferences.</div>
+    <section className="simple-panel"><h2>Motion</h2><label><input type="checkbox" checked={preferences.reduceMotion} disabled={!ready} onChange={(event) => update({ reduceMotion: event.target.checked })} /> Reduce animations</label></section>
+    <section className="simple-panel"><h2>Language</h2><p>English</p></section>
   </div>;
 }
 
 function Plugins({ list, error, loading, onRefresh, onToggle }: { list: PluginList | null; error: string; loading: boolean; onRefresh: () => void; onToggle: (plugin: PluginSummary) => void }) {
-  return <div className="section-page"><div className="page-intro"><div><div className="eyebrow"><span className="eyebrow-line" /> MANAGEMENT</div><h1>Plugins</h1><p>Manage local catalogue extensions and inspect their dependency status.</p></div><button className="secondary-button" onClick={onRefresh} disabled={loading}>{loading ? "Refreshing…" : "↻ Refresh"}</button></div>
-    <div className="plugin-summary-strip"><div><strong>{list?.plugins.length ?? "—"}</strong><span>Discovered plugins</span></div><div><strong>{list?.catalogue.length ?? "—"}</strong><span>Catalogue entries</span></div><div><strong>{list?.loadOrder.length ?? "—"}</strong><span>Loadable plugins</span></div><div className="plugin-strip-caption">Live data from the local Rust plugin service</div></div>
-    {error && <div className="error-box" role="alert">Could not load plugins: {error}</div>}
-    {!error && list?.plugins.length === 0 && <div className="empty-state"><span>⌬</span><h3>No plugins found</h3><p>Add a compatible declarative plugin to your local plugins directory, then refresh.</p></div>}
-    <div className="plugin-grid">{list?.plugins.map((plugin, index) => <article className="plugin-card" key={plugin.id + index}><div className="plugin-card-head"><span className="plugin-glyph">⌬</span><span className={plugin.enabled ? "state-chip enabled" : "state-chip"}>{plugin.enabled ? "Enabled" : "Disabled"}</span></div><h3>{plugin.name}</h3><p>{plugin.description}</p><div className="plugin-meta">{plugin.id} · v{plugin.version}</div><div className="plugin-dependency">Dependencies <b>{plugin.dependencyStatus}</b></div>{plugin.dependencies.map((dep) => <div className="dependency-row" key={dep.id}>{dep.id} <span>{dep.requirement} · {dep.status}</span></div>)}<button className="secondary-button full-button" disabled={loading} onClick={() => onToggle(plugin)}>{plugin.enabled ? "Disable plugin" : "Enable plugin"}</button></article>)}</div>
-    {!!list?.errors.length && <div className="error-box"><strong>Plugin diagnostics</strong>{list.errors.map((item, index) => <p key={index}>{item}</p>)}</div>}
-    {!!list?.loadOrder.length && <div className="load-order-panel"><span className="eyebrow">RESOLVED LOAD ORDER</span><p>{list.loadOrder.join("  →  ")}</p></div>}
-    {!!list?.catalogue.length && <><div className="section-heading"><div><span className="eyebrow">EXTENSIONS</span><h2>Contributed catalogue</h2></div></div><div className="content-grid">{list.catalogue.map((entry) => <article className="content-card" key={entry.id}><span className="coming-label">{entry.category}</span><h3>{entry.name}</h3><p>{entry.summary}</p><small>{entry.publisher} · {entry.id}</small></article>)}</div></>}
+  return <div className="section-page">
+    <div className="page-intro"><div><h1>App sources</h1><p>A source is a list of apps that Bifrost can offer. Turn one off to hide its apps.</p></div><button className="secondary-button" onClick={onRefresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button></div>
+    {error && <div className="error-box" role="alert">Could not load app sources: {error}</div>}
+    {!error && list?.plugins.length === 0 && <p>No app sources found. Press Refresh to try again.</p>}
+    {list?.plugins.map((plugin, index) => <section className="simple-panel source-row" key={plugin.id + index}>
+      <div><h2>{plugin.name}</h2><p>{plugin.description}</p><details><summary>Technical details</summary><small>{plugin.id} · v{plugin.version} · dependencies {plugin.dependencyStatus}</small></details></div>
+      <button className="secondary-button" disabled={loading} onClick={() => onToggle(plugin)}>{plugin.enabled ? "Turn off" : "Turn on"}</button>
+    </section>)}
+    {!!list?.errors.length && <details className="error-box"><summary>Some sources have problems</summary>{list.errors.map((item) => <p key={item}>{item}</p>)}</details>}
   </div>;
 }
 

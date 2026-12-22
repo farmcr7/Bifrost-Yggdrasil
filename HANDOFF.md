@@ -731,3 +731,6 @@ simple-icons dependency added (run npm install). Starter catalogue migration cov
 
 ## Install progress and visual refresh
 Progress bar, stop, retry, missing-WinGet message, new colour tokens. Untested.
+
+## Settings and App sources simplified
+Plain-language rewrite of both pages. Old unused CSS remains. Untested.
