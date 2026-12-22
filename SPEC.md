@@ -1569,3 +1569,12 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Legacy serialized preview steps without this field deserialize as `unverified`, preventing older snapshots from receiving an optimistic status.
 - No execution behavior is enabled or changed; previews remain non-executing.
 - Compatibility and serialization tests were added but not executed during development.
+
+
+## 29. Catalogue metadata review-age awareness
+
+- Installed Apps computes a conservative age label from the catalogue metadata review date using UTC calendar days.
+- Review age labels: recently reviewed (0–180 days), aging (181–365 days), stale (over 365 days), or unknown (missing, malformed, invalid-calendar, or future date).
+- The label describes only the age of the catalogue metadata review. It does not establish that an installed version is current, that a package is available, or that a source is safe/authentic.
+- Exact installed-version text comparison remains unchanged and is not promoted to semantic version or update detection.
+- The UI explains the distinction next to the review-age label.
