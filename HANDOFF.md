@@ -568,3 +568,12 @@ The main branch has not been changed by this UI milestone.
 - This confirms that those identifiers appear in the community WinGet source at review time. It does not establish publisher ownership, package authenticity, current availability on a user's machine, or successful installation.
 - No current verification status was upgraded: the existing upstream-confirmed label is reserved for an authoritative upstream package definition or publisher source, while repository-confirmed refers to a relevant distribution/repository context. A distinct status for package-manager-catalogue presence should be designed before representing this narrower evidence in the UI.
 - All other WinGet mappings and all APT/DNF/Pacman mappings remain unverified pending exact-source and distribution-context review.
+
+
+## Package catalogue evidence status — 2026-12-22
+
+- Added `catalogue-listed` as a separate mapping evidence state. It means an exact package identifier was found in a package-manager catalogue/manifest repository; it does not mean publisher-confirmed, available in the configured local repository, trusted, or install-ready.
+- Applied this state only to the four WinGet mappings with exact Microsoft community manifest paths: 7zip.7zip, OBSProject.OBSStudio, Discord.Discord, and GitHub.cli.
+- The catalogue parser accepts the new status, and both Browse Software and collection technical details render it as “listed in package catalogue”.
+- All remaining mappings stay unverified. No installation execution behavior changed.
+- Automated tests, formatting, builds, and CI were intentionally not run under the first-release validation policy.
