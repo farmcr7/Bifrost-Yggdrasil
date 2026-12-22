@@ -9,6 +9,8 @@ pub struct InstallationStepPreview {
     pub package_name: String,
     pub package_version: Option<String>,
     pub manager: String,
+    #[serde(default = "default_mapping_verification_status")]
+    pub mapping_verification_status: String,
     pub executable: String,
     pub arguments: Vec<String>,
     pub command_preview: String,
@@ -19,6 +21,8 @@ pub struct InstallationStepPreview {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+fn default_mapping_verification_status() -> String { "unverified".into() }
+
 pub struct InstallationPreview {
     pub target_platform: String,
     pub target_architecture: String,
@@ -84,6 +88,7 @@ pub async fn preview_installation(
                 package_name: item.name.clone(),
                 package_version: item.version.clone(),
                 manager: String::new(),
+                mapping_verification_status: "unverified".into(),
                 executable: String::new(),
                 arguments: Vec::new(),
                 command_preview: String::new(),
@@ -125,6 +130,7 @@ pub async fn preview_installation(
                 package_name: item.name.clone(),
                 package_version: item.version.clone(),
                 manager: method.manager.clone(),
+                mapping_verification_status: method.verification_status.clone(),
                 executable: manager.executable.clone(),
                 arguments,
                 command_preview,
@@ -139,6 +145,7 @@ pub async fn preview_installation(
                 package_name: item.name.clone(),
                 package_version: item.version.clone(),
                 manager: method.manager.clone(),
+                mapping_verification_status: method.verification_status.clone(),
                 executable: manager.executable.clone(),
                 arguments: Vec::new(),
                 command_preview: String::new(),
@@ -153,6 +160,7 @@ pub async fn preview_installation(
                 package_name: item.name.clone(),
                 package_version: item.version.clone(),
                 manager: String::new(),
+                mapping_verification_status: "unverified".into(),
                 executable: String::new(),
                 arguments: Vec::new(),
                 command_preview: String::new(),
@@ -229,10 +237,12 @@ mod tests {
             catalogue::InstallMethodSummary {
                 manager: "flatpak".into(),
                 package_id: "org.example.App".into(),
+                verification_status: "unverified".into(),
             },
             catalogue::InstallMethodSummary {
                 manager: "pacman".into(),
                 package_id: "example-app".into(),
+                verification_status: "repository-confirmed".into(),
             },
         ];
         let managers = vec![
