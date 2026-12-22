@@ -182,10 +182,10 @@ mod platform {
     }
 
     pub fn discover() -> Result<InstalledSoftwareInventory, String> {
-        if let Some(result) = query("dpkg-query", &["-W", "-f=${binary:Package}\t${Version}\t${db:Status-Abbrev}\n"], "dpkg database", "dpkg") {
+        if let Some(result) = query("dpkg-query", &["-W", "-f=${binary:Package}\\t${Version}\\t${db:Status-Abbrev}\\n"], "dpkg database", "dpkg") {
             return Ok(result);
         }
-        if let Some(result) = query("rpm", &["-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\n"], "RPM database", "rpm") {
+        if let Some(result) = query("rpm", &["-qa", "--qf", "%{NAME}\\t%{VERSION}-%{RELEASE}\\t%{VENDOR}\\n"], "RPM database", "rpm") {
             return Ok(result);
         }
         if let Some(result) = query("pacman", &["-Q"], "Pacman local database", "pacman") {
