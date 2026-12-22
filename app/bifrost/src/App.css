@@ -491,3 +491,13 @@
 .app-shell[data-theme="light"] .installed-version-reference { background:#f5f8fc; border-color:#dce5ef; }
 .app-shell[data-theme="light"] .installed-version-reference strong { color:#304c6a; }
 .app-shell[data-theme="light"] .installed-version-reference small { color:#647991; }
+
+
+.version-comparison { display:inline-flex; width:fit-content; max-width:100%; margin-top:7px; padding:4px 8px; border:1px solid #3b4b60; border-radius:20px; color:#aab8ca; background:#172235; font-size:9px; line-height:1.35; }
+.version-comparison.same { color:#9bd5b6; border-color:#315c4a; background:#172d26; }
+.version-comparison.different { color:#e4c48f; border-color:#6b5638; background:#302719; }
+.version-comparison.unknown { color:#a0aec0; border-color:#3a485b; background:#1b2635; }
+.app-shell[data-theme="light"] .version-comparison { color:#506780; border-color:#d2deea; background:#f0f4f8; }
+.app-shell[data-theme="light"] .version-comparison.same { color:#286348; border-color:#c8e3d3; background:#edf8f1; }
+.app-shell[data-theme="light"] .version-comparison.different { color:#795b27; border-color:#eadbb8; background:#fff8e9; }
+.app-shell[data-theme="light"] .version-comparison.unknown { color:#65778d; border-color:#d9e2ec; background:#f3f6fa; }
