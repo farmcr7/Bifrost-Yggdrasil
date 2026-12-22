@@ -636,3 +636,14 @@ The main branch has not been changed by this UI milestone.
 - Restore reconciles backup IDs against the currently enabled catalogue before updating the active selection. Unavailable entries are skipped and reported.
 - Added focused Rust test cases in `workspace_state.rs`; intentionally not run during development.
 - The backup remains selection-only and local. No full-system or arbitrary-file backup is claimed.
+
+
+## Persistent Settings — current development
+
+- Added local preference persistence for Dark/Light theme and Reduce motion.
+- Rust backend stores versioned `preferences.json` using bounded reads, schema/field validation, and atomic writes.
+- Missing settings fall back to Dark + motion enabled. Invalid/unreadable existing settings cause the frontend to keep preference controls read-only rather than overwrite the file.
+- Settings now has a real UI instead of the generic planned-capability placeholder.
+- English is accurately shown as the only supported UI language; Arabic/RTL remains planned.
+- Added Rust tests for preference defaults, round-trip persistence, invalid theme and unknown schema. Not executed.
+- No build, test, formatter, or CI command was run.
