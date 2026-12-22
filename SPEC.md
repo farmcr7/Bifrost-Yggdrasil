@@ -1469,3 +1469,13 @@ The current interface is a functional engineering prototype, not an acceptable f
 - Inventory records are evidence of package/registry registration only, not proof that an application is executable, current, publisher-authentic, or safe. Portable/manual installs may be missing. Do not match software by display name alone; exact manager-specific identifiers and conservative confidence rules are required before suppressing installation recommendations.
 - This is backend inventory groundwork only. Catalogue reconciliation and user-facing installed-state badges remain future work.
 - No automated tests, formatting, builds, or CI were run; first-release validation remains the agreed gate.
+
+
+## 21. Installed software inventory presentation
+
+- Added an Installed Apps destination to the main navigation and connected it to the asynchronous list_installed_software Tauri command.
+- The view displays source, inventory count, completeness, name, optional version/publisher, and source-specific identifier; it supports refresh and local search.
+- Loading, error, empty, filtered-empty, and incomplete-inventory states are presented explicitly. The UI explains that the scan is read-only and documents source coverage limitations.
+- Entries are labelled “In inventory”, not “Installed and verified”. No automatic matching against catalogue entries or installed-state suppression is performed. Display-name similarity and Windows uninstall product GUIDs are not treated as package-manager IDs.
+- The screen provides a direct route back to Browse Software. It does not expose uninstall/update actions.
+- No tests, builds, formatting checks, or CI were run, consistent with the first-release validation policy.
