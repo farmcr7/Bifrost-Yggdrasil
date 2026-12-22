@@ -1541,3 +1541,10 @@ The current interface is a functional engineering prototype, not an acceptable f
 - This is not semantic version ordering, does not determine which version is newer, and does not indicate that an update is available or that software is current.
 - The existing warning remains visible: Bifrost has not checked the latest upstream release or repository version.
 - This comparison does not change installed software, catalogue metadata, package plans, or installation jobs.
+
+
+## 26. Installed Apps comparison clarity
+
+- Exact textual version comparisons are explicitly differentiated from semantic version ordering and update detection.
+- The Settings page distinguishes preference loading from a failed/unavailable preference store. It no longer describes the initial loading state as a read-only failure.
+- If a preference save fails, the page displays a warning that the visible choice may not persist after restart and permits another change/save attempt.
