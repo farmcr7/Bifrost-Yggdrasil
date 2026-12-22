@@ -53,6 +53,12 @@ struct Package {
 struct InstallMethod {
     manager: String,
     package_id: String,
+    #[serde(default = "default_mapping_verification")]
+    verification_status: String,
+}
+
+fn default_mapping_verification() -> String {
+    "unverified".into()
 }
 
 #[derive(Debug, Deserialize)]
@@ -95,6 +101,7 @@ pub struct CatalogueEntry {
 pub struct InstallMethodSummary {
     pub manager: String,
     pub package_id: String,
+    pub verification_status: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -288,9 +295,13 @@ fn parse_catalogue(text: &str, plugin_id: &str) -> Result<Vec<CatalogueEntry>, S
             if !install_keys.insert((manager.clone(), method.package_id.clone())) {
                 return Err(format!("Duplicate install method for {}", package.id));
             }
+            if !matches!(method.verification_status.as_str(), "unverified" | "upstream-confirmed" | "repository-confirmed") {
+                return Err(format!("Invalid package mapping verification status for {}", package.id));
+            }
             install_methods.push(InstallMethodSummary {
                 manager,
                 package_id: method.package_id,
+                verification_status: method.verification_status,
             });
         }
         install_methods.sort_by(|a, b| {
@@ -551,6 +562,7 @@ mod tests {
         }]}"#;
         let entries = parse_catalogue(extended, "example").unwrap();
         assert_eq!(entries[0].install_methods.len(), 2);
+        assert_eq!(entries[0].install_methods[0].verification_status, "unverified");
         assert_eq!(entries[0].dependencies[0].version, "^1.0.0");
         assert_eq!(entries[0].platforms, vec!["linux", "windows"]);
     }
@@ -585,6 +597,25 @@ mod tests {
             "\"category\":\"Developer\",\"metadataSource\":\"https://git-scm.com\",\"metadataReviewedAt\":\"2025-02-29\""
         );
         assert!(parse_catalogue(&invalid_date, "example").is_err());
+    }
+
+    #[test]
+    fn rejects_unknown_package_mapping_verification_status() {
+        let invalid = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"installMethods\":[{\"manager\":\"winget\",\"packageId\":\"Git.Git\",\"verificationStatus\":\"trusted\"}]"
+        );
+        assert!(parse_catalogue(&invalid, "example").unwrap_err().contains("verification status"));
+    }
+
+    #[test]
+    fn accepts_explicit_package_mapping_verification_status() {
+        let valid = FILE.replace(
+            "\"category\":\"Developer\"",
+            "\"category\":\"Developer\",\"installMethods\":[{\"manager\":\"winget\",\"packageId\":\"Git.Git\",\"verificationStatus\":\"upstream-confirmed\"}]"
+        );
+        let entries = parse_catalogue(&valid, "example").unwrap();
+        assert_eq!(entries[0].install_methods[0].verification_status, "upstream-confirmed");
     }
 
     #[test]
