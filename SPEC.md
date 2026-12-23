@@ -11,11 +11,11 @@ This document is the single source of truth for the project's approved decisions
 
 ## 1. Project Vision
 
-Bifrost Yggdrasil is a free, open-source desktop application that helps users prepare a computer after installing Windows or Linux. It detects the operating system and hardware, identifies useful applications and development tools, and helps users install a suitable software environment.
+Bifrost Yggdrasil is a free, open-source, modular desktop platform that combines computer setup and software management with a comprehensive, extensible AI environment. It helps users prepare and manage Windows or Linux systems, discover and install software, connect cloud AI providers, run supported local models, create and use AI assistants, and progressively build development and automation workflows.
 
-The project aims to serve ordinary users, developers, and gamers through one extensible application.
+The project aims to serve ordinary users, developers, gamers, creators, and technical users through one integrated application. Its AI capabilities are designed as a first-class platform within Bifrost, not as a simple chat screen or an unrelated external application.
 
-Bifrost is intended to make system setup easier, not to promise that every possible configuration or tool can be installed automatically.
+Bifrost itself is intended to remain free and open source. Third-party AI services may require separate accounts, API credentials, subscriptions, usage credits, or payment. Bifrost does not promise that every provider, model, feature, or system configuration is universally available.
 
 ## 2. Platforms and User Interface
 
@@ -344,6 +344,9 @@ The application is planned to include the following main sections:
 8. Backup & Restore.
 9. Plugins.
 10. Settings.
+11. Bifrost AI.
+
+Bifrost AI is a major first-class application area with its own internal navigation for Chat, Models, Providers, Local AI, Arena, Studio, Agents, Knowledge, and Automation as capabilities become available. Its detailed architecture is defined in Section 17.
 
 The navigation should provide a consistent experience and allow users to access the main capabilities without unnecessary complexity.
 
@@ -756,3 +759,602 @@ Users can enable or disable a plugin. Disabled plugin IDs are stored in `plugin-
 ### 16.7 Verification
 
 Tests cover manifest parsing, version compatibility, catalogue metadata, duplicate package IDs, and discovery of the example plugin. The frontend production build and Rust tests have passed on the development machine. The desktop view has not yet been verified interactively.
+
+
+## 17. Bifrost AI Platform Architecture
+
+### 17.1 Approved Product Direction and Scope
+
+Bifrost AI is an approved first-class platform inside Bifrost. The approved long-term vision is a comprehensive AI platform that can progressively expand into an independent development and automation environment while remaining integrated with Bifrost's system-management capabilities.
+
+The service-access policy is provider-neutral and inclusive:
+- Support available AI services whether they are free, free-tier, usage-based, credit-based, subscription-based, or enterprise-paid, provided the provider exposes a supported and legitimate integration path.
+- Support local models and local inference runtimes.
+- Allow users to bring their own provider accounts and credentials.
+- Do not require Bifrost itself to bundle, resell, subsidize, or pay for third-party AI usage.
+- Clearly disclose provider pricing, quotas, model limitations, regional restrictions, and account requirements when that information is available.
+- Never imply that a service's free website interface automatically grants free API access.
+- Do not bypass provider authentication, access controls, rate limits, terms, or intended API interfaces.
+
+This is a broad compatibility goal, not a claim that every AI service can or will be integrated. A provider is supported only through a documented API, SDK, local runtime, command-line integration, or other explicitly approved interface.
+
+### 17.2 Product Principles
+
+Bifrost AI must follow these principles:
+
+1. **Provider neutrality:** Users can choose providers and models without making the application dependent on one vendor.
+2. **Capability-aware design:** Features are enabled according to the actual capabilities of each model and endpoint, not merely its name.
+3. **Local-first option:** Users can use local models where practical, with clear hardware requirements and no mandatory cloud dependency for supported local workflows.
+4. **User control:** Users choose which provider receives a request, which model is used, what context is shared, and whether tools may act.
+5. **Transparent cost:** Show available pricing and usage information, warn about potentially billable operations, and provide configurable limits where provider data allows.
+6. **Secure by default:** Credentials, files, conversations, tool permissions, and local execution must be protected.
+7. **Composable modules:** Chat, model management, agents, retrieval, generation, and automation share common services but remain independently evolvable.
+8. **Graceful capability fallback:** Explain unsupported features and offer alternatives without silently changing the user's selected provider or model.
+9. **Open extension model:** New providers, models, tools, and workflow integrations should be addable through validated adapters and extension contracts.
+10. **Honest status:** Planned integrations must not be presented as implemented, verified, or supported until they exist and pass the relevant checks.
+
+### 17.3 Bifrost AI Functional Areas
+
+The long-term Bifrost AI workspace is organized into the following functional areas:
+
+**A. AI Chat Hub**
+- Multi-provider conversations in one consistent interface.
+- Conversation history, search, rename, archive, pin, export, and delete.
+- Streaming responses where supported.
+- Markdown, code blocks, tables, structured output, and supported rich content.
+- Attachments and multimodal inputs according to provider/model capabilities.
+- Per-conversation provider, model, system instructions, parameters, and context settings.
+- Regenerate, edit/resubmit, branch conversation, and compare responses where supported.
+- Clear indication of the active provider, model, local/cloud execution, and relevant usage/cost data.
+
+**B. Model Centre**
+- Discover and browse models from configured providers and local runtimes.
+- Search and filter by provider, modality, capability, context size, availability, license, price, and local/cloud execution.
+- Display model metadata, supported input/output modalities, tool calling, structured output, context limits, and known constraints.
+- Distinguish provider model identifiers from Bifrost's internal model records.
+- Refresh provider model lists without assuming all providers expose a complete catalogue.
+- Track local model downloads, installed versions, storage usage, and runtime availability.
+
+**C. Provider Centre**
+- Add, configure, test, disable, and remove provider connections.
+- Support official provider APIs and documented compatible endpoints.
+- Support multiple accounts or profiles per provider where permitted and useful.
+- Support API-key authentication and provider-supported OAuth or other secure authentication flows.
+- Support custom OpenAI-compatible endpoints only when the endpoint's compatibility is explicitly configured and tested.
+- Show connection state, account identity where safely available, rate-limit information, and provider-specific settings.
+- Never store credentials in plain-text application configuration or logs.
+
+**D. Local AI**
+- Detect and connect to supported local inference services, initially including Ollama and LM Studio.
+- Discover local endpoints and installed models through documented local APIs.
+- Start, stop, and monitor local runtimes only through supported and permission-aware mechanisms.
+- Download, update, remove, and inspect local models when the runtime exposes a supported operation.
+- Display model size, quantization where known, storage requirements, RAM/VRAM estimates, context settings, and runtime status.
+- Allow users to configure model storage locations and preserve existing user data by default.
+- Never delete or relocate model files without explicit user approval.
+- Local runtime adapters must remain independent from cloud provider adapters.
+
+**E. Model Arena**
+- Send the same prompt and selected context to multiple chosen models.
+- Present responses side by side with provider/model attribution.
+- Allow users to compare quality, latency, usage, and cost when reliable measurements are available.
+- Support sequential and parallel execution where safe and supported.
+- Make it clear that sending a prompt to multiple providers shares that prompt with each selected provider.
+- Require confirmation before a comparison that may incur material cost or disclose sensitive context to additional providers.
+- Do not present subjective model rankings as objective facts.
+
+**F. AI Studio**
+- Provide a unified workspace for supported image, audio, video, transcription, speech, and other generative capabilities.
+- Organize workflows by task and capability rather than assuming every model supports every modality.
+- Display input/output constraints, resolution or duration limits, supported formats, generation cost, and provider restrictions where available.
+- Allow users to save generated assets and associate them with projects.
+- Use provider-specific adapters for modalities and generation endpoints.
+- Do not promise a modality until at least one supported provider integration exists.
+
+**G. Agent Workspace**
+- Create, configure, run, pause, resume, inspect, and manage AI agents.
+- Agents may use approved models, tools, knowledge sources, and workflows.
+- Provide reusable agent profiles and task templates.
+- Show the agent's current task, planned actions, tool requests, execution status, and final report.
+- Support bounded multi-step execution with time, token, cost, iteration, and tool-call limits.
+- Require explicit approval for sensitive, destructive, externally visible, financial, or system-changing actions.
+- Provide cancellation and recovery controls wherever technically possible.
+- Keep model reasoning separate from trusted application-side policy enforcement.
+
+**H. Knowledge Workspace**
+- Import user-selected documents and supported data sources.
+- Index content locally by default where practical.
+- Provide retrieval-augmented generation (RAG) with source references and document-level access controls.
+- Allow users to create separate knowledge collections for projects or tasks.
+- Show which sources were used in an answer and allow users to inspect them.
+- Respect file permissions and user-selected inclusion/exclusion rules.
+- Do not upload documents to cloud providers unless the user has selected a workflow that requires it and has been informed.
+
+**I. Automation and Workflow Studio**
+- Create reusable workflows that connect triggers, AI steps, tools, conditions, and outputs.
+- Support manual execution first, then approved scheduled or event-based triggers.
+- Provide visible workflow graphs, inputs, outputs, run history, error states, and retry behavior.
+- Support human approval checkpoints.
+- Keep workflow definitions declarative and versioned.
+- Prevent untrusted workflow definitions from invoking arbitrary commands or bypassing permission checks.
+
+**J. Developer Environment**
+- Progressively provide AI-assisted coding, repository understanding, code explanation, debugging assistance, code review, documentation generation, and controlled development workflows.
+- Integrate with local workspaces and repositories only after the user selects and authorizes them.
+- Support IDE/editor and Git integrations through explicit adapters.
+- Separate read-only code analysis from file modifications, command execution, commits, pushes, and deployment.
+- Require explicit approval before modifying files or running commands with side effects.
+- Provide change summaries and preserve recoverable work where practical.
+- This area is a long-term expansion, not a claim that Bifrost initially replaces a full IDE.
+
+### 17.4 AI Core and Internal Service Boundaries
+
+Bifrost AI will be implemented as a modular subsystem of the Rust Application Core. It must not be implemented as a collection of unrelated UI components that each call provider APIs directly.
+
+The initial logical service boundaries are:
+
+- `ai::provider_registry`: provider definitions, registration, connection profiles, and provider lifecycle.
+- `ai::model_registry`: model identities, metadata, capability declarations, and availability.
+- `ai::capability`: normalized capability descriptions and feature negotiation.
+- `ai::inference`: request validation, model invocation, streaming, cancellation, and normalized responses.
+- `ai::routing`: explicit model selection and optional user-configured routing policies.
+- `ai::conversation`: conversations, messages, attachments, branches, and history operations.
+- `ai::credentials`: secure credential references and authentication lifecycle.
+- `ai::local_runtime`: local runtime discovery and management.
+- `ai::arena`: multi-model comparison orchestration.
+- `ai::studio`: modality-specific generation and media job coordination.
+- `ai::agent`: agent definitions, run state, bounded execution, and approvals.
+- `ai::tools`: tool registry, schemas, invocation dispatch, and permission checks.
+- `ai::mcp`: Model Context Protocol client/server integration, subject to transport and security review.
+- `ai::knowledge`: document ingestion, parsing, indexing, retrieval, and source references.
+- `ai::workflow`: workflow definitions, scheduling interfaces, execution state, and approvals.
+- `ai::usage`: token/credit/usage observations, cost estimates, quotas, and user budgets.
+- `ai::policy`: data-sharing rules, safety checks, permission enforcement, and audit decisions.
+- `ai::telemetry`: privacy-preserving local diagnostics and performance measurements; no default behavioral telemetry.
+- `ai::storage`: AI-specific persistence interfaces backed by the shared data layer.
+
+These are logical boundaries, not a requirement to create a separate Rust crate for every module. Keep the initial implementation cohesive and split crates only when justified by dependency, security, or maintenance boundaries.
+
+### 17.5 Provider Adapter Architecture
+
+All external and local model integrations must use a common provider-adapter contract.
+
+A provider adapter is responsible for:
+- Provider identity and supported endpoint types.
+- Authentication requirements and credential references.
+- Model discovery where supported.
+- Capability discovery or explicit capability declarations.
+- Request/response translation.
+- Streaming translation where supported.
+- Error normalization and retry classification.
+- Rate-limit and quota information where exposed.
+- Usage metadata and pricing metadata where exposed.
+- Provider-specific configuration and documented limitations.
+
+The common internal request model must not assume that all providers have identical APIs. Adapters may expose provider-specific features through typed extensions while preserving a portable baseline.
+
+Initial adapter families:
+1. Official first-party provider adapters, each using its documented API.
+2. OpenAI-compatible API adapter for explicitly configured compatible endpoints.
+3. Local runtime adapters, initially Ollama and LM Studio.
+4. Future adapters for additional hosted inference platforms and specialized generation services.
+
+Examples of potential providers include OpenAI, Anthropic, Google Gemini, Microsoft/Azure AI services, Mistral, Cohere, xAI, DeepSeek, and other providers that expose a supported integration path. This list is illustrative, not a promise of implementation or endorsement. Provider availability, model identifiers, pricing, regions, and API features change over time and must be maintained as provider metadata rather than hard-coded assumptions.
+
+Provider-specific features must not be falsely normalized. For example, tool calling, image input, audio input/output, structured outputs, reasoning controls, caching, and long-context support must be represented as capability flags or typed feature metadata with known limitations.
+
+### 17.6 Model Identity and Capability Registry
+
+Bifrost must distinguish:
+- Provider: the service or runtime that exposes an endpoint.
+- Provider account/profile: the user's configured access identity.
+- Model: the provider's actual model identifier.
+- Model capability profile: the capabilities verified or declared for that model and endpoint.
+- Deployment/endpoint: the concrete API or local runtime target.
+- Model alias: an optional user-defined friendly name.
+
+A model record should support:
+- Stable Bifrost model record ID.
+- Provider ID and provider model identifier.
+- Display name and publisher.
+- Model family and version where known.
+- Context window and output limits where exposed.
+- Input and output modalities.
+- Tool/function calling support.
+- Structured-output support.
+- Streaming support.
+- Image/audio/video capabilities where applicable.
+- Embedding or reranking capability where applicable.
+- Reasoning/configuration controls where exposed.
+- Local/cloud classification.
+- License and availability metadata where known.
+- Pricing and usage units where published.
+- Region and account restrictions where relevant.
+- Last-discovered or last-verified timestamp.
+- Capability provenance: provider-reported, adapter-declared, or locally verified.
+
+Unknown capabilities must remain unknown, not silently treated as supported. A capability may differ by model version, API endpoint, account tier, region, or provider rollout.
+
+### 17.7 Model Selection and Routing
+
+The default behavior is explicit user selection of provider and model.
+
+Optional routing policies may later select among user-approved models according to:
+- Required task capability.
+- User-defined preferred providers and models.
+- Local-only or cloud-allowed policy.
+- Quality, latency, context, and availability constraints.
+- User-defined cost ceiling or free-tier preference.
+- Provider health and rate-limit state.
+
+Routing must:
+- Explain why a model was selected.
+- Respect the user's provider allowlist and data-sharing policy.
+- Never silently send private content to a different provider as a fallback.
+- Never silently change a local-only request into a cloud request.
+- Require opt-in before automatic paid fallback or cross-provider retry.
+- Allow users to disable automatic routing entirely.
+- Keep the selected model visible throughout the operation.
+
+### 17.8 Conversation and Content Data Model
+
+The AI data model should support:
+- Conversations and conversation branches.
+- Messages with role, content blocks, timestamps, and status.
+- Provider/model selection per conversation or message.
+- Text, image, audio, video, file, and structured content references where supported.
+- Tool calls and tool outputs as distinct typed records.
+- Usage and cost observations linked to requests.
+- Attachments stored as managed local assets or secure references.
+- Source citations and knowledge references.
+- User-editable conversation metadata and retention settings.
+
+Conversation history should be stored locally by default. Cloud-side conversation storage must be an explicit provider-specific feature, clearly identified and separately controlled. The user must be able to delete local conversation data and manage locally stored attachments. Deleting local data does not imply deletion of data already transmitted to a provider; provider retention policies must be explained where known.
+
+Do not store API secrets inside conversation records, prompts, logs, exports, or ordinary settings files.
+
+### 17.9 Credential and Account Security
+
+Credentials must be stored using the strongest appropriate operating-system credential store available, such as Windows Credential Manager/DPAPI-backed facilities and supported Linux secret services.
+
+Requirements:
+- Store secret values separately from ordinary SQLite records and JSON configuration.
+- Persist only opaque credential references and non-secret account metadata in the database.
+- Never log API keys, OAuth tokens, authorization headers, or secret request fields.
+- Mask secrets in the interface and clipboard-sensitive flows.
+- Support credential replacement and revocation guidance.
+- Apply least privilege to OAuth scopes.
+- Do not transmit credentials to models, plugins, MCP servers, or unrelated providers.
+- Treat custom endpoints and certificates as security-sensitive configuration.
+- Provide a clear way to remove a provider connection and its local credentials.
+- If a secure credential store is unavailable, do not silently fall back to plaintext storage; explain the limitation and require an explicitly approved safer alternative.
+
+### 17.10 Local AI Runtime and Hardware Awareness
+
+The local AI subsystem must work through documented runtime interfaces and must not assume that every model can run on every computer.
+
+It should:
+- Detect supported local runtimes and their versions.
+- Discover configured endpoints and locally available models.
+- Read runtime-reported model metadata where available.
+- Estimate storage, RAM, and VRAM requirements using model metadata and documented heuristics.
+- Display estimates as estimates, not guarantees.
+- Consider GPU vendor, VRAM, system RAM, CPU architecture, available disk space, quantization, context length, and concurrent workloads.
+- Warn when a model is likely to exceed available resources.
+- Allow CPU fallback only when the runtime and model support it and the user accepts expected performance trade-offs.
+- Avoid downloading or loading large models automatically.
+- Provide controls for model storage location, download progress, cancellation, and cleanup.
+- Preserve user-managed model files unless removal is explicitly requested.
+
+Initial local-runtime targets are Ollama and LM Studio. Additional runtimes may be added through the same adapter contract. Bifrost must not claim to implement inference itself merely because it can manage an external runtime.
+
+### 17.11 Tool Registry, MCP, and External Integrations
+
+AI tools are application capabilities exposed to models through controlled, typed interfaces. A model may request a tool call, but the model must never directly execute arbitrary operating-system commands.
+
+The tool architecture must:
+- Register tools with stable IDs, descriptions, typed input schemas, output schemas, and permission requirements.
+- Validate every tool request against its schema.
+- Check user permissions and policy before invocation.
+- Record tool execution results and errors.
+- Apply timeouts, output-size limits, and cancellation where practical.
+- Separate read-only tools from tools with side effects.
+- Require explicit approval for sensitive or destructive actions.
+- Restrict tools available to each agent, conversation, or workflow.
+
+MCP support may be added as a standardized integration mechanism for local and remote tools. MCP servers are third-party trust boundaries and must be treated as potentially untrusted. Users must review server identity, requested capabilities, permissions, and data shared. Remote servers must not receive conversation content or files by default without a clear user-approved action.
+
+### 17.12 Agent Execution and Automation Safety
+
+The agent runtime is an orchestrator controlled by Bifrost's trusted application code. The model proposes actions; the application validates and decides whether they may execute.
+
+Mandatory controls:
+- User-defined task scope and explicit completion criteria.
+- Maximum steps, time, tokens, cost, and tool calls.
+- Per-tool allowlists and permission levels.
+- Human approval checkpoints.
+- Cancellation and safe-stop behavior.
+- Isolation for code execution and file operations where feasible.
+- Workspace scoping and path validation.
+- No unrestricted shell, administrator, or network access by default.
+- No hidden persistence, background activity, or autonomous system changes.
+- No automatic commits, pushes, deployments, purchases, account changes, or destructive file operations without explicit approval.
+- Clear action previews before side effects.
+- Structured run history and audit events.
+- Prompt-injection defenses for untrusted web pages, documents, repository files, tool outputs, and MCP responses.
+
+Permission levels should distinguish at least:
+1. Read-only access to user-selected resources.
+2. Reversible workspace changes.
+3. External network or service actions.
+4. System-level or destructive actions.
+
+Higher-risk actions require stronger confirmation. Approval to perform one action must not be interpreted as blanket approval for unrelated future actions.
+
+### 17.13 Knowledge, Retrieval, and Privacy
+
+The Knowledge Workspace should use a pluggable ingestion and retrieval pipeline:
+1. User selects files or sources.
+2. Bifrost validates file type, size, and access scope.
+3. Parsers extract text and metadata.
+4. Optional chunking and embedding are performed using a selected local or cloud embedding model.
+5. Indexes are stored locally by default.
+6. Retrieval returns relevant chunks with source identifiers and page/section metadata where available.
+7. The assistant receives only the retrieved context required for the selected task.
+
+Users must be able to inspect, refresh, exclude, and delete indexed sources. The system must track source provenance and avoid presenting generated summaries as original source text. Cloud embeddings or remote retrieval services require explicit disclosure and user approval before document content is transmitted.
+
+### 17.14 Usage, Cost, and Budget Management
+
+Bifrost should provide a unified usage view across configured providers when provider data makes this possible.
+
+Potential metrics:
+- Input and output tokens.
+- Cached tokens where reported.
+- Image/audio/video usage units where reported.
+- Provider-reported charges or estimates.
+- Local inference duration and resource usage.
+- Request counts, errors, and rate-limit events.
+- Daily/monthly user-defined budgets.
+
+Requirements:
+- Distinguish actual provider-reported charges from estimates.
+- Show the currency, pricing source, and last update when available.
+- Do not invent pricing or assume that a free tier is permanent.
+- Warn when pricing cannot be determined.
+- Allow configurable spending limits and confirmation thresholds where supported.
+- Do not claim that a local model has zero cost; explain local hardware and electricity trade-offs where relevant.
+- Never initiate a paid request without the user's configured authorization and applicable confirmation policy.
+
+### 17.15 AI Plugins and Extension Ecosystem
+
+Bifrost AI will reuse the general plugin architecture where appropriate but must distinguish plugin types and trust levels.
+
+Future extension categories may include:
+- Provider adapters.
+- Local runtime adapters.
+- Model metadata/catalogue sources.
+- Tools and MCP integrations.
+- Agent templates and skills.
+- Knowledge connectors and parsers.
+- Studio modality providers.
+- Workflow nodes and triggers.
+
+Initial AI integrations should use built-in, reviewed adapters. Third-party executable plugins, if introduced, require a separate sandboxing, signing, permission, update, and compatibility design. Declarative metadata plugins must not gain executable privileges. A plugin marketplace is a future possibility, not part of the initial implementation commitment.
+
+### 17.16 AI User Experience and Navigation
+
+Bifrost AI must be approachable to ordinary users while exposing advanced controls progressively.
+
+The AI workspace should include:
+- A clear primary Chat experience.
+- Persistent provider/model selection with visible local/cloud status.
+- A discoverable Model Centre and Provider Centre.
+- A Local AI page with runtime and model status.
+- Separate Arena, Studio, Agents, Knowledge, and Automation workspaces as their capabilities become available.
+- Useful empty, loading, offline, quota-exceeded, authentication-failed, and provider-error states.
+- Clear confirmation dialogs for external data sharing and billable operations.
+- Keyboard accessibility and consistent navigation.
+- Dark and Light modes and full localization support, including Arabic RTL.
+- Advanced model parameters and diagnostics in secondary controls rather than overwhelming the default chat experience.
+
+Bifrost AI should visually and functionally integrate with the main Bifrost application. It must not create a second disconnected settings, credential, or notification system.
+
+### 17.17 Integration with Existing Bifrost Architecture
+
+Bifrost AI must integrate with, but remain separated from, the existing system-management modules.
+
+Shared infrastructure:
+- Application Core and command boundary.
+- SQLite data layer and migration system.
+- Secure credential abstraction.
+- Logging and diagnostics.
+- Plugin registry and compatibility validation.
+- Localization and design system.
+- Permission and confirmation framework.
+- File selection and managed asset storage.
+- Update and notification infrastructure.
+
+Strict boundaries:
+- AI providers do not gain direct access to system installation adapters.
+- AI agents cannot bypass the Software Resolver or Installation Engine.
+- AI-generated software definitions must pass the same catalogue schema, provenance, compatibility, and trust validation as all other definitions.
+- AI may propose a system operation, but the existing approval and execution workflow remains authoritative.
+- AI tools must call narrow, explicitly registered application commands rather than invoke arbitrary Rust internals.
+- The system-management product remains usable when no AI provider is configured.
+- Core setup and installation features must not depend on a cloud AI service.
+
+### 17.18 Proposed Data and Storage Organization
+
+The AI subsystem will use the shared SQLite database with versioned migrations for structured metadata. Large attachments, model files, indexes, and generated media should be stored as managed files rather than large database blobs where appropriate.
+
+Proposed logical entities include:
+- `ai_providers`
+- `ai_provider_accounts`
+- `ai_credentials_refs`
+- `ai_models`
+- `ai_model_capabilities`
+- `ai_conversations`
+- `ai_messages`
+- `ai_message_parts`
+- `ai_attachments`
+- `ai_tool_definitions`
+- `ai_tool_invocations`
+- `ai_agents`
+- `ai_agent_runs`
+- `ai_approvals`
+- `ai_knowledge_collections`
+- `ai_knowledge_sources`
+- `ai_index_records`
+- `ai_workflows`
+- `ai_workflow_runs`
+- `ai_usage_records`
+- `ai_audit_events`
+
+These are logical entities, not a finalized SQL schema. Exact table relationships, retention rules, migrations, indexes, and encryption strategy must be designed before implementation.
+
+Suggested managed storage areas:
+- `ai/attachments/`
+- `ai/generated/`
+- `ai/indexes/`
+- `ai/cache/`
+- `ai/workspaces/`
+
+Model weights must remain under the user's configured runtime/model storage location and should not be copied into Bifrost's managed data directory by default.
+
+### 17.19 Proposed Internal Request Lifecycle
+
+A standard AI request should follow a controlled pipeline:
+
+1. UI submits a typed request to the Rust Core.
+2. Core validates the request, selected provider/model, attachments, and user policy.
+3. Capability service checks whether the selected model supports the requested input and output features.
+4. Credential service resolves the selected provider credential securely.
+5. Usage service estimates or retrieves cost information when available.
+6. Policy service checks local/cloud restrictions, data-sharing choices, and confirmation requirements.
+7. Router dispatches the request to the selected provider adapter or local runtime adapter.
+8. Adapter translates the normalized request and streams or returns provider output.
+9. Core normalizes supported response parts, usage metadata, and errors.
+10. Conversation storage records the result according to user retention settings.
+11. UI displays the result with provider/model attribution, status, and usage information.
+
+Any retry, fallback, or rerouting must re-run the relevant policy and cost checks. Sensitive data must not be silently forwarded to a different endpoint.
+
+### 17.20 Delivery Strategy and Implementation Gates
+
+The approved long-term scope is comprehensive, but implementation must be staged to keep the application maintainable and usable.
+
+**Foundation milestone**
+- AI navigation shell and shared AI settings.
+- Provider adapter contract and capability model.
+- Secure credential storage abstraction.
+- SQLite AI data model and migrations.
+- Basic error, logging, cancellation, and usage abstractions.
+
+**Core AI milestone**
+- First official cloud provider adapters.
+- OpenAI-compatible endpoint adapter with explicit configuration.
+- AI Chat Hub with streaming where supported.
+- Provider Centre and Model Centre.
+- Conversation history and local persistence.
+- Initial Ollama and LM Studio connections.
+
+**Local and comparison milestone**
+- Local model discovery and management.
+- Hardware-aware model guidance.
+- Model Arena with cost/data-sharing confirmations.
+- Provider health and usage dashboard.
+
+**Creation and knowledge milestone**
+- AI Studio modality adapters.
+- Document ingestion and Knowledge Workspace.
+- Source-aware retrieval and citations.
+
+**Agent and automation milestone**
+- Typed tool registry and permission system.
+- Bounded agent runtime and approval UX.
+- MCP integrations after security review.
+- Workflow Studio and scheduled triggers only after reliable execution controls exist.
+
+**Developer platform milestone**
+- Workspace and repository integrations.
+- Code understanding and review workflows.
+- Controlled file edits and command execution.
+- Advanced development and automation environment.
+
+Milestones describe implementation order, not a reduction of the approved long-term vision. Each milestone must have its own implementation plan, documentation update, and appropriate verification before being marked complete.
+
+### 17.21 Initial Hardware-Awareness Baseline
+
+Bifrost AI must not assume high-end hardware. Local model recommendations should be generated from detected system capabilities rather than fixed universal model lists.
+
+The development machine's previously recorded configuration (approximately 16 GB system RAM and an NVIDIA laptop GPU with 4 GB VRAM) is a useful development constraint, not a product-wide minimum requirement. The application must detect the actual machine at runtime and must not hard-code this configuration.
+
+The initial local AI experience should prioritize:
+- Small and quantized models when compatible.
+- Runtime-provided memory estimates where available.
+- Conservative RAM/VRAM warnings.
+- Configurable model storage paths.
+- Avoiding concurrent model loads that exceed available resources.
+- Cloud options as an explicit alternative, not an automatic fallback.
+
+### 17.22 Implementation Status and Open Decisions
+
+The Bifrost AI platform vision and architecture are approved. This section documents intended architecture and requirements; it does not claim that the AI platform is implemented.
+
+Unless confirmed in a later implementation record:
+- AI Chat Hub is not yet implemented as a multi-provider system.
+- Provider and model registries are not yet implemented.
+- Secure provider credential storage is not yet implemented.
+- Ollama and LM Studio integration must be inspected and verified before being described as supported by Bifrost.
+- Model Arena, AI Studio, Knowledge Workspace, Agents, MCP, Automation Studio, and Developer Environment are planned capabilities.
+- No provider integration, pricing catalogue, model catalogue, or capability matrix should be considered complete without source-backed maintenance and verification.
+- No third-party service is included in Bifrost's price or guaranteed to offer a free API tier.
+
+Detailed decisions still required before their respective implementation milestones include:
+- Exact first-wave providers and provider API versions.
+- Credential-store implementation per supported operating system.
+- Exact AI SQLite schema and migration strategy.
+- Local runtime API compatibility and minimum supported versions.
+- Attachment size/type limits and storage lifecycle.
+- Model metadata refresh strategy and provenance.
+- Cost-estimation sources and update policy.
+- Sandboxing approach for agent code execution.
+- MCP transport, authentication, and trust policy.
+- Plugin executable isolation and signing policy.
+- AI data retention, export, and deletion behavior.
+- Supported Studio modalities and first-wave providers.
+
+### 17.23 Official Technical References
+
+The following references inform the integration direction. Provider documentation and protocol specifications must be rechecked during implementation because APIs and capabilities change.
+
+- OpenAI API documentation: https://developers.openai.com/api/docs/
+- OpenAI Responses API migration and agentic capabilities: https://developers.openai.com/api/docs/guides/migrate-to-responses
+- OpenAI function calling: https://developers.openai.com/api/docs/guides/function-calling
+- OpenAI MCP integration and security considerations: https://developers.openai.com/api/docs/guides/tools-connectors-mcp
+- Anthropic API documentation: https://docs.anthropic.com/
+- Google Gemini API documentation: https://ai.google.dev/gemini-api/docs
+- Ollama API documentation: https://docs.ollama.com/api
+- LM Studio developer/API documentation: https://lmstudio.ai/docs/developer
+- Model Context Protocol specification: https://modelcontextprotocol.io/specification
+- OWASP Top 10 for LLM Applications: https://genai.owasp.org/llm-top-10/
+
+### 17.24 Approval Record
+
+**2026-12-23 — Bifrost AI platform direction approved**
+- Approved a comprehensive AI platform within Bifrost, designed to expand into development and automation.
+- Approved support for eligible free, free-tier, usage-based, subscription, and paid AI services, as well as local models.
+- Approved a provider-neutral architecture with explicit adapters, capability-aware model records, secure credentials, local runtime support, controlled agents, and staged delivery.
+- Recorded the architecture before implementation; no AI feature is marked implemented by this approval.
+
+
+
+## 18. Change Log
+
+### 2026-12-23 — Bifrost AI platform architecture approved
+- Expanded the project vision to include a first-class AI platform alongside system setup and software management.
+- Added Bifrost AI to the planned application navigation.
+- Documented the provider-neutral architecture, cloud and local service policy, model/provider registries, adapter contracts, capability model, chat, arena, studio, local AI, knowledge, agents, tools/MCP, automation, developer workflows, security, data storage, usage/cost controls, integration boundaries, staged delivery, and implementation status.
+- Recorded that third-party AI usage may incur separate costs and that website free tiers do not imply free API access.
+- No AI implementation or verification was performed as part of this documentation change.
